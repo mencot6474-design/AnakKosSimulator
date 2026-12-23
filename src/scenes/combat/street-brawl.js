@@ -205,16 +205,18 @@ export function initStreetBrawl(G) {
 
       const npcs = _getActiveZoneNpcs();
 
-      // Update floating speech bubble position cleanly above head & mini HP bar
+      // Update floating speech bubble position cleanly above head & mini HP bar (tracks combat camera zoom!)
       if (bubEl) {
         const bNpc = streetCrimeState.bubbleTimer > 0 ? npcs.find((n) => n.id === streetCrimeState.bubbleNpcId) : null;
         if (bNpc) {
-          const sx = (bNpc.x / G.SM2D_PANEL_W) * W;
-          const sy = sidewalkBaseY - (bNpc.hBase + 52) * scaleFactor;
+          const bScale = streetCombat.getBattleScale();
+          const rawSX = (bNpc.x / G.SM2D_PANEL_W) * W;
+          const rawSY = sidewalkBaseY - (bNpc.hBase * bScale + 44) * scaleFactor;
+          const pt = streetCombat.worldToScreen(rawSX, rawSY, W, H);
           bubEl.textContent = streetCrimeState.bubbleText;
           bubEl.className = 'show ' + (streetCrimeState.bubbleKind === 'alert' ? 'alert' : 'friendly');
-          bubEl.style.left = `${Math.max(70, Math.min(W - 70, sx)).toFixed(1)}px`;
-          bubEl.style.top = `${Math.max(82, sy).toFixed(1)}px`;
+          bubEl.style.left = `${Math.max(70, Math.min(W - 70, pt.x)).toFixed(1)}px`;
+          bubEl.style.top = `${Math.max(108, pt.y).toFixed(1)}px`;
         } else {
           bubEl.className = '';
         }

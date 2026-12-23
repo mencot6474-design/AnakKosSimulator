@@ -69,8 +69,9 @@ export function createStreetCombat2D(G, deps) {
         cid,
         punch: STREET_BRAWL_ASSETS._sawitRightHook,
         kick: STREET_BRAWL_ASSETS._sawitMmaKick,
-        punchMeta: { impactIdx: 6, dur: 0.56, cd: 0.58 },
-        kickMeta: { impactIdx: 6, dur: 0.62, cd: 0.64 }
+        // Authentic slow, dramatic 16-frame Flying Knee & Hurricane Kick timing + exact visH-calibrated refH
+        punchMeta: { impactIdx: 7, dur: 0.92, cd: 0.96, refH: 268, minBotPad: 0, reach: 122, aerialSlide: true },
+        kickMeta: { impactIdx: 6, dur: 0.96, cd: 1.00, refH: 244, minBotPad: 0, reach: 130, aerialSlide: true }
       };
     }
     if (cid === 'legenda_owi' && STREET_BRAWL_ASSETS._owiRightHook) {
@@ -78,16 +79,17 @@ export function createStreetCombat2D(G, deps) {
         cid,
         punch: STREET_BRAWL_ASSETS._owiRightHook,
         kick: STREET_BRAWL_ASSETS._owiMmaKick,
-        punchMeta: { impactIdx: 6, dur: 0.56, cd: 0.58 },
-        kickMeta: { impactIdx: 6, dur: 0.62, cd: 0.64 }
+        // Authentic slow 16-frame Flying Knee & Hurricane Kick timing + grounded landing & matched jump lift
+        punchMeta: { impactIdx: 7, dur: 0.92, cd: 0.96, refH: 268, minBotPad: 4, reach: 122, aerialSlide: true },
+        kickMeta: { impactIdx: 6, dur: 0.96, cd: 1.00, refH: 244, minBotPad: 0, extraLiftPx: 14, reach: 130, aerialSlide: true }
       };
     }
     return {
       cid: 'bang_udin',
       punch: STREET_BRAWL_ASSETS._udinOrigRightHook || STREET_BRAWL_ASSETS.rightHook,
       kick: STREET_BRAWL_ASSETS._udinOrigMmaKick || STREET_BRAWL_ASSETS.mmaKick,
-      punchMeta: { impactIdx: 2, dur: 0.36, cd: 0.38 },
-      kickMeta: { impactIdx: 4, dur: 0.48, cd: 0.52 }
+      punchMeta: { impactIdx: 2, dur: 0.38, cd: 0.40, refH: 386, minBotPad: 0, reach: 94, aerialSlide: false },
+      kickMeta: { impactIdx: 4, dur: 0.52, cd: 0.55, refH: 382, minBotPad: 0, reach: 112, aerialSlide: false }
     };
   }
 
@@ -171,7 +173,12 @@ export function createStreetCombat2D(G, deps) {
     sparks: [],
     slashes: [],
     floats: [],
-    hudDirty: true
+    hudDirty: true,
+
+    // Smooth battle scale boost & dynamic 2D street combat camera zoom
+    battleScale: 1.0,
+    camZoom: 1.0,
+    camFocusX: 640
   };
 
   function spawnSparks(worldX, offsetY, color, count, dir, isHeavy) {
@@ -457,12 +464,12 @@ export function createStreetCombat2D(G, deps) {
     h.frameIdx = 0;
     h.hitDealt = false;
 
-    // Cancel auto-walk & apply crisp forward combat lunge
+    // Cancel auto-walk & apply crisp forward combat lunge (smooth aerial glide for Sawit/Owi)
     G.streetMap2DState.pendingLandmarkId = null;
     const f = G.streetMap2DState.facing || 1;
-    h.knockVx = f * (isKick ? 145 : 105);
+    h.knockVx = meta.aerialSlide ? (f * (isKick ? 92 : 115)) : (f * (isKick ? 145 : 105));
 
-    spawnSlash(G.streetMap2DState.worldX + f * (isKick ? 34 : 26), isKick ? -48 : -64, f, isKick);
+    spawnSlash(G.streetMap2DState.worldX + f * (isKick ? 38 : 30), isKick ? -54 : -70, f, isKick);
     G.playTone(isKick ? 195 : 290, isKick ? 0.09 : 0.06, 'triangle', 0.055);
     return true;
   }
@@ -471,8 +478,10 @@ export function createStreetCombat2D(G, deps) {
     const sm = G.streetMap2DState;
     const h = state.hero;
     const isKick = h.action === 'kick';
+    const pack = getActiveHeroPack();
+    const meta = isKick ? pack.kickMeta : pack.punchMeta;
     const f = sm.facing || 1;
-    const reach = isKick ? 108 : 88;
+    const reach = (meta && meta.reach) || (isKick ? 112 : 94);
     const px = sm.worldX;
 
     // Check active hostile enemy first, otherwise any living NPC in front of the player!
@@ -593,6 +602,17 @@ export function createStreetCombat2D(G, deps) {
       }
     }
 
+    // Smoothly lerp battle fighter scale & dynamic street camera zoom
+    const targetBattleScale = state.active ? 1.20 : ((state.hero.action === 'punch' || state.hero.action === 'kick') ? 1.12 : 1.0);
+    const targetZoom = state.active ? 1.16 : 1.0;
+    const smoothK = 1 - Math.exp(-7.5 * dt);
+    state.battleScale += (targetBattleScale - state.battleScale) * smoothK;
+    state.camZoom += (targetZoom - state.camZoom) * smoothK;
+    const desiredFocusX = (state.active && state.enemy && state.enemy.entity)
+      ? (sm.worldX + state.enemy.entity.x) * 0.5
+      : sm.worldX;
+    state.camFocusX += (desiredFocusX - state.camFocusX) * (1 - Math.exp(-6.5 * dt));
+
     // Hero combat state update
     const h = state.hero;
     h.cd = Math.max(0, h.cd - dt);
@@ -612,6 +632,11 @@ export function createStreetCombat2D(G, deps) {
       const meta = h.action === 'kick' ? pack.kickMeta : pack.punchMeta;
       const prog = clamp(1 - h.timer / Math.max(0.05, h.dur), 0, 1);
       h.frameIdx = Math.min(Math.max(0, frames.length - 1), Math.floor(prog * frames.length));
+      // Smooth forward glide during active aerial frames for Sawit Man & Legenda Owi
+      if (meta.aerialSlide && h.frameIdx >= 3 && h.frameIdx <= 9) {
+        const f = sm.facing || 1;
+        sm.worldX = clamp(sm.worldX + f * 62 * dt, 36, G.SM2D_PANEL_W - 36);
+      }
       if (!h.hitDealt && h.frameIdx >= meta.impactIdx) {
         h.hitDealt = true;
         resolvePlayerHit();
@@ -757,16 +782,48 @@ export function createStreetCombat2D(G, deps) {
     return state.hero.action !== 'none';
   }
 
+  function getBattleScale() {
+    return state.battleScale || 1.0;
+  }
+
+  function getCameraTransform(W, H) {
+    const zoom = state.camZoom > 1.002 ? state.camZoom : 1.0;
+    if (zoom <= 1.002) {
+      return { zoom: 1.0, tx: 0, ty: 0 };
+    }
+    const focusSX = (clamp(state.camFocusX || 640, 0, G.SM2D_PANEL_W) / G.SM2D_PANEL_W) * W;
+    const focusSY = H * 0.72;
+    let tx = W * 0.5 - focusSX * zoom;
+    let ty = H * 0.68 - focusSY * zoom;
+    // Clamp cleanly inside diorama bounds so screen edges NEVER show empty space
+    const minTx = W - W * zoom;
+    const minTy = H - H * zoom;
+    tx = clamp(tx, minTx, 0);
+    ty = clamp(ty, minTy, 0);
+    return { zoom, tx, ty };
+  }
+
+  function worldToScreen(sx, sy, W, H) {
+    const cam = getCameraTransform(W, H);
+    return {
+      x: sx * cam.zoom + cam.tx,
+      y: sy * cam.zoom + cam.ty,
+      zoom: cam.zoom
+    };
+  }
+
   function drawPlayer(ctx, pSX, groundY, scaleFactor, todKey) {
     const h = state.hero;
     const facing = G.streetMap2DState.facing || 1;
-    const targetH = 98 * scaleFactor;
+    const bScale = getBattleScale();
+    const targetH = 98 * scaleFactor * bScale;
 
     if (h.action === 'punch' || h.action === 'kick') {
       const pack = getActiveHeroPack();
       const arr = h.action === 'kick' ? pack.kick : pack.punch;
+      const meta = h.action === 'kick' ? pack.kickMeta : pack.punchMeta;
       const fm = arr && arr[clamp(h.frameIdx, 0, arr.length - 1)];
-      const refH = (arr && arr[0] && arr[0].h) || 375;
+      const refH = (meta && meta.refH) || (arr && arr[0] && arr[0].h) || 375;
       const im = fm ? getImg(fm.dataUrl) : null;
 
       if (im && fm) {
@@ -774,10 +831,14 @@ export function createStreetCombat2D(G, deps) {
         const dw = im.naturalWidth * pxScale;
         const dh = im.naturalHeight * pxScale;
         const ax = (typeof fm.anchorX === 'number' ? fm.anchorX : im.naturalWidth * 0.5) * pxScale;
-        const by = (typeof fm.botY === 'number' ? fm.botY : im.naturalHeight) * pxScale;
+        // Clamp landing frames so characters (especially Legenda Owi frames 10-13) NEVER sink below sidewalk!
+        const rawBotY = typeof fm.botY === 'number' ? fm.botY : im.naturalHeight;
+        const minSafeBotY = im.naturalHeight - (meta && meta.minBotPad ? meta.minBotPad : 0);
+        const effBotY = Math.max(rawBotY, minSafeBotY) + ((meta && meta.extraLiftPx) || 0);
+        const by = effBotY * pxScale;
 
         if (typeof G._drawSm2dRealisticCharShadow === 'function') {
-          G._drawSm2dRealisticCharShadow(ctx, im, pSX, groundY, dw, dh, facing, 17 * scaleFactor, scaleFactor, todKey, true);
+          G._drawSm2dRealisticCharShadow(ctx, im, pSX, groundY, dw, dh, facing, 17 * scaleFactor * bScale, scaleFactor * bScale, todKey, true);
         }
         ctx.save();
         ctx.translate(pSX, groundY);
@@ -794,7 +855,7 @@ export function createStreetCombat2D(G, deps) {
         const prog = clamp(1 - h.timer / Math.max(0.05, h.dur), 0, 1);
         const lunge = Math.sin(prog * Math.PI);
         if (typeof G._drawSm2dRealisticCharShadow === 'function') {
-          G._drawSm2dRealisticCharShadow(ctx, fallback, pSX + facing * lunge * 10 * scaleFactor, groundY, fw, targetH, facing, 16 * scaleFactor, scaleFactor, todKey, true);
+          G._drawSm2dRealisticCharShadow(ctx, fallback, pSX + facing * lunge * 10 * scaleFactor, groundY, fw, targetH, facing, 16 * scaleFactor * bScale, scaleFactor * bScale, todKey, true);
         }
         ctx.save();
         ctx.translate(pSX + facing * lunge * 10 * scaleFactor, groundY);
@@ -812,7 +873,7 @@ export function createStreetCombat2D(G, deps) {
         const fw = idleIm.width * (targetH / idleIm.height);
         const rec = clamp(h.timer / 0.22, 0, 1);
         if (typeof G._drawSm2dRealisticCharShadow === 'function') {
-          G._drawSm2dRealisticCharShadow(ctx, idleIm, pSX, groundY, fw, targetH, facing, 15 * scaleFactor, scaleFactor, todKey, false);
+          G._drawSm2dRealisticCharShadow(ctx, idleIm, pSX, groundY, fw, targetH, facing, 15 * scaleFactor * bScale, scaleFactor * bScale, todKey, false);
         }
         ctx.save();
         ctx.translate(pSX - facing * 5 * rec * scaleFactor, groundY);
@@ -833,17 +894,18 @@ export function createStreetCombat2D(G, deps) {
     const en = state.enemy;
     const ent = en.entity;
     const eSX = (ent.x / G.SM2D_PANEL_W) * W;
-    const targetH = (en.hBase || 90) * scaleFactor;
+    const bScale = getBattleScale();
+    const targetH = Math.max(94, en.hBase || 94) * scaleFactor * bScale;
     const facing = ent.dir || -1;
 
     const ek = ENEMY_ASSET_KEYS[en.id];
     const ceMeta = ek && STREET_BRAWL_ASSETS[ek];
     let fm = null;
     let im = null;
-    let refH = 355;
+    let refH = 368;
 
     if (ceMeta && ceMeta.idle && ceMeta.idle.length) {
-      refH = ceMeta.idle[0].h || 355;
+      refH = Math.round((ceMeta.idle[0].h || 355) / 0.96);
       let arr = ceMeta.idle;
       let idx = Math.floor(state.time * 3.5) % ceMeta.idle.length;
       if (en.state === 'walk' && ceMeta.walk && ceMeta.walk.length) {
@@ -886,7 +948,7 @@ export function createStreetCombat2D(G, deps) {
     }
 
     if (en.state !== 'ko' && typeof G._drawSm2dRealisticCharShadow === 'function') {
-      G._drawSm2dRealisticCharShadow(ctx, im, eSX, groundY, dw, dh, facing, 15.5 * scaleFactor, scaleFactor, todKey, en.state === 'walk' || en.state === 'attack');
+      G._drawSm2dRealisticCharShadow(ctx, im, eSX, groundY, dw, dh, facing, 15.5 * scaleFactor * bScale, scaleFactor * bScale, todKey, en.state === 'walk' || en.state === 'attack');
     }
 
     ctx.save();
@@ -1018,6 +1080,9 @@ export function createStreetCombat2D(G, deps) {
     drawEnemy,
     drawVFX,
     getShakeOffset,
+    getBattleScale,
+    getCameraTransform,
+    worldToScreen,
     syncHud
   };
 }

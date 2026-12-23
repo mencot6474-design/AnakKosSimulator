@@ -633,7 +633,17 @@ export function initStreet2DRenderer(G) {
       const _cbShake = (G.streetCombat && typeof G.streetCombat.getShakeOffset === 'function')
         ? G.streetCombat.getShakeOffset()
         : { x: 0, y: 0 };
-      ctx.setTransform(dpr, 0, 0, dpr, _cbShake.x * dpr, _cbShake.y * dpr);
+      const _cbCam = (G.streetCombat && typeof G.streetCombat.getCameraTransform === 'function')
+        ? G.streetCombat.getCameraTransform(W, H)
+        : { zoom: 1.0, tx: 0, ty: 0 };
+      ctx.setTransform(
+        dpr * _cbCam.zoom,
+        0,
+        0,
+        dpr * _cbCam.zoom,
+        (_cbCam.tx + _cbShake.x) * dpr,
+        (_cbCam.ty + _cbShake.y) * dpr
+      );
 
       const tod = G._getMap2DTodInfo(G.sim.minutes);
       const z = G.streetMap2DState.currentZone;
@@ -984,14 +994,15 @@ export function initStreet2DRenderer(G) {
 
         if (frames.length > 0 && frames[0]) {
           // v16.5 FIX: All grounded frames now have gap_below == 0 px, so draw sole flush on exact sidewalk line!
-          // Calibrated height 98px matches adult pedestrians (Karyawan 93, Pemulung 91).
-          const targetH = 98 * scaleFactor;
+          // Smooth battle size boost when engaged in Gulet Jalanan so fighters look clear & punchy.
+          const _bScale = (G.streetCombat && typeof G.streetCombat.getBattleScale === 'function') ? G.streetCombat.getBattleScale() : 1.0;
+          const targetH = 98 * scaleFactor * _bScale;
           const activeF = !isWalkingNow
             ? (G.sm2dImages.udinIdle || frames[4] || frames[0])
             : (frames[idxSafe] || frames[0]);
           const tw = activeF.width * (targetH / activeF.height);
 
-          _drawSm2dRealisticCharShadow(ctx, activeF, pSX, groundY2d, tw, targetH, G.streetMap2DState.facing, shRx, scaleFactor, tod.key, isWalkingNow && isWidePose);
+          _drawSm2dRealisticCharShadow(ctx, activeF, pSX, groundY2d, tw, targetH, G.streetMap2DState.facing, shRx * _bScale, scaleFactor * _bScale, tod.key, isWalkingNow && isWidePose);
 
           ctx.save();
           ctx.translate(pSX, groundY2d);

@@ -329,6 +329,9 @@ html body #street-map-2d.sm2d-mode-bike .sm2d-touch-row-combat {
 }
 
 /* LIVE INLINE GULET JALANAN TOP BAR */
+html body #street-map-2d.sm2d-in-combat .sm2d-hotspot {
+  opacity: 0 !important; pointer-events: none !important; transition: opacity 0.2s ease !important;
+}
 html body #street-map-2d .v19-obj-wrap.sm2d-hidden-by-combat {
   opacity: 0 !important; pointer-events: none !important; transform: translate(-50%, -10px) !important;
 }
