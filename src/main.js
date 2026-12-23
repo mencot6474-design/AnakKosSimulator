@@ -43,8 +43,8 @@ import './engine/asset-manager.js';
 // 6. Cross-Platform Bridge (Web + Android Landscape + PWA + Capacitor)
 import './platform/landscape-platform.js';
 
-// 7. Main Game Simulation & World Runtime
-import './game/runtime-core.js';
+// 7. Main Game Simulation & Modular World Bootstrap (12 Domain Modules)
+import './game/bootstrap.js';
 
 // 8. UI, HUD & Android WebView Enhancement Modules (exact post-boot order)
 import './ui/hud-icons.js';

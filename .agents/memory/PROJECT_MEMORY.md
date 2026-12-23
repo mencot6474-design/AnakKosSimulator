@@ -20,7 +20,12 @@ Terakhir diperbarui: 2026-12-23
   - `src/core/` — `save-manager.js` (`anak_kos_save_v17` + `KosSave` export/import/reset) & `event-bus.js` (`KosBus`).
   - `src/engine/` — `three-globals.js`, `asset-manager.js` (`KosAssets`), `pbr-textures.js`, `geometry-helpers.js`, `env-map.js`, `street-textures.js`, `npc-pixel-factory.js`.
   - `src/platform/` — `landscape-platform.js` (Capacitor/PWA landscape lock & safe-area) + `android-webview.js` (back button & audio suspend).
-  - `src/game/runtime-core.js` — Orkestrator simulasi inti, 3D Kos, Jalan Melati 2D, POV Shops, dan Street Brawl.
+  - `src/game/` — `game-state.js` (shared runtime registry `G` / `window.KosState`) & `bootstrap.js` (orkestrator boot 12 modul domain).
+  - `src/scenes/room/` — `room-shell.js` (scene, arsitektur, dapur & cafe), `bedroom-desk.js` (kasur, meja PC, lemari, lampu, kamera), `character-cutscenes.js` (kontroler GLB, Mixamo pose, cutscene).
+  - `src/scenes/street/` — `street-3d-and-kosjek.js` (pintu keluar, zona 3D, KosJek, BeAT-Drag) & `street-2d-engine.js` (Jalan Melati 2D 60 FPS Canvas).
+  - `src/scenes/shops/` — `pov-shop-engine.js` (POV 16:9 9 toko).
+  - `src/scenes/combat/` — `street-brawl.js` (Nyopet & Street Brawl 2.5D Duel Arena + `BrawlShaderVFX`).
+  - `src/systems/` — `catalog-and-upgrades.js` (katalog, upgrade mesh, loop `animate`), `survival-and-delivery.js` (`sim`, sewa, kurir, 19 hero unboxing 3D, makanan), `koswork-and-phone.js` (puzzle KosWork, kulkas 3D, HP OS 9 app), `showroom-weather-social.js` (Showroom, cuaca, relasi NPC, event), `sim-tick-and-wardrobe.js` (`tickSimulation`, Wardrobe 10-skin, Zone 3 RS & Polsek).
   - `src/ui/` — `shop-banners.js`, `hud-icons.js`, `nota-icons.js`, `mobile-hud.js`, `top-drawer.js`, `inzoi-hud-dock.js`, `koswork-sidebar.js`, `phone-os-icons.js`, `outdoor-hud-sync.js`.
   - `src/css/` — 7 stylesheet berurutan sesuai cascade asli + layer Android Landscape.
   - `public/game-assets/` — 10 `.glb` + 520 gambar terdeduplikasi + `manifest.json`.
@@ -91,6 +96,15 @@ Terakhir diperbarui: 2026-12-23
 - **Terverifikasi**:
   - `npm.cmd run build` lulus dalam 6,76 detik (59 modul tertransformasi, bundle JS utama 951 KB / gzip 283,5 KB, PWA precache 2,72 MB).
   - QA otomatis (`qa_verify_stage3.cjs`) lulus 100%: 22 modul domain lengkap, 0 hardcoded `99999000000` di `runtime-core.js`, unit test toggle `?prod=1` vs dev balance lolos, dev server HTTP 200 di `/`, `/src/main.js`, `/src/config/game-config.js`.
+### Checkpoint #3B — 2026-12-23 (Full Modularization — 100% Tanpa Monolit)
+- **Selesai**:
+  - Menghapus monolit 31.916 baris `src/game/runtime-core.js` dan memecahnya secara presisi berbasis ESTree AST (`rollup/parseAst`) menjadi **12 modul domain** di `src/scenes/` dan `src/systems/`, dikoordinasikan oleh `src/game/game-state.js` (`G` / `window.KosState`) dan `src/game/bootstrap.js`.
+  - Total kini **36 file JS modular** + **7 file CSS modular** + **530 aset terpisah** di `public/game-assets/` (0 file monolit tersisa).
+  - Meng-upgrade `src/platform/android-webview.js` agar membaca `audioCtx`, `povShopState`, `phoneState`, dan `fridgeInspect` langsung dari `window.KosState`.
+- **Terverifikasi**:
+  - Verifikator AST (`verify_12_modules_ast.cjs`): 12/12 modul valid sintaks, 306/306 properti `G.*` cocok sempurna (0 orphan), 0 variabel tak terdeklarasi baru, 0 transitive sync forward calls.
+  - `npm.cmd run build` lulus dalam **5,13 detik** (71 modul tertransformasi, bundle JS utama **995 KB** / gzip **295 KB**, PWA precache **2,77 MB**).
+  - Live dev server HTTP 200 di `/`, `/src/main.js`, `/src/game/bootstrap.js`, dan modul-modul `src/scenes/*`.
 - **Langkah Berikutnya (Tahap 4 & 5 — Polish Produksi, Kompresi GLB, Fitur Baru & Packaging Capacitor Android)**:
   1. Kompresi `.glb` (terutama `bang_udin.glb` 8,7 MB -> target < 2 MB via Meshopt/Draco + tekstur WebP) agar ukuran APK Android sangat ringan.
   2. Pembuatan preset grafis `LOW / MED / HIGH` untuk Android + pembersihan saldo testing saat rilis + pemasangan fitur baru (mis. **Zone 4 Pom Bensin**).
