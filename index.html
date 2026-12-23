@@ -11,6 +11,20 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <title>Anak Kos Survival Simulator</title>
+  <!-- Critical pre-paint dark cover: eliminates white FOUC before stylesheets finish -->
+  <style>
+    html, body { background: #181614; margin: 0; padding: 0; overflow: hidden; }
+    #loading-overlay { position: fixed; inset: 0; background: #181614; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 99990; }
+    #loading-overlay.done { opacity: 0; pointer-events: none; }
+  </style>
+  <!-- Ordered Stylesheets (exact cascade order, render-blocking to prevent FOUC) -->
+  <link rel="stylesheet" href="/src/css/01_base_legacy.css" />
+  <link rel="stylesheet" href="/src/css/02_hybrid_modern_hud.css" />
+  <link rel="stylesheet" href="/src/css/inzoi_glass_uikit.css" />
+  <link rel="stylesheet" href="/src/css/inzoi_light_os_uikit.css" />
+  <link rel="stylesheet" href="/src/css/03_v19_outdoor_and_povs.css" />
+  <link rel="stylesheet" href="/src/css/04_v20_social_minigames_duel.css" />
+  <link rel="stylesheet" href="/src/css/05_platform_android_landscape.css" />
 </head>
 <body>
 <div id="loading-overlay">

@@ -1214,8 +1214,11 @@ export function initSimTickAndWardrobe(G) {
       }
     }, true);
 
-    // Start app cleanly
-    window.addEventListener('load', () => {
+    // Start app cleanly (handles both pre-load and post-load ES Module execution)
+    let _appStarted = false;
+    function startGameApp() {
+      if (_appStarted) return;
+      _appStarted = true;
       G.applyLightingMode('day', true);
       G.updateSimHUD();
       prewarmInteractiveResources();
@@ -1897,5 +1900,11 @@ export function initSimTickAndWardrobe(G) {
         setTimeout(() => overlay.classList.add('done'), 180);
         setTimeout(() => { if (typeof G.openCharSelectModal === 'function') G.openCharSelectModal(); }, 220);
       }
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', startGameApp, { once: true });
+    } else {
+      requestAnimationFrame(startGameApp);
+    }
 }

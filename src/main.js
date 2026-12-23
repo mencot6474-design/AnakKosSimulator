@@ -20,14 +20,8 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import '@fontsource/jetbrains-mono/latin-800.css';
 import '@fontsource/patrick-hand/latin-400.css';
 
-// 2. Ordered Stylesheets (exact cascade order + Android Landscape layer)
-import './css/01_base_legacy.css';
-import './css/02_hybrid_modern_hud.css';
-import './css/inzoi_glass_uikit.css';
-import './css/inzoi_light_os_uikit.css';
-import './css/03_v19_outdoor_and_povs.css';
-import './css/04_v20_social_minigames_duel.css';
-import './css/05_platform_android_landscape.css';
+// 2. Ordered Stylesheets are loaded via <link rel="stylesheet"> in index.html <head>
+//    to guarantee zero FOUC (Flash of Unstyled Content) on both dev & production builds.
 
 // 3. Core Services (Unified Save Layer anak_kos_save_v17 MUST run first!)
 import './core/save-manager.js';

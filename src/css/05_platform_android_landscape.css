@@ -18,6 +18,11 @@ body {
   -webkit-touch-callout: none;
 }
 
+/* Keep boot splash cleanly above HUD & drawers until .done fades it out */
+#loading-overlay {
+  z-index: 99990 !important;
+}
+
 #canvas-container {
   touch-action: none;
 }
