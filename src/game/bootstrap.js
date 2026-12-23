@@ -1,40 +1,53 @@
 // ============================================================================
-// Anak Kos Survival Simulator — Modular Game Bootstrapper
-// Initializes all 12 domain modules in deterministic order over shared state G.
+// Anak Kos Survival Simulator — Modular Game Bootstrapper (22 Domain Modules)
+// Every module is balanced at ~1k–2k lines over shared state G.
 // ============================================================================
 
 import { G } from './game-state.js';
 
-// 3D Kamar Kos & Character
-import { initRoomShell } from '../scenes/room/room-shell.js';
-import { initBedroomDesk } from '../scenes/room/bedroom-desk.js';
-import { initCharacterAndCutscenes } from '../scenes/room/character-cutscenes.js';
-
-// Core Gameplay Systems
+import { initRoomArchitecture } from '../scenes/room/room-architecture.js';
+import { initKitchenCafeDining } from '../scenes/room/kitchen-cafe-dining.js';
+import { initBedroomFurniture } from '../scenes/room/bedroom-furniture.js';
+import { initRoomDecorAndCamera } from '../scenes/room/room-decor-and-camera.js';
+import { initCharacterController } from '../scenes/room/character-controller.js';
+import { initRoomCutscenes } from '../scenes/room/room-cutscenes.js';
 import { initCatalogAndUpgrades } from '../systems/catalog-and-upgrades.js';
-import { initSurvivalAndDelivery } from '../systems/survival-and-delivery.js';
-import { initKosWorkAndPhone } from '../systems/koswork-and-phone.js';
-
-// Outdoor Street (3D + 2D), Showroom, Weather & Social
-import { initStreet3DAndKosJek } from '../scenes/street/street-3d-and-kosjek.js';
-import { initStreet2DEngine } from '../scenes/street/street-2d-engine.js';
-import { initShowroomWeatherSocial } from '../systems/showroom-weather-social.js';
-
-// POV Shops, Street Brawl 2.5D & Simulation Tick / Wardrobe / Zone 3
+import { initSurvivalCore } from '../systems/survival-core.js';
+import { initUnboxing3D } from '../systems/unboxing-3d.js';
+import { initMealsAndInteractions } from '../systems/meals-and-interactions.js';
+import { initKosWorkAndFridge } from '../systems/koswork-and-fridge.js';
+import { initSmartphoneOS } from '../systems/smartphone-os.js';
+import { initStreet3DAndMissions } from '../scenes/street/street-3d-and-missions.js';
+import { initBeatDragAndZones } from '../scenes/street/beat-drag-and-zones.js';
+import { initStreet2DAssetsAndHud } from '../scenes/street/street-2d-assets-and-hud.js';
+import { initStreet2DRenderer } from '../scenes/street/street-2d-renderer.js';
+import { initShowroomJaya } from '../systems/showroom-jaya.js';
+import { initWeatherAndSocial } from '../systems/weather-and-social.js';
+import { initPlayableEvents } from '../systems/playable-events.js';
 import { initPovShopEngine } from '../scenes/shops/pov-shop-engine.js';
 import { initStreetBrawl } from '../scenes/combat/street-brawl.js';
 import { initSimTickAndWardrobe } from '../systems/sim-tick-and-wardrobe.js';
 
 export function bootGame() {
-  initRoomShell(G);
-  initBedroomDesk(G);
-  initCharacterAndCutscenes(G);
+  initRoomArchitecture(G);
+  initKitchenCafeDining(G);
+  initBedroomFurniture(G);
+  initRoomDecorAndCamera(G);
+  initCharacterController(G);
+  initRoomCutscenes(G);
   initCatalogAndUpgrades(G);
-  initSurvivalAndDelivery(G);
-  initKosWorkAndPhone(G);
-  initStreet3DAndKosJek(G);
-  initStreet2DEngine(G);
-  initShowroomWeatherSocial(G);
+  initSurvivalCore(G);
+  initUnboxing3D(G);
+  initMealsAndInteractions(G);
+  initKosWorkAndFridge(G);
+  initSmartphoneOS(G);
+  initStreet3DAndMissions(G);
+  initBeatDragAndZones(G);
+  initStreet2DAssetsAndHud(G);
+  initStreet2DRenderer(G);
+  initShowroomJaya(G);
+  initWeatherAndSocial(G);
+  initPlayableEvents(G);
   initPovShopEngine(G);
   initStreetBrawl(G);
   initSimTickAndWardrobe(G);

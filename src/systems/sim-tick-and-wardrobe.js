@@ -1,6 +1,6 @@
 // ============================================================================
 // Module: src/systems/sim-tick-and-wardrobe.js
-// Part of Anak Kos Survival Simulator — Modular Domain Architecture
+// Part of Anak Kos Survival Simulator — Balanced Modular Architecture
 // ============================================================================
 
 import THREE from '../engine/three-globals.js';

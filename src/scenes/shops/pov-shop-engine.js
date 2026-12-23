@@ -1,6 +1,6 @@
 // ============================================================================
 // Module: src/scenes/shops/pov-shop-engine.js
-// Part of Anak Kos Survival Simulator — Modular Domain Architecture
+// Part of Anak Kos Survival Simulator — Balanced Modular Architecture
 // ============================================================================
 
 export function initPovShopEngine(G) {

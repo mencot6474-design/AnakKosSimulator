@@ -20,12 +20,12 @@ Terakhir diperbarui: 2026-12-23
   - `src/core/` — `save-manager.js` (`anak_kos_save_v17` + `KosSave` export/import/reset) & `event-bus.js` (`KosBus`).
   - `src/engine/` — `three-globals.js`, `asset-manager.js` (`KosAssets`), `pbr-textures.js`, `geometry-helpers.js`, `env-map.js`, `street-textures.js`, `npc-pixel-factory.js`.
   - `src/platform/` — `landscape-platform.js` (Capacitor/PWA landscape lock & safe-area) + `android-webview.js` (back button & audio suspend).
-  - `src/game/` — `game-state.js` (shared runtime registry `G` / `window.KosState`) & `bootstrap.js` (orkestrator boot 12 modul domain).
-  - `src/scenes/room/` — `room-shell.js` (scene, arsitektur, dapur & cafe), `bedroom-desk.js` (kasur, meja PC, lemari, lampu, kamera), `character-cutscenes.js` (kontroler GLB, Mixamo pose, cutscene).
-  - `src/scenes/street/` — `street-3d-and-kosjek.js` (pintu keluar, zona 3D, KosJek, BeAT-Drag) & `street-2d-engine.js` (Jalan Melati 2D 60 FPS Canvas).
-  - `src/scenes/shops/` — `pov-shop-engine.js` (POV 16:9 9 toko).
-  - `src/scenes/combat/` — `street-brawl.js` (Nyopet & Street Brawl 2.5D Duel Arena + `BrawlShaderVFX`).
-  - `src/systems/` — `catalog-and-upgrades.js` (katalog, upgrade mesh, loop `animate`), `survival-and-delivery.js` (`sim`, sewa, kurir, 19 hero unboxing 3D, makanan), `koswork-and-phone.js` (puzzle KosWork, kulkas 3D, HP OS 9 app), `showroom-weather-social.js` (Showroom, cuaca, relasi NPC, event), `sim-tick-and-wardrobe.js` (`tickSimulation`, Wardrobe 10-skin, Zone 3 RS & Polsek).
+  - `src/game/` — `game-state.js` (`G` / `window.KosState`) & `bootstrap.js` (orkestrator boot 22 modul domain seimbang <= 2.000 baris).
+  - `src/scenes/room/` — `room-architecture.js` (1.662L), `kitchen-cafe-dining.js` (1.448L), `bedroom-furniture.js` (1.588L), `room-decor-and-camera.js` (1.083L), `character-controller.js` (1.542L), `room-cutscenes.js` (1.469L).
+  - `src/scenes/street/` — `street-3d-and-missions.js` (1.256L), `beat-drag-and-zones.js` (1.264L), `street-2d-assets-and-hud.js` (1.046L), `street-2d-renderer.js` (1.537L).
+  - `src/scenes/shops/` — `pov-shop-engine.js` (1.694L).
+  - `src/scenes/combat/` — `street-brawl.js` (1.986L).
+  - `src/systems/` — `catalog-and-upgrades.js` (1.693L), `survival-core.js` (1.377L), `unboxing-3d.js` (1.905L), `meals-and-interactions.js` (1.280L), `koswork-and-fridge.js` (1.398L), `smartphone-os.js` (1.361L), `showroom-jaya.js` (965L), `weather-and-social.js` (1.206L), `playable-events.js` (1.571L), `sim-tick-and-wardrobe.js` (1.902L).
   - `src/ui/` — `shop-banners.js`, `hud-icons.js`, `nota-icons.js`, `mobile-hud.js`, `top-drawer.js`, `inzoi-hud-dock.js`, `koswork-sidebar.js`, `phone-os-icons.js`, `outdoor-hud-sync.js`.
   - `src/css/` — 7 stylesheet berurutan sesuai cascade asli + layer Android Landscape.
   - `public/game-assets/` — 10 `.glb` + 520 gambar terdeduplikasi + `manifest.json`.
@@ -105,6 +105,14 @@ Terakhir diperbarui: 2026-12-23
   - Verifikator AST (`verify_12_modules_ast.cjs`): 12/12 modul valid sintaks, 306/306 properti `G.*` cocok sempurna (0 orphan), 0 variabel tak terdeklarasi baru, 0 transitive sync forward calls.
   - `npm.cmd run build` lulus dalam **5,13 detik** (71 modul tertransformasi, bundle JS utama **995 KB** / gzip **295 KB**, PWA precache **2,77 MB**).
   - Live dev server HTTP 200 di `/`, `/src/main.js`, `/src/game/bootstrap.js`, dan modul-modul `src/scenes/*`.
+### Checkpoint #3C — 2026-12-23 (Balanced <=2k Modular Architecture — 46 File JS)
+- **Selesai**:
+  - Memecah seluruh 8 modul > 2.000 baris menjadi 18 modul seimbang sehingga total menjadi **22 modul domain utama** (965–1.986 baris, rata-rata 1.450 baris) dan **46 file JS** keseluruhan di `src/` dengan batas mutlak <= 2.000 baris per file.
+  - Memperbarui `src/game/bootstrap.js` untuk menginisialisasi 22 modul domain secara deterministik.
+- **Terverifikasi**:
+  - AST verifier: 46/46 file JS valid sintaks & <= 2.000 baris (maksimum 1.986 baris di `street-brawl.js`), 395/395 properti `G.*` cocok sempurna (0 orphan), 0 transitive sync forward calls.
+  - `npm.cmd run build` lulus dalam **3,92 detik** (81 modul tertransformasi, bundle JS utama 987,7 KB / gzip 297 KB, PWA precache 2,78 MB).
+  - Live dev server HTTP 200 di seluruh sampel route modular baru.
 - **Langkah Berikutnya (Tahap 4 & 5 — Polish Produksi, Kompresi GLB, Fitur Baru & Packaging Capacitor Android)**:
   1. Kompresi `.glb` (terutama `bang_udin.glb` 8,7 MB -> target < 2 MB via Meshopt/Draco + tekstur WebP) agar ukuran APK Android sangat ringan.
   2. Pembuatan preset grafis `LOW / MED / HIGH` untuk Android + pembersihan saldo testing saat rilis + pemasangan fitur baru (mis. **Zone 4 Pom Bensin**).
