@@ -1,0 +1,55 @@
+# Project Memory — Anak Kos Survival Simulator (KosMewahSimulator)
+
+Terakhir diperbarui: 2026-12-23
+
+## 1. Identitas & Visi Game
+- **Judul**: Anak Kos Survival Simulator (baseline v20.3.1)
+- **Genre & Core Loop**: 3D/2D Hybrid Life & Survival Simulator Indonesia — kelola energi, lapar, mood, kebersihan, saldo Rp, listrik kWh, dan uang sewa di Kamar Kos 3D (Three.js), eksplorasi Jalan Melati 2D (Zone 0–3, rencana Zone 4 Pom Bensin), bekerja/berdagang (KosWork PC, KosJek, MBG, Showroom, Bengkel, POV Shops), relasi warga & event, serta Street Brawl 2.5D Duel Arena.
+- **Platform Target**: Web + Android Landscape (PWA offline-first & Capacitor APK/AAB).
+- **Target Visual & Referensi**: inZOI Frosted Glass / Light OS UI + 3D Kamar Kos & 2D/2.5D stylized street & arena.
+- **Target Performa**: 60 FPS desktop, >= 30–60 FPS stabil pada Android mid-range (DPR cap <= 1.5 di mobile, startup bundle ramping, RAM aman untuk perangkat 3–4 GB).
+
+## 2. Arsitektur & Stack Teknis
+- **Engine / Renderer**: Three.js `0.128.0` (bundled lokal + `GLTFLoader` + `Reflector`), HTML5 Canvas 2D / DOM HUD.
+- **Build & Packaging**: Vite (ES Modules, `base: './'`), `vite-plugin-pwa` (Workbox offline shell + runtime cache aset), Capacitor (`webDir: 'dist'`, Android `sensorLandscape`).
+- **Struktur Folder Target**:
+  - `legacy/index.v20.3.1.standalone.html` — Golden backup build standalone v20.3.1 (utuh, jangan dihapus sampai migrasi selesai penuh).
+  - `index.html` — Shell HTML produksi + DOM markup game (tanpa inline script/CSS raksasa).
+  - `src/main.js` — Entry point urutan inisialisasi (font lokal, CSS berurutan, save layer, Three.js lokal, platform layer, modul game).
+  - `src/css/` — Stylesheet berurutan sesuai cascade asli (`01_base_legacy.css` s/d `05_platform_android_landscape.css`, mempertahankan `inzoi_glass_uikit.css` & `inzoi_light_os_uikit.css`).
+  - `src/engine/` — Bridge Three.js lokal (`three-globals.js`), dan nanti `AssetManager`, lighting/renderer, disposal.
+  - `src/platform/` — Layer lintas platform Web + Android Landscape + PWA + Capacitor (`landscape-platform.js`).
+  - `src/js/script_01.js` s/d `script_12.js` — Modul legacy hasil ekstraksi 1:1 dari v20.3.1 (akan dipecah bertahap di Tahap 2–3).
+  - `assets/` — Aset terekstrak (`models_3d/` 10 GLB 26,4 MB, `backgrounds/`, `characters/`, `items_and_ui/`, `npcs/`, `vehicles/`, `enemies/`).
+- **Entry Point & Build Command**: `npm.cmd run dev`, `npm.cmd run build`, `npm.cmd run preview`.
+
+## 3. Fitur Aktif (Jangan Regresi)
+| Fitur | Status | Lokasi File Utama | Catatan Invarian |
+| :--- | :--- | :--- | :--- |
+| Unified Save Layer (`anak_kos_save_v17`) | Aktif | `src/js/script_01.js` | Harus jalan PALING PERTAMA sebelum modul game lain membaca `localStorage`; menjaga migrasi 11 legacy v16 keys. |
+| 3D Kamar Kos & Interaksi | Aktif | `src/js/script_02.js` | Memakai `window.THREE`, `THREE.GLTFLoader`, `THREE.Reflector` (r128). |
+| Jalan Melati 2D (Zone 0–3) & 9 POV Shops | Aktif | `src/js/script_02.js`, `src/css/03_v19_outdoor_and_povs.css` | Urutan cascade CSS v16 -> v17 -> v18 -> inZOI UIKit -> v19 -> v20 tidak boleh tertukar. |
+| Street Brawl 2.5D Duel Arena | Aktif | `src/js/script_02.js`, `src/css/04_v20_social_minigames_duel.css` | Sprite musuh saat ini masih tertanam di `STREET_BRAWL_ASSETS` inline (`assets/enemies/` baru 1 file kosong) — WAJIB verifikasi ekstraksi sebelum hapus base64 di Tahap 2. |
+| HUD & HP/OS UI (inZOI Frosted/Light OS) | Aktif | `src/js/script_03.js`..`script_12.js`, `src/css/` | Bergantung pada urutan eksekusi `script_03` -> `script_12` setelah `script_02`. |
+| Android WebView & Mobile UX Guard | Aktif | `src/js/script_06.js`, `src/js/script_07.js`, `src/platform/landscape-platform.js` | Back button handler, contextmenu guard, fullscreen toggle, landscape orientation lock & safe-area. |
+
+## 4. Keputusan Desain & Teknis (ADR Ringkas)
+| Tanggal | Keputusan | Alasan | Dampak / Trade-off |
+| :--- | :--- | :--- | :--- |
+| 2026-12-23 | Migrasi bertahap (*Strangler Pattern*) pakai Vite + JS ES Modules murni dulu | Menghindari risiko rewrite total pada ~35k baris kode aktif & tidak terhambat migrasi TypeScript prematur | Build awal masih membawa `script_02.js` 23 MB sampai Tahap 2 (diet base64) selesai. |
+| 2026-12-23 | Target Web + Android Landscape + PWA + Capacitor (`base: './'`, zero CDN) | Satu output `dist/` langsung siap jalan offline di Web, PWA, dan APK/AAB Capacitor | Three.js r128 dan Google Fonts dipindah ke paket lokal npm (`@fontsource/*`). |
+| 2026-12-23 | Simpan `index.html` v20.3.1 ke `legacy/index.v20.3.1.standalone.html` | Menjaga *golden reference* untuk uji regresi sekaligus memberi ruang `index.html` standar Vite di root | File backup ~25,6 MB ada di `legacy/` (bisa dihapus setelah seluruh migrasi lulus QA). |
+
+## 5. Daftar Bug & Masalah Terbuka
+| ID | Gejala | Root Cause | Status |
+| :--- | :--- | :--- | :--- |
+| TECH-01 | Bundle JS sangat besar (~23,6 MB di `script_02.js`) & berisiko OOM di Android RAM 3–4 GB | ~530+ gambar & 10 `.glb` base64 masih ditanam inline di JS | Terjadwal di Tahap 2 |
+| TECH-02 | Saldo awal masih mode testing `99999000000` | Hardcoded untuk testing prototipe | Terjadwal di Tahap 3/4 (`DEV_MODE` config) |
+| TECH-03 | `assets/enemies/` baru berisi 1 file 0 MB | Sprite lawan duel kemungkinan belum diekstrak dari `STREET_BRAWL_ASSETS` | Perlu audit di Tahap 2 sebelum hapus base64 |
+| FEAT-01 | Slot Isi Bensin sudah dilepas dari Bengkel, belum dipasang di Zone 4 Pom Bensin | Konten lanjutan pasca-modularisasi | Backlog pasca Tahap 2/3 |
+
+## 6. Checkpoint Pengembangan
+### Checkpoint #0 — 2026-12-23 (Baseline Audit)
+- **Selesai**: Audit `index.html` (43 `<style>` tags, 12 inline `<script>` 1:1 dengan `src/js/script_01..12.js`), audit ukuran aset & base64 inline, inisialisasi Git & dokumen memori proyek.
+- **Terverifikasi**: Pencocokan byte-for-byte `script_01..12.js` vs `index.html`.
+- **Langkah Berikutnya**: Eksekusi Tahap 1 (Vite + PWA + Capacitor config + Three.js r128 lokal + ekstraksi 43 style + `src/platform/landscape-platform.js` + verifikasi build).

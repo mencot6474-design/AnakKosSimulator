@@ -1,0 +1,2695 @@
+/* ============================================================================
+   inZOI LIGHT-OS DESKTOP — MODULAR UI KIT (v1.1 — 1:1 ILLUSTRATION MATCH)
+   Project : Anak Kos Survival Simulator 3D (In-World PC & App Interfaces)
+   Modules :
+     01. Design Tokens (:root --los-*)
+     02. OS Window Chrome & Split Layout (.los-window, .los-titlebar, .los-shell)
+     03. Sidebar, Wallet Bento, Status Koneksi & Pill Nav
+     04. KPI Bento Strip (SVG Pastel Icons) & Status Pills
+     05. 3-Zone Elevated Project Cards, Icon Meta Chips & Emerald CTA
+     06. Game Adapter — KosWork Studio (#modal-pc 1:1 Light-OS Match)
+   ============================================================================ */
+
+/* --------------------------------------------------------------------------
+   MODULE 01 — LIGHT-OS DESIGN TOKENS
+   -------------------------------------------------------------------------- */
+:root {
+  --los-canvas: #F6F7FB;
+  --los-surface: #FFFFFF;
+  --los-surface-soft: #F8FAFC;
+  --los-surface-hover: #F1F5F9;
+
+  --los-bd: #E6E9F0;
+  --los-bd-strong: #D5DBE6;
+  --los-bd-mint: #A7F3D0;
+
+  --los-font: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --los-ink: #111827;
+  --los-ink-sub: #4B5563;
+  --los-ink-muted: #6B7280;
+
+  --los-emerald: #0B7A53;
+  --los-emerald-hover: #086242;
+  --los-mint-bg: #E6F7F0;
+  --los-mint-ink: #0B7A53;
+
+  --los-sky-bg: #EAF2FF;
+  --los-sky-ink: #2563EB;
+
+  --los-peach-bg: #FFF1E6;
+  --los-peach-ink: #C2531A;
+
+  --los-amber-bg: #FEF7E0;
+  --los-amber-bd: #F5DFA0;
+  --los-amber-ink: #9A6700;
+
+  --los-lavender-bg: #F2ECFF;
+  --los-lavender-ink: #6D3FD9;
+
+  --los-r-window: 20px;
+  --los-r-card: 16px;
+  --los-r-inner: 11px;
+  --los-r-btn: 9px;
+  --los-r-pill: 999px;
+  --los-shadow-win: 0 24px 64px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  --los-shadow-card: 0 2px 8px rgba(15, 23, 42, 0.035);
+  --los-shadow-hover: 0 8px 22px rgba(15, 23, 42, 0.075);
+  --los-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 02 — OS WINDOW CHROME & SPLIT WORKSPACE
+   -------------------------------------------------------------------------- */
+.los-window {
+  display: flex;
+  flex-direction: column;
+  background: var(--los-canvas);
+  border: 1px solid var(--los-bd);
+  border-radius: var(--los-r-window);
+  box-shadow: var(--los-shadow-win);
+  overflow: hidden;
+  font-family: var(--los-font);
+  color: var(--los-ink);
+}
+
+.los-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 50px;
+  padding: 0 18px;
+  background: var(--los-surface);
+  border-bottom: 1px solid var(--los-bd);
+}
+
+.los-shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.los-sidebar {
+  background: var(--los-surface);
+  border-right: 1px solid var(--los-bd);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.los-main {
+  background: var(--los-canvas);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 03 — SIDEBAR BENTO & PILL NAVIGATION
+   -------------------------------------------------------------------------- */
+.los-bento {
+  background: var(--los-surface);
+  border: 1px solid var(--los-bd);
+  border-radius: var(--los-r-card);
+  padding: 13px 14px;
+  box-shadow: var(--los-shadow-card);
+}
+
+.los-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--los-r-pill);
+  background: #E5E7EB;
+  overflow: hidden;
+}
+
+.los-progress-fill {
+  height: 100%;
+  border-radius: var(--los-r-pill);
+  background: linear-gradient(90deg, #10B981, #0B7A53);
+  transition: width 0.3s var(--los-spring);
+}
+
+.los-nav-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: var(--los-r-inner);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--los-ink-sub);
+  font-family: var(--los-font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s var(--los-spring);
+}
+.los-nav-btn:hover { background: var(--los-surface-hover); color: var(--los-ink); }
+.los-nav-btn.is-active {
+  background: var(--los-mint-bg);
+  color: var(--los-mint-ink);
+  font-weight: 700;
+}
+
+.los-nav-cnt {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--los-r-pill);
+  background: #F1F5F9;
+  color: var(--los-ink-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.los-nav-btn.is-active .los-nav-cnt {
+  background: var(--los-emerald);
+  color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 04 — KPI BENTO STRIP & PASTEL PILLS
+   -------------------------------------------------------------------------- */
+.los-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.los-kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 16px;
+  background: var(--los-surface);
+  border: 1px solid var(--los-bd);
+  border-radius: var(--los-r-card);
+  box-shadow: var(--los-shadow-card);
+}
+
+.los-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--los-r-pill);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.los-pill-mint     { background: var(--los-mint-bg);     color: var(--los-mint-ink); }
+.los-pill-sky      { background: var(--los-sky-bg);      color: var(--los-sky-ink); }
+.los-pill-peach    { background: var(--los-peach-bg);    color: var(--los-peach-ink); }
+.los-pill-amber    { background: var(--los-amber-bg);    color: var(--los-amber-ink); border: 1px solid var(--los-amber-bd); }
+.los-pill-lavender { background: var(--los-lavender-bg); color: var(--los-lavender-ink); }
+
+/* --------------------------------------------------------------------------
+   MODULE 05 — 3-ZONE ELEVATED PROJECT CARDS, MICRO-ICON CHIPS & CTA
+   -------------------------------------------------------------------------- */
+.los-card {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  background: var(--los-surface);
+  border: 1px solid var(--los-bd);
+  border-radius: var(--los-r-card);
+  padding: 16px 20px;
+  box-shadow: var(--los-shadow-card);
+  transition: transform 0.18s var(--los-spring), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.los-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--los-shadow-hover);
+  border-color: var(--los-bd-strong);
+}
+
+.los-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--los-r-pill);
+  background: var(--los-surface-soft);
+  border: 1px solid var(--los-bd);
+  color: var(--los-ink-sub);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.los-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: var(--los-r-btn);
+  border: none;
+  background: var(--los-emerald);
+  color: #FFFFFF;
+  font-family: var(--los-font);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(11, 122, 83, 0.22);
+  transition: transform 0.14s var(--los-spring), background 0.14s ease;
+}
+.los-btn-primary:hover { background: var(--los-emerald-hover); }
+.los-btn-primary:active { transform: scale(0.96); }
+
+/* --------------------------------------------------------------------------
+   MODULE 06 — GAME ADAPTER: KOSWORK STUDIO (#modal-pc) — 1:1 ILLUSTRATION MATCH
+   -------------------------------------------------------------------------- */
+html body #modal-pc,
+html body #modal-pc.open {
+  background:
+    radial-gradient(ellipse 65% 55% at 14% 18%, rgba(56, 189, 248, 0.52) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 55% at 86% 20%, rgba(167, 139, 250, 0.48) 0%, transparent 60%),
+    radial-gradient(ellipse 58% 52% at 78% 86%, rgba(52, 211, 153, 0.42) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 50% at 18% 85%, rgba(251, 191, 36, 0.32) 0%, transparent 60%),
+    linear-gradient(135deg, #1E293B 0%, #273752 48%, #1E293B 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+}
+
+html body #modal-pc.win98-mode #win11-shell,
+html body #modal-pc.win98-mode .win98-desktop-shell {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  border-radius: 0 !important;
+  background:
+    radial-gradient(ellipse 65% 55% at 14% 18%, rgba(56, 189, 248, 0.52) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 55% at 86% 20%, rgba(167, 139, 250, 0.48) 0%, transparent 60%),
+    radial-gradient(ellipse 58% 52% at 78% 86%, rgba(52, 211, 153, 0.42) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 50% at 18% 85%, rgba(251, 191, 36, 0.32) 0%, transparent 60%),
+    linear-gradient(135deg, #1E293B 0%, #273752 48%, #1E293B 100%) !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+
+html body #modal-pc.win98-mode .win98-workspace {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 14px 18px 8px !important;
+  background: transparent !important;
+}
+
+html body #modal-pc.win98-mode .win98-desktop-shell .modal-card {
+  width: min(1140px, 95vw) !important;
+  max-width: 1140px !important;
+  height: min(calc(100dvh - 82px), 740px) !important;
+  max-height: calc(100dvh - 82px) !important;
+  margin: 0 auto !important;
+}
+
+/* Floating Light-OS Frosted Dock (replaces dark Win11 taskbar) */
+html body #modal-pc.win98-mode .win98-taskbar {
+  width: fit-content !important;
+  max-width: calc(100vw - 24px) !important;
+  height: 44px !important;
+  margin: 0 auto 10px !important;
+  padding: 4px 10px !important;
+  gap: 10px !important;
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12) !important;
+  color: var(--los-ink) !important;
+  font-family: var(--los-font) !important;
+}
+
+html body #modal-pc.win98-mode .win98-taskbar button,
+html body #modal-pc.win98-mode .win98-taskbar .win98-start-btn,
+html body #modal-pc.win98-mode .win98-taskbar .win11-tb-app {
+  background: var(--los-surface-soft) !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: 10px !important;
+  color: var(--los-ink) !important;
+  font-family: var(--los-font) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  padding: 5px 10px !important;
+  box-shadow: none !important;
+}
+html body #modal-pc.win98-mode .win98-taskbar .win11-tb-app.active {
+  background: var(--los-mint-bg) !important;
+  border-color: var(--los-bd-mint) !important;
+  color: var(--los-mint-ink) !important;
+}
+html body #modal-pc.win98-mode .win98-taskbar .win98-tray,
+html body #modal-pc.win98-mode .win98-taskbar .win98-tray * {
+  color: var(--los-ink-sub) !important;
+  font-family: var(--los-font) !important;
+  font-weight: 700 !important;
+}
+html body #modal-pc.win98-mode .win98-taskbar #win98-tray-money,
+html body #modal-pc.win98-mode .win98-taskbar #win98-tray-kwh {
+  background: var(--los-surface-soft) !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: 999px !important;
+  padding: 3px 9px !important;
+  color: var(--los-emerald) !important;
+}
+html body #modal-pc.win98-mode .win98-taskbar #btn-win98-exit-tb,
+html body #modal-pc.win98-mode .win98-taskbar .win98-exit-btn {
+  background: #FEF2F2 !important;
+  border: 1px solid #FECACA !important;
+  color: #DC2626 !important;
+}
+
+html body #modal-pc .modal-card {
+  background: var(--los-canvas) !important;
+  background-image: none !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: var(--los-r-window) !important;
+  box-shadow: var(--los-shadow-win) !important;
+  color: var(--los-ink) !important;
+  font-family: var(--los-font) !important;
+  overflow: hidden !important;
+}
+
+/* Titlebar */
+html body #modal-pc .modal-head.os-titlebar {
+  background: var(--los-surface) !important;
+  border-bottom: 1px solid var(--los-bd) !important;
+  padding: 0 18px !important;
+  min-height: 50px !important;
+  box-shadow: none !important;
+}
+html body #modal-pc #modal-pc-title {
+  font-family: var(--los-font) !important;
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  color: var(--los-ink) !important;
+}
+html body #modal-pc #os-titlebar-meta,
+html body #modal-pc .os-tb-meta {
+  background: var(--los-amber-bg) !important;
+  border: 1px solid var(--los-amber-bd) !important;
+  color: var(--los-amber-ink) !important;
+  border-radius: var(--los-r-pill) !important;
+  font-family: var(--los-font) !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  padding: 3px 9px !important;
+}
+html body #modal-pc .win98-win-ctrls .os-wctrl,
+html body #modal-pc .win98-win-ctrls button {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  color: var(--los-ink-sub) !important;
+}
+html body #modal-pc .win98-win-ctrls .os-wctrl:hover { background: var(--los-surface-hover) !important; color: var(--los-ink) !important; }
+html body #modal-pc .win98-win-ctrls .os-wclose:hover { background: #FEE2E2 !important; color: #DC2626 !important; }
+
+/* Shell & Sidebar */
+html body #modal-pc #tab-work.kw-app-shell {
+  background: var(--los-canvas) !important;
+  font-family: var(--los-font) !important;
+}
+html body #modal-pc .kw-sidebar {
+  width: 232px !important;
+  background: var(--los-surface) !important;
+  border-right: 1px solid var(--los-bd) !important;
+  padding: 18px 16px !important;
+  gap: 13px !important;
+}
+html body #modal-pc .kw-brand-mark {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  background: var(--los-mint-bg) !important;
+  color: var(--los-emerald) !important;
+  border: 1px solid var(--los-bd-mint) !important;
+  box-shadow: none !important;
+}
+html body #modal-pc .kw-brand-name { font-family: var(--los-font) !important; font-size: 14px !important; font-weight: 800 !important; color: var(--los-ink) !important; }
+html body #modal-pc .kw-brand-ver  { font-family: var(--los-font) !important; font-size: 11px !important; color: var(--los-ink-muted) !important; }
+
+/* Wallet & Stamina Bento */
+html body #modal-pc .kw-profile-card {
+  background: var(--los-surface) !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: var(--los-r-card) !important;
+  padding: 13px 14px !important;
+  box-shadow: var(--los-shadow-card) !important;
+}
+html body #modal-pc .kw-prof-row { font-family: var(--los-font) !important; font-size: 12px !important; color: var(--los-ink-muted) !important; }
+html body #modal-pc #kw-side-money { color: var(--los-emerald) !important; font-family: var(--los-font) !important; font-weight: 800 !important; font-variant-numeric: tabular-nums !important; }
+html body #modal-pc #kw-energy-pill { color: var(--los-ink) !important; font-family: var(--los-font) !important; font-weight: 800 !important; font-variant-numeric: tabular-nums !important; }
+html body #modal-pc .kw-prof-bar { height: 7px !important; border-radius: var(--los-r-pill) !important; background: #E5E7EB !important; border: none !important; }
+html body #modal-pc .kw-prof-fill { border-radius: var(--los-r-pill) !important; background: linear-gradient(90deg, #10B981, #0B7A53) !important; }
+
+/* Sidebar Nav Pills */
+html body #modal-pc .kw-nav-label { font-family: var(--los-font) !important; font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: 0.08em !important; text-transform: uppercase !important; color: var(--los-ink-muted) !important; }
+html body #modal-pc .kw-nav-list { gap: 4px !important; }
+html body #modal-pc .kw-nav-btn {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--los-r-inner) !important;
+  box-shadow: none !important;
+  color: var(--los-ink-sub) !important;
+  font-family: var(--los-font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 9px 12px !important;
+}
+html body #modal-pc .kw-nav-btn:hover { background: var(--los-surface-hover) !important; color: var(--los-ink) !important; }
+html body #modal-pc .kw-nav-btn.active { background: var(--los-mint-bg) !important; color: var(--los-mint-ink) !important; font-weight: 700 !important; }
+html body #modal-pc .kw-nav-cnt { display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 4px !important; line-height: 1 !important; text-align: center !important; box-sizing: border-box !important; font-variant-numeric: tabular-nums !important; background: #F1F5F9 !important; color: var(--los-ink-muted) !important; border: none !important; border-radius: var(--los-r-pill) !important; font-family: var(--los-font) !important; font-size: 11px !important; font-weight: 700 !important; min-width: 22px !important; height: 22px !important; }
+html body #modal-pc .kw-nav-btn.active .kw-nav-cnt { background: var(--los-emerald) !important; color: #FFFFFF !important; }
+
+/* Status Koneksi Bento (docked at bottom of sidebar via v18.5.1 JS) */
+html body #modal-pc .kw-sidebar #kw-rig-bonus-bar.kw-status-strip {
+  margin-top: auto !important;
+  background: var(--los-surface) !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: var(--los-r-card) !important;
+  padding: 12px 13px !important;
+  box-shadow: var(--los-shadow-card) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+}
+html body #modal-pc .kw-sidebar #kw-rig-bonus-bar::before {
+  content: "Status Koneksi" !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--los-ink-muted) !important;
+}
+html body #modal-pc .kw-sidebar #kw-rig-bonus-bar .kw-st-left {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+}
+html body #modal-pc .kw-st-chip {
+  background: var(--los-surface-soft) !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: var(--los-r-pill) !important;
+  color: var(--los-ink-sub) !important;
+  font-family: var(--los-font) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 4px 10px !important;
+}
+html body #modal-pc .kw-st-chip.is-warn { background: var(--los-amber-bg) !important; border-color: var(--los-amber-bd) !important; color: var(--los-amber-ink) !important; }
+html body #modal-pc .kw-st-chip.is-night { background: var(--los-lavender-bg) !important; border-color: #DDD6FE !important; color: var(--los-lavender-ink) !important; }
+
+/* Main Workspace */
+html body #modal-pc .kw-main { background: var(--los-canvas) !important; padding: 18px 22px !important; gap: 13px !important; }
+html body #modal-pc .kw-toolbar { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 2px !important; }
+html body #modal-pc .os-live-pill { background: var(--los-mint-bg) !important; border: 1px solid var(--los-bd-mint) !important; color: var(--los-mint-ink) !important; border-radius: var(--los-r-pill) !important; padding: 5px 12px !important; font-family: var(--los-font) !important; font-size: 12px !important; font-weight: 700 !important; }
+html body #modal-pc .os-tb-stat { font-family: var(--los-font) !important; font-size: 12.5px !important; color: var(--los-ink-muted) !important; }
+html body #modal-pc #kw-earned-today { color: var(--los-emerald) !important; font-weight: 800 !important; }
+html body #modal-pc #kw-sort-select, html body #modal-pc .os-select {
+  background: var(--los-surface) !important; border: 1px solid var(--los-bd) !important; border-radius: 10px !important;
+  color: var(--los-ink) !important; font-family: var(--los-font) !important; font-size: 12.5px !important; font-weight: 600 !important; padding: 6px 12px !important; box-shadow: var(--los-shadow-card) !important;
+}
+
+/* 3-Column Bento KPI Strip with Colored SVG Icon Badges */
+html body #modal-pc .kw-kpi-strip { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+html body #modal-pc .kw-kpi-cell {
+  position: relative !important; background: var(--los-surface) !important; border: 1px solid var(--los-bd) !important; border-radius: var(--los-r-card) !important;
+  padding: 14px 14px 14px 60px !important; box-shadow: var(--los-shadow-card) !important; display: flex !important; flex-direction: column !important; justify-content: center !important; gap: 2px !important;
+}
+html body #modal-pc .kw-kpi-cell::before {
+  content: "" !important; position: absolute !important; left: 14px !important; top: 50% !important; transform: translateY(-50%) !important;
+  width: 36px !important; height: 36px !important; border-radius: 10px !important; background-position: center !important; background-repeat: no-repeat !important; background-size: 19px 19px !important;
+}
+html body #modal-pc .kw-kpi-cell:nth-child(1)::before {
+  background-color: var(--los-sky-bg) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563EB' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='9' y1='6' x2='20' y2='6'/%3E%3Cline x1='9' y1='12' x2='20' y2='12'/%3E%3Cline x1='9' y1='18' x2='20' y2='18'/%3E%3Ccircle cx='4.5' cy='6' r='1.2' fill='%232563EB'/%3E%3Ccircle cx='4.5' cy='12' r='1.2' fill='%232563EB'/%3E%3Ccircle cx='4.5' cy='18' r='1.2' fill='%232563EB'/%3E%3C/svg%3E") !important;
+}
+html body #modal-pc .kw-kpi-cell:nth-child(2)::before {
+  background-color: var(--los-mint-bg) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B7A53' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%230B7A53'/%3E%3C/svg%3E") !important;
+}
+html body #modal-pc .kw-kpi-cell:nth-child(3)::before {
+  background-color: var(--los-lavender-bg) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236D3FD9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 13h-1.5a1.5 1.5 0 0 1 0-3H19V7a2 2 0 0 0-2-2h-3v1.5a1.5 1.5 0 0 1-3 0V5H7a2 2 0 0 0-2 2v3h1.5a1.5 1.5 0 0 1 0 3H5v4a2 2 0 0 0 2 2h3v-1.5a1.5 1.5 0 0 1 3 0V19h4a2 2 0 0 0 2-2v-4z'/%3E%3C/svg%3E") !important;
+}
+html body #modal-pc .kw-kpi-lbl { font-family: var(--los-font) !important; font-size: 10px !important; font-weight: 700 !important; letter-spacing: 0.08em !important; text-transform: uppercase !important; color: var(--los-ink-muted) !important; }
+html body #modal-pc .kw-kpi-val { font-family: var(--los-font) !important; font-size: 14.5px !important; font-weight: 800 !important; color: var(--los-ink) !important; }
+html body #modal-pc .kw-kpi-val.accent { color: var(--los-emerald) !important; }
+
+/* Elevated White Project Cards — Kill old 3px left accent stripe! */
+html body #modal-pc .kw-job-card::before { display: none !important; content: none !important; }
+html body #modal-pc .kw-job-card {
+  background: var(--los-surface) !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: var(--los-r-card) !important;
+  padding: 16px 20px !important;
+  box-shadow: var(--los-shadow-card) !important;
+  transition: transform 0.18s var(--los-spring), box-shadow 0.18s ease, border-color 0.18s ease !important;
+}
+html body #modal-pc .kw-job-card:hover { transform: translateY(-1px) !important; box-shadow: var(--los-shadow-hover) !important; border-color: var(--los-bd-strong) !important; }
+
+/* Colorful Illustrated App Icons on Job Cards */
+html body #modal-pc .kw-job-ico {
+  width: 56px !important;
+  height: 56px !important;
+  min-width: 56px !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+html body #modal-pc .kw-job-ico img { width: 52px !important; height: 52px !important; object-fit: contain !important; }
+
+html body #modal-pc .kw-job-title { font-family: var(--los-font) !important; font-size: 15px !important; font-weight: 800 !important; color: var(--los-ink) !important; }
+html body #modal-pc .kw-job-desc  { font-family: var(--los-font) !important; font-size: 12.5px !important; color: var(--los-ink-sub) !important; line-height: 1.45 !important; }
+
+html body #modal-pc .kw-tag { border-radius: var(--los-r-pill) !important; font-family: var(--los-font) !important; font-size: 10px !important; font-weight: 800 !important; letter-spacing: 0.04em !important; padding: 3px 9px !important; border: none !important; }
+html body #modal-pc .kw-tag.data   { background: var(--los-mint-bg) !important;     color: var(--los-mint-ink) !important; }
+html body #modal-pc .kw-tag.banner { background: var(--los-peach-bg) !important;    color: var(--los-peach-ink) !important; }
+html body #modal-pc .kw-tag.code   { background: var(--los-lavender-bg) !important; color: var(--los-lavender-ink) !important; }
+
+html body #modal-pc .kw-pay-main  { font-family: var(--los-font) !important; font-size: 16.5px !important; font-weight: 800 !important; color: var(--los-ink) !important; font-variant-numeric: tabular-nums !important; }
+html body #modal-pc .kw-pay-bonus { font-family: var(--los-font) !important; font-size: 11.5px !important; font-weight: 600 !important; color: var(--los-ink-muted) !important; }
+
+/* Seamless bottom row (no clunky horizontal divider!) + Colored Micro-Icon Meta Chips */
+html body #modal-pc .kw-card-foot { background: transparent !important; border-top: none !important; padding: 6px 0 0 68px !important; margin-top: 4px !important; }
+html body #modal-pc .kw-mchip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  background: var(--los-surface-soft) !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: var(--los-r-pill) !important;
+  color: var(--los-ink-sub) !important;
+  font-family: var(--los-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  padding: 4px 10px !important;
+}
+html body #modal-pc .kw-mchip::before {
+  content: "" !important;
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0 !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: contain !important;
+}
+html body #modal-pc .kw-mchip:nth-child(1)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23F59E0B'%3E%3Cpath d='M13.2 2L4 14h6.8L9.8 22 20 10h-6.8L13.2 2z'/%3E%3C/svg%3E") !important;
+}
+html body #modal-pc .kw-mchip:nth-child(2)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EA580C' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16a8 8 0 0 1-16 0z'/%3E%3Cpath d='M9 7v2M12 6v3M15 7v2'/%3E%3C/svg%3E") !important;
+}
+html body #modal-pc .kw-mchip:nth-child(3)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.5 1.5M9 2h6'/%3E%3C/svg%3E") !important;
+}
+
+/* Crisp Emerald CTA */
+html body #modal-pc .act-pill {
+  background: var(--los-emerald) !important;
+  border: none !important;
+  border-radius: var(--los-r-btn) !important;
+  color: #FFFFFF !important;
+  font-family: var(--los-font) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  padding: 9px 18px !important;
+  box-shadow: 0 3px 10px rgba(11, 122, 83, 0.22) !important;
+}
+html body #modal-pc .act-pill:hover { background: var(--los-emerald-hover) !important; }
+html body #modal-pc .act-pill:active { transform: scale(0.96) !important; }
+
+@media (max-width: 760px) {
+  html body #modal-pc .kw-card-foot { padding-left: 0 !important; }
+  html body #modal-pc .kw-kpi-cell { padding: 9px 10px 9px 44px !important; }
+  html body #modal-pc .kw-kpi-cell::before { left: 8px !important; width: 28px !important; height: 28px !important; background-size: 15px 15px !important; }
+  html body #modal-pc .kw-kpi-val { font-size: 12.5px !important; }
+  html body #modal-pc .kw-main { padding: 12px 14px !important; }
+  html body #modal-pc .kw-job-card { padding: 12px 14px !important; }
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 06B — PROPORTIONAL COMPACT SCALE (DESKTOP FIT + ZERO-CLIP MOBILE)
+   Tightens typography, padding & heights so all 3 cards fit cleanly on desktop
+   and stay razor-sharp (never squished/gepeng) on Android mobile landscape.
+   -------------------------------------------------------------------------- */
+html body #modal-pc.win98-mode .win98-workspace {
+  padding: 10px 14px 6px !important;
+}
+html body #modal-pc.win98-mode .win98-desktop-shell .modal-card {
+  width: min(980px, 95vw) !important;
+  max-width: 980px !important;
+  height: min(calc(100dvh - 66px), 630px) !important;
+  max-height: calc(100dvh - 66px) !important;
+  border-radius: 16px !important;
+}
+html body #modal-pc .modal-head.os-titlebar {
+  min-height: 40px !important;
+  height: 40px !important;
+  padding: 0 14px !important;
+}
+html body #modal-pc #modal-pc-title { font-size: 13px !important; }
+html body #modal-pc #os-titlebar-meta,
+html body #modal-pc .os-tb-meta { font-size: 9px !important; padding: 2px 7px !important; }
+html body #modal-pc .win98-win-ctrls .os-wctrl,
+html body #modal-pc .win98-win-ctrls button { width: 26px !important; height: 26px !important; }
+
+/* Keep 2-column horizontal OS layout cleanly scrollable (never stacked/gepeng) */
+html body #modal-pc #tab-work.kw-app-shell {
+  display: flex !important;
+  flex-direction: row !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+html body #modal-pc .kw-sidebar {
+  width: 200px !important;
+  min-width: 200px !important;
+  padding: 12px !important;
+  gap: 9px !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+}
+html body #modal-pc .kw-sidebar::-webkit-scrollbar { display: none !important; }
+html body #modal-pc .kw-brand-mark { width: 28px !important; height: 28px !important; border-radius: 8px !important; }
+html body #modal-pc .kw-brand-name { font-size: 12.5px !important; }
+html body #modal-pc .kw-brand-ver  { font-size: 10px !important; }
+html body #modal-pc .kw-profile-card { padding: 10px 11px !important; border-radius: 12px !important; }
+html body #modal-pc .kw-prof-row { font-size: 11px !important; }
+html body #modal-pc .kw-prof-bar { height: 5.5px !important; }
+html body #modal-pc .kw-nav-label { font-size: 9.5px !important; margin-top: 2px !important; }
+html body #modal-pc .kw-nav-btn { font-size: 11.5px !important; padding: 7px 10px !important; border-radius: 9px !important; }
+html body #modal-pc .kw-nav-cnt { display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 4px !important; line-height: 1 !important; font-size: 10.5px !important; min-width: 20px !important; height: 20px !important; }
+html body #modal-pc .kw-sidebar #kw-rig-bonus-bar.kw-status-strip { padding: 9px 10px !important; gap: 6px !important; border-radius: 12px !important; }
+html body #modal-pc .kw-st-chip { font-size: 10px !important; padding: 3px 8px !important; }
+
+/* Compact Main Workspace */
+html body #modal-pc .kw-main {
+  padding: 12px 16px !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+}
+html body #modal-pc .kw-main::-webkit-scrollbar { display: none !important; }
+html body #modal-pc .os-live-pill { font-size: 11px !important; padding: 4px 10px !important; }
+html body #modal-pc .os-tb-stat { font-size: 11.5px !important; }
+html body #modal-pc #kw-sort-select,
+html body #modal-pc .os-select { font-size: 11px !important; padding: 4px 9px !important; border-radius: 8px !important; }
+
+html body #modal-pc .kw-kpi-strip { gap: 9px !important; }
+html body #modal-pc .kw-kpi-cell { padding: 9px 11px 9px 46px !important; border-radius: 12px !important; }
+html body #modal-pc .kw-kpi-cell::before { left: 10px !important; width: 28px !important; height: 28px !important; border-radius: 8px !important; background-size: 15px 15px !important; }
+html body #modal-pc .kw-kpi-lbl { font-size: 9px !important; }
+html body #modal-pc .kw-kpi-val { font-size: 12.5px !important; white-space: nowrap !important; }
+
+html body #modal-pc #work-list { gap: 9px !important; }
+html body #modal-pc .kw-job-card { padding: 11px 14px !important; border-radius: 13px !important; }
+html body #modal-pc .kw-job-ico { width: 42px !important; height: 42px !important; min-width: 42px !important; }
+html body #modal-pc .kw-job-ico img { width: 40px !important; height: 40px !important; }
+html body #modal-pc .kw-job-title { font-size: 13.5px !important; }
+html body #modal-pc .kw-tag { font-size: 9px !important; padding: 2px 7px !important; }
+html body #modal-pc .kw-job-desc { font-size: 11.5px !important; line-height: 1.38 !important; }
+html body #modal-pc .kw-pay-main { font-size: 14px !important; }
+html body #modal-pc .kw-pay-bonus { font-size: 10.5px !important; }
+html body #modal-pc .kw-card-foot { padding: 5px 0 0 54px !important; margin-top: 2px !important; }
+html body #modal-pc .kw-mchip { font-size: 10.5px !important; padding: 3px 8px !important; }
+html body #modal-pc .kw-mchip::before { width: 11px !important; height: 11px !important; }
+html body #modal-pc .act-pill { font-size: 11.5px !important; padding: 7px 14px !important; border-radius: 8px !important; }
+
+/* Slimmer Floating Light-OS Dock */
+html body #modal-pc.win98-mode .win98-taskbar {
+  height: 36px !important;
+  margin: 0 auto 8px !important;
+  padding: 3px 8px !important;
+  gap: 6px !important;
+  border-radius: 12px !important;
+}
+html body #modal-pc.win98-mode .win98-taskbar button,
+html body #modal-pc.win98-mode .win98-taskbar .win98-start-btn,
+html body #modal-pc.win98-mode .win98-taskbar .win11-tb-app {
+  font-size: 11px !important;
+  padding: 3px 8px !important;
+  border-radius: 8px !important;
+}
+html body #modal-pc.win98-mode .win98-taskbar .win98-tray,
+html body #modal-pc.win98-mode .win98-taskbar .win98-tray * {
+  font-size: 10.5px !important;
+}
+
+/* Mobile Landscape (Android Chrome 640-920px wide x 340-500px tall) — Zero Clipping, Zero Squish */
+@media (max-width: 920px), (max-height: 540px) {
+  html body #modal-pc.win98-mode .win98-workspace { padding: 6px 8px 4px !important; }
+  html body #modal-pc.win98-mode .win98-desktop-shell .modal-card {
+    width: calc(100vw - 16px) !important;
+    max-width: none !important;
+    height: calc(100dvh - 48px) !important;
+    max-height: calc(100dvh - 48px) !important;
+    border-radius: 12px !important;
+  }
+  html body #modal-pc .modal-head.os-titlebar { min-height: 32px !important; height: 32px !important; padding: 0 10px !important; }
+  html body #modal-pc #modal-pc-title { font-size: 11.5px !important; }
+  html body #modal-pc .kw-sidebar { width: 164px !important; min-width: 164px !important; padding: 8px !important; gap: 6px !important; }
+  html body #modal-pc .kw-brand { display: none !important; }
+  html body #modal-pc .kw-profile-card { padding: 7px 8px !important; }
+  html body #modal-pc .kw-prof-row { font-size: 10px !important; }
+  html body #modal-pc .kw-nav-btn { font-size: 10.5px !important; padding: 5px 8px !important; }
+  html body #modal-pc .kw-nav-cnt { display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 3px !important; line-height: 1 !important; font-size: 9.5px !important; min-width: 18px !important; height: 18px !important; }
+  html body #modal-pc .kw-sidebar #kw-rig-bonus-bar.kw-status-strip { padding: 7px 8px !important; gap: 4px !important; }
+  html body #modal-pc .kw-st-chip { font-size: 9px !important; padding: 2px 6px !important; }
+  html body #modal-pc .kw-main { padding: 8px 10px !important; gap: 6px !important; }
+  html body #modal-pc .os-live-pill { font-size: 10px !important; padding: 3px 8px !important; }
+  html body #modal-pc .os-tb-stat { font-size: 10px !important; }
+  html body #modal-pc #kw-sort-select, html body #modal-pc .os-select { font-size: 10px !important; padding: 3px 7px !important; }
+  html body #modal-pc .kw-kpi-strip { gap: 6px !important; }
+  html body #modal-pc .kw-kpi-cell { padding: 6px 8px 6px 36px !important; border-radius: 10px !important; }
+  html body #modal-pc .kw-kpi-cell::before { left: 6px !important; width: 24px !important; height: 24px !important; background-size: 13px 13px !important; }
+  html body #modal-pc .kw-kpi-lbl { font-size: 8px !important; }
+  html body #modal-pc .kw-kpi-val { font-size: 11px !important; }
+  html body #modal-pc .kw-job-card { padding: 8px 10px !important; border-radius: 11px !important; }
+  html body #modal-pc .kw-job-ico { width: 34px !important; height: 34px !important; min-width: 34px !important; }
+  html body #modal-pc .kw-job-ico img { width: 32px !important; height: 32px !important; }
+  html body #modal-pc .kw-job-title { font-size: 12px !important; }
+  html body #modal-pc .kw-tag { font-size: 8.5px !important; padding: 2px 6px !important; }
+  html body #modal-pc .kw-job-desc { font-size: 10px !important; }
+  html body #modal-pc .kw-pay-main { font-size: 12.5px !important; }
+  html body #modal-pc .kw-pay-bonus { font-size: 9.5px !important; }
+  html body #modal-pc .kw-card-foot { padding: 4px 0 0 0 !important; flex-wrap: wrap !important; gap: 6px !important; }
+  html body #modal-pc .kw-mchip { font-size: 9.5px !important; padding: 2px 7px !important; }
+  html body #modal-pc .act-pill { font-size: 10.5px !important; padding: 5px 11px !important; }
+  html body #modal-pc.win98-mode .win98-taskbar { height: 30px !important; margin: 0 auto 4px !important; padding: 2px 6px !important; gap: 4px !important; }
+  html body #modal-pc.win98-mode .win98-taskbar button,
+  html body #modal-pc.win98-mode .win98-taskbar .win98-start-btn,
+  html body #modal-pc.win98-mode .win98-taskbar .win11-tb-app { font-size: 9.5px !important; padding: 2px 6px !important; }
+  html body #modal-pc.win98-mode .win98-taskbar .win98-tray,
+  html body #modal-pc.win98-mode .win98-taskbar .win98-tray * { font-size: 9.5px !important; }
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 06C — LIGHT-OS START MENU (FROSTED PEARL WHITE, KOSWORK-ONLY)
+   -------------------------------------------------------------------------- */
+html body #modal-pc #win98-start-menu.win98-start-menu {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22), 0 1px 0 rgba(255, 255, 255, 0.9) inset !important;
+  color: var(--los-ink) !important;
+  font-family: var(--los-font) !important;
+  width: 268px !important;
+  bottom: 52px !important;
+  overflow: hidden !important;
+}
+html body #modal-pc #win98-start-menu .win98-start-stripe {
+  background: var(--los-surface-soft) !important;
+  color: var(--los-ink) !important;
+  border-bottom: 1px solid var(--los-bd) !important;
+  font-family: var(--los-font) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  padding: 10px 14px !important;
+}
+html body #modal-pc #win98-start-menu .os-start-body {
+  padding: 12px !important;
+  gap: 9px !important;
+}
+html body #modal-pc #win98-start-menu .os-start-profile {
+  background: var(--los-surface-soft) !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: 12px !important;
+  padding: 9px 11px !important;
+}
+html body #modal-pc #win98-start-menu .os-start-avatar {
+  background: linear-gradient(135deg, #10B981, #0B7A53) !important;
+  color: #FFFFFF !important;
+  border-radius: 10px !important;
+}
+html body #modal-pc #win98-start-menu .os-start-user { color: var(--los-ink) !important; font-size: 13px !important; font-weight: 800 !important; }
+html body #modal-pc #win98-start-menu .os-start-sub { color: var(--los-ink-muted) !important; font-size: 10.5px !important; }
+html body #modal-pc #win98-start-menu .os-start-stats { gap: 7px !important; }
+html body #modal-pc #win98-start-menu .os-st-tile {
+  background: #FFFFFF !important;
+  border: 1px solid var(--los-bd) !important;
+  border-radius: 10px !important;
+  padding: 7px 9px !important;
+}
+html body #modal-pc #win98-start-menu .os-st-tile span { color: var(--los-ink-muted) !important; font-size: 9px !important; font-weight: 700 !important; }
+html body #modal-pc #win98-start-menu .os-st-tile strong { color: var(--los-ink) !important; font-size: 11.5px !important; font-weight: 800 !important; }
+html body #modal-pc #win98-start-menu .os-start-label { color: var(--los-ink-muted) !important; font-size: 9.5px !important; font-weight: 700 !important; letter-spacing: 0.06em !important; }
+html body #modal-pc #win98-start-menu .win98-start-item {
+  background: transparent !important;
+  color: var(--los-ink) !important;
+  border-radius: 10px !important;
+  padding: 8px 10px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+html body #modal-pc #win98-start-menu .win98-start-item:hover {
+  background: var(--los-mint-bg) !important;
+  color: var(--los-mint-ink) !important;
+}
+html body #modal-pc #win98-start-menu .win98-start-item small { color: var(--los-ink-muted) !important; font-size: 10.5px !important; }
+html body #modal-pc #win98-start-menu .os-sa-dot.blue { background: var(--los-emerald) !important; }
+html body #modal-pc #win98-start-menu .win98-start-sep { background: var(--los-bd) !important; margin: 4px 0 !important; }
+html body #modal-pc #win98-start-menu #btn-win98-shutdown {
+  color: #DC2626 !important;
+  background: #FEF2F2 !important;
+  border: 1px solid #FECACA !important;
+}
+html body #modal-pc #win98-start-menu #btn-win98-shutdown:hover {
+  background: #FEE2E2 !important;
+}
+@media (max-width: 920px), (max-height: 540px) {
+  html body #modal-pc #win98-start-menu.win98-start-menu {
+    width: 236px !important;
+    bottom: 40px !important;
+    max-height: calc(100dvh - 52px) !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* ==========================================================================
+   MODULE 07 — inZOI LIGHT-OS MOBILE (KOS OS 6 SMARTPHONE — 1:1 ILLUSTRATION)
+   ========================================================================== */
+html body #gta-phone-wrap {
+  width: 328px !important;
+  height: min(656px, calc(100dvh - 20px)) !important;
+  max-height: calc(100dvh - 16px) !important;
+}
+html body #gta-phone-wrap .gta-phone-bezel {
+  background: linear-gradient(155deg, #2C313A 0%, #15181E 50%, #262B34 100%) !important;
+  border-radius: 42px !important;
+  padding: 9px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    0 28px 64px rgba(15, 23, 42, 0.42),
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen {
+  border-radius: 34px !important;
+  background:
+    radial-gradient(circle at 16% 12%, rgba(233, 213, 255, 0.52) 0%, transparent 44%),
+    radial-gradient(circle at 86% 14%, rgba(167, 243, 208, 0.50) 0%, transparent 42%),
+    radial-gradient(circle at 18% 72%, rgba(186, 230, 253, 0.46) 0%, transparent 48%),
+    radial-gradient(circle at 84% 84%, rgba(221, 214, 254, 0.50) 0%, transparent 46%),
+    linear-gradient(180deg, #F7F9FC 0%, #F4F8FB 52%, #F6F5FC 100%) !important;
+  color: #111827 !important;
+  font-family: var(--los-font) !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Status Bar + Dynamic Island */
+html body #gta-phone-wrap #gta-phone-screen .gta-status-bar {
+  position: relative !important;
+  height: 38px !important;
+  flex: 0 0 38px !important;
+  padding: 6px 18px 0 !important;
+  background: transparent !important;
+  border-bottom: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  z-index: 5 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-clock {
+  font-family: var(--los-font) !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #111827 !important;
+  letter-spacing: -0.02em !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-island {
+  display: block !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 9px !important;
+  transform: translateX(-50%) !important;
+  width: 82px !important;
+  height: 22px !important;
+  border-radius: 999px !important;
+  background: #0B0E14 !important;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.08) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-island::after {
+  content: "" !important;
+  position: absolute !important;
+  right: 8px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 35%, #2A3F5F 0%, #0D1420 65%, #05070B 100%) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-sys-icons {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  color: #111827 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-sys-icons svg {
+  display: block !important;
+  width: auto !important;
+  height: 11px !important;
+  stroke: none !important;
+}
+
+/* Home View Canvas */
+html body #gta-phone-wrap #gta-phone-screen .gta-phone-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  background: transparent !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-home {
+  background: transparent !important;
+  padding: 10px 16px 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  overflow-y: auto !important;
+}
+
+/* Hero Bento Widget */
+html body #gta-phone-wrap #gta-phone-screen .gta-home-widget {
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.96) !important;
+  border-radius: 22px !important;
+  padding: 13px 14px !important;
+  margin: 0 !important;
+  box-shadow:
+    0 12px 28px rgba(15, 23, 42, 0.06),
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-w-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 6px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-w-day {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  color: #64748B !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-w-day::before {
+  content: "" !important;
+  width: 15px !important;
+  height: 15px !important;
+  flex-shrink: 0 !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Ccircle cx='12' cy='12' r='4.5' fill='%23F59E0B'/%3E%3Cpath d='M12 2.5v2.3M12 19.2v2.3M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6' stroke='%23F59E0B' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-w-mode {
+  background: rgba(241, 245, 249, 0.92) !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  padding: 3px 9px !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  color: #64748B !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-w-money.gta-w-bal {
+  font-family: var(--los-font) !important;
+  font-size: 20.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  color: #0E8A5C !important;
+  margin: 2px 0 10px !important;
+  line-height: 1.15 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-w-pills {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-w-pill {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid #E6ECF5 !important;
+  border-radius: 12px !important;
+  padding: 6px 9px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 5px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-w-pill span {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-w-pill:first-child span::before {
+  content: "" !important;
+  width: 12px !important;
+  height: 12px !important;
+  flex-shrink: 0 !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563EB'%3E%3Cpath d='M13.2 2L4.8 13.1h6.1L9.8 22l9.4-11.4h-6.1L13.2 2z'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-w-pill:last-child span::before {
+  content: "" !important;
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0 !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230EA5A4' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='12' y1='2.5' x2='12' y2='21.5'/%3E%3Cline x1='3.8' y1='7.2' x2='20.2' y2='16.8'/%3E%3Cline x1='20.2' y1='7.2' x2='3.8' y2='16.8'/%3E%3Cpath d='M9.5 4.8L12 7.2l2.5-2.4M9.5 19.2L12 16.8l2.5 2.4'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-w-pill strong {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+}
+
+/* 6-App Glossy Squircle Grid (NO Clunky White Card Boxes) */
+html body #gta-phone-wrap #gta-phone-screen .gta-app-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px 12px !important;
+  padding: 2px 4px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-btn {
+  position: relative !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 0 !important;
+  border-radius: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+  cursor: pointer !important;
+  transition: transform 0.16s var(--los-spring) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-btn:hover {
+  transform: translateY(-2px) !important;
+  background: transparent !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-btn:active {
+  transform: scale(0.92) !important;
+  background: transparent !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-icon {
+  position: relative !important;
+  width: 60px !important;
+  height: 60px !important;
+  border-radius: 17px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  overflow: hidden !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-icon::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.04) 44%, rgba(0, 0, 0, 0.06) 100%) !important;
+  pointer-events: none !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-icon img.nota-ico-app {
+  display: none !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-icon svg.v186-app-svg {
+  width: 34px !important;
+  height: 34px !important;
+  position: relative !important;
+  z-index: 2 !important;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.18)) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-btn[data-phone-app="kosmart"] .gta-app-icon {
+  background: linear-gradient(155deg, #FB8B64 0%, #E85A34 100%) !important;
+  box-shadow: 0 10px 20px rgba(232, 90, 52, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.55) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-btn[data-phone-app="kosjek"] .gta-app-icon {
+  background: linear-gradient(155deg, #3CD184 0%, #158E4E 100%) !important;
+  box-shadow: 0 10px 20px rgba(21, 142, 78, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.55) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-btn[data-phone-app="kospay"] .gta-app-icon {
+  background: linear-gradient(155deg, #4CCACE 0%, #18848E 100%) !important;
+  box-shadow: 0 10px 20px rgba(24, 132, 142, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.55) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-btn[data-phone-app="whatup"] .gta-app-icon {
+  background: linear-gradient(155deg, #6CE465 0%, #28B335 100%) !important;
+  box-shadow: 0 10px 20px rgba(40, 179, 53, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.55) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-btn[data-phone-app="kondisi"] .gta-app-icon {
+  background: linear-gradient(155deg, #FC778A 0%, #E03D58 100%) !important;
+  box-shadow: 0 10px 20px rgba(224, 61, 88, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.55) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-btn[data-phone-app="setelan"] .gta-app-icon {
+  background: linear-gradient(155deg, #93A5BC 0%, #556880 100%) !important;
+  box-shadow: 0 10px 20px rgba(85, 104, 128, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.55) !important;
+}
+
+/* App Labels & Red Notification Badges */
+html body #gta-phone-wrap #gta-phone-screen .gta-app-name {
+  font-family: var(--los-font) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #1E293B !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.1 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-badge {
+  position: absolute !important;
+  top: -3px !important;
+  right: calc(50% - 35px) !important;
+  min-width: 21px !important;
+  height: 21px !important;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  background: #EF4444 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+  font-family: var(--los-font) !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.42) !important;
+  z-index: 4 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-app-badge.empty {
+  display: none !important;
+}
+
+/* Frosted Pearl-White Notifikasi Glass Card */
+html body #gta-phone-wrap #gta-phone-screen #v186-phone-notif-card {
+  margin-top: auto !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.94) !important;
+  border-radius: 20px !important;
+  padding: 12px !important;
+  box-shadow:
+    0 12px 26px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: #1E293B !important;
+  padding: 0 2px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-row {
+  width: 100% !important;
+  appearance: none !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid #E8EDF5 !important;
+  border-radius: 13px !important;
+  padding: 8px 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease, border-color 0.14s ease !important;
+  font-family: var(--los-font) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-row:hover {
+  border-color: #CBD5E1 !important;
+  transform: translateY(-1px) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-ico {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 7px !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-ico.wu {
+  background: linear-gradient(155deg, #6CE465 0%, #28B335 100%) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-ico.kp {
+  background: linear-gradient(155deg, #4CCACE 0%, #18848E 100%) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-ico.kj {
+  background: linear-gradient(155deg, #3CD184 0%, #158E4E 100%) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-ico.ok {
+  background: #F1F5F9 !important;
+  color: #64748B !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-txt {
+  font-size: 11.5px !important;
+  color: #475569 !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .v186-notif-txt strong {
+  color: #0F172A !important;
+  font-weight: 800 !important;
+}
+
+/* Floating Frosted Nav Pill + Bottom Home Indicator */
+html body #gta-phone-wrap #gta-phone-screen .gta-home-bar-zone {
+  height: 46px !important;
+  flex: 0 0 46px !important;
+  background: transparent !important;
+  border-top: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  padding-bottom: 8px !important;
+  cursor: pointer !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-home-bar-zone::before {
+  content: "" !important;
+  width: 108px !important;
+  height: 22px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.84) !important;
+  border: 1px solid rgba(255, 255, 255, 0.96) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+  background-image: linear-gradient(90deg, transparent 22%, #CBD5E1 22%, #CBD5E1 78%, transparent 78%) !important;
+  background-size: 100% 3px !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+html body #gta-phone-wrap #gta-phone-screen .gta-home-bar {
+  width: 112px !important;
+  height: 4px !important;
+  border-radius: 99px !important;
+  background: #1E293B !important;
+  opacity: 0.78 !important;
+}
+
+/* Mobile Landscape Compact Fit (Zero Clipping / Zero Squish) */
+@media (max-height: 540px) {
+  html body #gta-phone-wrap {
+    width: 286px !important;
+    height: calc(100dvh - 10px) !important;
+  }
+  html body #gta-phone-wrap .gta-phone-bezel { border-radius: 32px !important; padding: 7px !important; }
+  html body #gta-phone-wrap #gta-phone-screen { border-radius: 26px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-status-bar { height: 30px !important; flex: 0 0 30px !important; padding: 4px 14px 0 !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-island { width: 66px !important; height: 17px !important; top: 6px !important; }
+  html body #gta-phone-wrap #gta-phone-screen #phone-clock { font-size: 11.5px !important; }
+  html body #gta-phone-wrap #gta-phone-screen #phone-view-home { padding: 6px 12px 6px !important; gap: 10px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-home-widget { padding: 9px 11px !important; border-radius: 17px !important; }
+  html body #gta-phone-wrap #gta-phone-screen #phone-w-money.gta-w-bal { font-size: 17px !important; margin: 1px 0 7px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-w-pill { padding: 4px 7px !important; border-radius: 9px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-w-pill span,
+  html body #gta-phone-wrap #gta-phone-screen .gta-w-pill strong { font-size: 9.5px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-app-grid { gap: 9px 8px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-app-icon { width: 46px !important; height: 46px !important; border-radius: 13px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-app-icon svg.v186-app-svg { width: 26px !important; height: 26px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-app-name { font-size: 10.5px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-app-badge { right: calc(50% - 28px) !important; min-width: 18px !important; height: 18px !important; font-size: 9.5px !important; }
+  html body #gta-phone-wrap #gta-phone-screen #v186-phone-notif-card { padding: 8px 9px !important; border-radius: 15px !important; gap: 5px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .v186-notif-head { font-size: 10.5px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .v186-notif-row { padding: 5px 8px !important; border-radius: 10px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .v186-notif-ico { width: 20px !important; height: 20px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .v186-notif-txt { font-size: 10px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-home-bar-zone { height: 32px !important; flex: 0 0 32px !important; gap: 5px !important; padding-bottom: 5px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .gta-home-bar-zone::before { width: 84px !important; height: 16px !important; }
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 07B — KOSMART MOBILE APP (inZOI LIGHT-OS — 1:1 ILLUSTRATION)
+   -------------------------------------------------------------------------- */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] {
+  background: #F6F7FB !important;
+  color: #0F172A !important;
+  font-family: var(--los-font) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .gta-app-header {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid #E6E9F0 !important;
+  padding: 8px 13px 9px !important;
+  backdrop-filter: blur(16px) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .gta-back-btn {
+  background: #F4F6FA !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  color: #111827 !important;
+  font-family: var(--los-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  padding: 5px 11px 5px 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .gta-app-header-title {
+  font-family: var(--los-font) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.02em !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] #phone-app-content {
+  background: #F6F7FB !important;
+  padding: 11px 13px 16px !important;
+  gap: 10px !important;
+}
+
+/* Address & Balance Bento Strip */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-top-bar {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E9F0 !important;
+  border-radius: 14px !important;
+  padding: 10px 12px !important;
+  margin: 0 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-top-bar span {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #64748B !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-top-bar span::before {
+  content: "" !important;
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0 !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230B7A53'%3E%3Cpath d='M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-top-bar strong {
+  color: #0B7A53 !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+}
+
+/* Category Filter Pills (Emerald Active + Crisp White Hairline) */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-chip-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-chip {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  padding: 5px 10px !important;
+  font-family: var(--los-font) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.03) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-chip.active {
+  background: #0B7A53 !important;
+  border-color: transparent !important;
+  color: #FFFFFF !important;
+  padding: 5px 14px !important;
+  box-shadow: 0 4px 10px rgba(11, 122, 83, 0.26) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-chip.active .km-chip-dot {
+  display: none !important;
+}
+
+/* Gourmet Terracotta-Amber Featured Promo Banner (1:1 Match) */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .chip-banner {
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 18px !important;
+  padding: 13px 14px !important;
+  background:
+    radial-gradient(circle at 86% 24%, rgba(251, 191, 36, 0.24) 0%, transparent 48%),
+    linear-gradient(112deg, #6E2B14 0%, #8F3E19 48%, #B45A24 100%) !important;
+  border: 1px solid rgba(254, 215, 170, 0.28) !important;
+  box-shadow: 0 10px 24px rgba(110, 43, 20, 0.22) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .chip-banner::after {
+  content: "" !important;
+  position: absolute !important;
+  right: 8px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 96px !important;
+  height: 96px !important;
+  opacity: 0.22 !important;
+  pointer-events: none !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96' fill='none' stroke='%23FEF3C7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='48' cy='58' rx='38' ry='22'/%3E%3Cellipse cx='48' cy='56' rx='29' ry='15'/%3E%3Cpath d='M26 54c4-11 14-18 22-18s18 7 22 18'/%3E%3Ccircle cx='38' cy='52' r='5'/%3E%3Ccircle cx='57' cy='50' r='6'/%3E%3Cpath d='M36 28c0-4 3-6 3-10M48 25c0-4 3-6 3-10M60 28c0-4 3-6 3-10'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .chip-banner-info {
+  position: relative !important;
+  z-index: 2 !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .chip-banner-kicker {
+  display: block !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: #FCD34D !important;
+  margin-bottom: 2px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .chip-banner-info h4 {
+  margin: 0 0 3px !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #FFFFFF !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.18 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .chip-banner-info p {
+  margin: 0 !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  color: rgba(255, 247, 237, 0.9) !important;
+  line-height: 1.32 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .chip-banner-cta {
+  position: relative !important;
+  z-index: 2 !important;
+  flex-shrink: 0 !important;
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  border: none !important;
+  border-radius: 12px !important;
+  padding: 8px 13px !important;
+  font-family: var(--los-font) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22) !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .chip-banner-cta:active {
+  transform: scale(0.94) !important;
+}
+
+/* 2-Column Product Cards (Compact Price Left + Circular Emerald '+' Right) */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E9F0 !important;
+  border-radius: 16px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-art {
+  position: relative !important;
+  width: 100% !important;
+  height: 86px !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-art img.km-art-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-stock-pill {
+  position: absolute !important;
+  top: 7px !important;
+  right: 7px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(8px) !important;
+  color: #1E293B !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  border-radius: 8px !important;
+  padding: 2.5px 7px !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-title {
+  padding: 8px 10px 1px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  line-height: 1.2 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-sub {
+  padding: 0 10px 8px !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  color: #64748B !important;
+  line-height: 1.2 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-foot {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 7px 10px 9px !important;
+  margin-top: auto !important;
+  border-top: 1px solid #F1F5F9 !important;
+  gap: 6px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-price {
+  color: #0B7A53 !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 1 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-add {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  max-width: 26px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  background: #0B7A53 !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  font-family: var(--los-font) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 4px 10px rgba(11, 122, 83, 0.28) !important;
+  flex-shrink: 0 !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease, background 0.14s ease !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-add:hover {
+  background: #096444 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kosmart"] .km-add:active {
+  transform: scale(0.9) !important;
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 07C — WHATUP MESSENGER & CHAT ROOM (inZOI LIGHT-OS — 1:1 ILLUSTRATION)
+   -------------------------------------------------------------------------- */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] {
+  background: #F7F9FC !important;
+  color: #0F172A !important;
+  font-family: var(--los-font) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .gta-app-header {
+  background:
+    radial-gradient(circle at 84% 0%, rgba(167, 243, 208, 0.45) 0%, transparent 55%),
+    rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid #E6E9F0 !important;
+  padding: 8px 13px 9px !important;
+  backdrop-filter: blur(16px) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .gta-back-btn {
+  background: #F4F6FA !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  color: #0F172A !important;
+  font-family: var(--los-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  padding: 5px 11px 5px 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .gta-app-header-title {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-family: var(--los-font) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.02em !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .gta-app-header-title::after {
+  content: "" !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: #16A34A !important;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.18) !important;
+  flex-shrink: 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] #phone-app-content {
+  background: #F7F9FC !important;
+  padding: 11px 13px 16px !important;
+  gap: 11px !important;
+}
+
+/* Segmented Filter Pill Capsule */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-chips {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  padding: 3px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-chip {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 6px 10px !important;
+  font-family: var(--los-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  cursor: pointer !important;
+  transition: all 0.16s var(--los-spring) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-chip.active {
+  background: #16A34A !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 10px rgba(22, 163, 74, 0.28) !important;
+}
+
+/* Soft-Mint Info Penghuni Bento Card */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .chip-banner {
+  position: relative !important;
+  overflow: hidden !important;
+  background: linear-gradient(125deg, #ECFDF5 0%, #D9F9E6 55%, #D1FAE5 100%) !important;
+  border: 1px solid #A7F3D0 !important;
+  border-radius: 18px !important;
+  padding: 12px 12px 12px 58px !important;
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.10) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .chip-banner::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 12px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 11px !important;
+  background-color: #16A34A !important;
+  box-shadow: 0 6px 14px rgba(22, 163, 74, 0.30) !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 20px 20px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFFFFF'%3E%3Cpath d='M12 4C6.9 4 2.8 7.5 2.8 11.8c0 2 .9 3.9 2.4 5.2L4 20.5l4-1.5c1.2.4 2.6.6 4 .6 5.1 0 9.2-3.5 9.2-7.8S17.1 4 12 4z'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .chip-banner::after {
+  content: "+3% Mood" !important;
+  flex-shrink: 0 !important;
+  background: #FFFFFF !important;
+  border: 1px solid #BBF7D0 !important;
+  border-radius: 999px !important;
+  padding: 4px 9px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  color: #15803D !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+  white-space: nowrap !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .chip-banner-info {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .chip-banner-kicker {
+  display: inline-block !important;
+  background: rgba(22, 163, 74, 0.14) !important;
+  color: #15803D !important;
+  border-radius: 999px !important;
+  padding: 2px 7px !important;
+  font-size: 8.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  margin-bottom: 3px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .chip-banner-info h4 {
+  margin: 0 0 2px !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  color: #064E3B !important;
+  line-height: 1.2 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .chip-banner-info p {
+  margin: 0 !important;
+  font-size: 9.8px !important;
+  font-weight: 500 !important;
+  color: #166534 !important;
+  line-height: 1.28 !important;
+}
+
+/* Unified White Messaging List Container (NO Clunky Separate Boxes) */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-list {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E9F0 !important;
+  border-radius: 20px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-row {
+  background: #FFFFFF !important;
+  border: none !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 11px 13px !important;
+  gap: 11px !important;
+  transition: background 0.14s ease !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-row:last-child {
+  border-bottom: none !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-row:hover {
+  background: #F8FAFC !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-row.is-unread {
+  background: #F0FDF4 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-ava {
+  width: 40px !important;
+  height: 40px !important;
+  font-family: var(--los-font) !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #FFFFFF !important;
+  letter-spacing: -0.02em !important;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-dot {
+  width: 11px !important;
+  height: 11px !important;
+  background: #16A34A !important;
+  border: 2px solid #FFFFFF !important;
+  bottom: -1px !important;
+  right: -1px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-top strong {
+  color: #0F172A !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-top span {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  color: #94A3B8 !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-row:not(.is-unread) .wu-top span::before {
+  content: "✓✓" !important;
+  font-size: 9px !important;
+  color: #94A3B8 !important;
+  letter-spacing: -2px !important;
+  margin-right: 3px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-row.is-unread .wu-top span {
+  color: #16A34A !important;
+  font-weight: 800 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-prev p {
+  color: #64748B !important;
+  font-size: 10.8px !important;
+  font-weight: 500 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-row.is-unread .wu-prev p {
+  color: #334155 !important;
+  font-weight: 600 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-unread {
+  min-width: 19px !important;
+  height: 19px !important;
+  background: #16A34A !important;
+  color: #FFFFFF !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 8px rgba(22, 163, 74, 0.32) !important;
+}
+
+/* Soft Botanical Light-OS Chat Room (.wu-room) */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-room {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(209, 250, 229, 0.36) 0%, transparent 50%),
+    radial-gradient(circle at 82% 80%, rgba(224, 242, 254, 0.34) 0%, transparent 52%),
+    #F3F7F5 !important;
+  border: 1px solid #E2ECE6 !important;
+  border-radius: 18px !important;
+  padding: 12px 10px 10px !important;
+  gap: 12px !important;
+  min-height: 100% !important;
+  box-sizing: border-box !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-msgs {
+  gap: 9px !important;
+  padding: 2px 2px 4px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-bub {
+  align-self: flex-start !important;
+  max-width: 84% !important;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 1px solid #E6E9F0 !important;
+  border-radius: 16px 16px 16px 5px !important;
+  padding: 9px 12px 7px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.42 !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-bub.me {
+  align-self: flex-end !important;
+  background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 16px 16px 5px 16px !important;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-bub-meta {
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  color: #94A3B8 !important;
+  margin-top: 4px !important;
+  text-align: right !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-bub.me .wu-bub-meta {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Light-OS Reply Dock & Bima Borrow Action Buttons */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-dock {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  padding: 9px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-reply-chip {
+  width: 100% !important;
+  background: #F0FDF4 !important;
+  color: #166534 !important;
+  border: 1px solid #BBF7D0 !important;
+  border-radius: 12px !important;
+  padding: 8px 11px !important;
+  font-family: var(--los-font) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: all 0.14s ease !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-reply-chip:hover {
+  background: #16A34A !important;
+  border-color: #16A34A !important;
+  color: #FFFFFF !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-action-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  padding: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-action-btn {
+  background: #16A34A !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 11px !important;
+  padding: 8px 10px !important;
+  font-family: var(--los-font) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="whatup"] .wu-action-btn.reject {
+  background: #F1F5F9 !important;
+  color: #475569 !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 07D — KOSPAY FINTECH WALLET (inZOI LIGHT-OS — 1:1 ILLUSTRATION)
+   -------------------------------------------------------------------------- */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] {
+  background: #F3F6FA !important;
+  color: #0F172A !important;
+  font-family: var(--los-font) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .gta-app-header {
+  background:
+    radial-gradient(circle at 86% 0%, rgba(153, 246, 228, 0.42) 0%, transparent 55%),
+    rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  padding: 8px 13px 9px !important;
+  backdrop-filter: blur(16px) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .gta-back-btn {
+  background: #F4F6FA !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  color: #0F172A !important;
+  font-family: var(--los-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  padding: 5px 11px 5px 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .gta-app-header-title {
+  font-family: var(--los-font) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.02em !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] #phone-app-content {
+  background: #F3F6FA !important;
+  padding: 12px 13px 16px !important;
+  gap: 11px !important;
+}
+
+/* Luxury Deep-Teal / Midnight-Sapphire Digital Debit Card */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-card {
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 20px !important;
+  padding: 16px 17px 14px !important;
+  background:
+    radial-gradient(ellipse at 26% 72%, rgba(45, 212, 191, 0.28) 0%, transparent 56%),
+    radial-gradient(ellipse at 86% 24%, rgba(56, 189, 248, 0.20) 0%, transparent 52%),
+    linear-gradient(132deg, #09202D 0%, #0F4657 52%, #116D7B 100%) !important;
+  border: 1px solid rgba(153, 246, 228, 0.22) !important;
+  box-shadow: 0 14px 28px rgba(9, 32, 45, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-card::after {
+  content: "" !important;
+  position: absolute !important;
+  left: -20% !important;
+  right: -10% !important;
+  bottom: -24px !important;
+  height: 92px !important;
+  background: linear-gradient(170deg, transparent 10%, rgba(255, 255, 255, 0.08) 48%, transparent 78%) !important;
+  transform: rotate(-8deg) !important;
+  pointer-events: none !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-card-top {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-chip-emv {
+  width: 34px !important;
+  height: 24px !important;
+  border-radius: 6px !important;
+  background: linear-gradient(135deg, #FDE68A 0%, #D9A13B 48%, #F5D07E 100%) !important;
+  border: 1px solid rgba(120, 53, 15, 0.35) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-card-top span {
+  color: rgba(241, 245, 249, 0.72) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-bal {
+  position: relative !important;
+  z-index: 2 !important;
+  color: #FFFFFF !important;
+  font-family: var(--los-font) !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.15 !important;
+  margin: 2px 0 !important;
+  font-variant-numeric: tabular-nums !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-card-foot {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 !important;
+  border: none !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-card-foot span:first-child {
+  color: rgba(226, 232, 240, 0.80) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.14em !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-card-foot span:last-child {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #0F2937 !important;
+  border-radius: 999px !important;
+  padding: 3px 9px !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* 3 Airy White Quick Action Tiles with Pastel Circular Vector Icons */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-quick-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-qbtn {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E9F0 !important;
+  border-radius: 16px !important;
+  padding: 11px 6px 9px !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
+  color: #0F172A !important;
+  font-family: var(--los-font) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease, border-color 0.14s ease !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-qbtn:hover {
+  border-color: #CBD5E1 !important;
+  transform: translateY(-1px) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-qbtn:active {
+  transform: scale(0.95) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-qbtn img.nota-ico-qbtn {
+  display: none !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-qbtn::before {
+  content: "" !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 999px !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 18px 18px !important;
+  flex-shrink: 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] #kp-go-pln::before {
+  background-color: #E0F2FE !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563EB'%3E%3Cpath d='M13.2 2L4.8 13.1h6.1L9.8 22l9.4-11.4h-6.1L13.2 2z'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] #kp-go-mart::before {
+  background-color: #FFEDD5 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EA580C' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10h16l-1.5 9a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7L4 10z' fill='%23FB923C' stroke='none'/%3E%3Cpath d='M8.5 10l2.5-5M15.5 10L13 5'/%3E%3Cpath d='M9.5 14v3M14.5 14v3' stroke='%23FFFFFF'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] #kp-go-stat::before {
+  background-color: #FFE4E6 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23E11D48'%3E%3Cpath d='M12 21s-7.2-4.5-9.2-8.8C1.2 8.8 3.2 5 6.8 5c2 0 3.5 1.1 5.2 2.8C13.7 6.1 15.2 5 17.2 5c3.6 0 5.6 3.8 4 7.2C19.2 16.5 12 21 12 21z'/%3E%3Cpath d='M6 12.2h3l1.4-2.8 2 5.4 1.5-3.4 1.1.8H18' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+}
+
+/* 2 Side-by-Side Cashflow Bento Tiles */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-bento {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-stat {
+  position: relative !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E6E9F0 !important;
+  border-radius: 15px !important;
+  padding: 10px 11px !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-stat::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 9px !important;
+  right: 9px !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 999px !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 12px 12px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-stat:first-child::after {
+  background-color: #DCFCE7 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316A34A' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 7L7 17M16 17H7V8'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-stat:last-child::after {
+  background-color: #FFE4E6 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E11D48' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-stat span {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-stat strong {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-stat:first-child strong { color: #16A34A !important; }
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-stat:last-child strong { color: #E11D48 !important; }
+
+/* Distinct Ivory-Amber Kasbon Darurat Card */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-card {
+  background: #FFFDF5 !important;
+  border: 1px solid #FDE68A !important;
+  border-radius: 18px !important;
+  padding: 12px 13px !important;
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.08) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-title {
+  color: #B45309 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-title svg {
+  color: #D97706 !important;
+  stroke: #D97706 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-status-pill {
+  background: #CCFBF1 !important;
+  color: #0F766E !important;
+  border: 1px solid #99F6E4 !important;
+  border-radius: 999px !important;
+  padding: 3px 8px !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-card > div:nth-child(2) {
+  color: #475569 !important;
+  font-size: 10px !important;
+  line-height: 1.38 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-opts {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-btn {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 12px !important;
+  padding: 8px 4px !important;
+  color: #0F172A !important;
+  font-family: var(--los-font) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 4px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease, border-color 0.14s ease !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-btn:hover {
+  border-color: #F59E0B !important;
+  transform: translateY(-1px) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-btn span {
+  background: #FFE4E6 !important;
+  color: #BE123C !important;
+  border-radius: 999px !important;
+  padding: 1.5px 7px !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-due-total {
+  color: #0F172A !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-due-meta {
+  color: #475569 !important;
+  font-size: 10px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-kasbon-pay {
+  background: #0F4657 !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 11px !important;
+  padding: 8px 12px !important;
+  font-family: var(--los-font) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+}
+
+/* High-Contrast Mutasi Terkini Ledger Rows */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .app-sec-label {
+  color: #64748B !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  padding: 2px 2px 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-ledger {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E9F0 !important;
+  border-radius: 16px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-tx-row {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+  padding: 10px 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-tx-row:last-child {
+  border-bottom: none !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-tx-ico {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 999px !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-tx-meta h4 {
+  color: #0F172A !important;
+  font-size: 11.8px !important;
+  font-weight: 800 !important;
+  margin: 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-tx-meta p {
+  color: #64748B !important;
+  font-size: 9.8px !important;
+  font-weight: 500 !important;
+  margin: 1px 0 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kospay"] .kp-tx-amt {
+  font-size: 11.8px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #0B7A53 !important;
+  margin-left: auto !important;
+  white-space: nowrap !important;
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 07E — KONDISI WELLNESS DASHBOARD (inZOI LIGHT-OS — 1:1 ILLUSTRATION)
+   -------------------------------------------------------------------------- */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] {
+  background: #FAF8FB !important;
+  color: #0F172A !important;
+  font-family: var(--los-font) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .gta-app-header {
+  background:
+    radial-gradient(circle at 18% 0%, rgba(251, 207, 232, 0.42) 0%, transparent 52%),
+    radial-gradient(circle at 86% 0%, rgba(221, 214, 254, 0.40) 0%, transparent 52%),
+    rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid #EDE9F2 !important;
+  padding: 8px 13px 9px !important;
+  backdrop-filter: blur(16px) !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .gta-back-btn {
+  background: #F4F5F8 !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  color: #0F172A !important;
+  font-family: var(--los-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  padding: 5px 11px 5px 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .gta-app-header-title {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-family: var(--los-font) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.02em !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .gta-app-header-title::after {
+  content: "" !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 999px !important;
+  background: #F472B6 !important;
+  box-shadow: 0 0 0 2.5px rgba(244, 114, 182, 0.20) !important;
+  flex-shrink: 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] #phone-app-content {
+  background: #FAF8FB !important;
+  padding: 12px 13px 16px !important;
+  gap: 11px !important;
+}
+
+/* Light Frosted Hero Card with 3 Side-by-Side Donut Mini-Gauges */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-hero-v2 {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(221, 214, 254, 0.28) 0%, transparent 48%),
+    radial-gradient(circle at 10% 90%, rgba(254, 205, 211, 0.22) 0%, transparent 46%),
+    #FFFFFF !important;
+  border: 1px solid #ECE8F3 !important;
+  border-radius: 20px !important;
+  padding: 14px 14px 13px !important;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 13px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-hero-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-hero-sub {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #64748B !important;
+  line-height: 1.2 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-hero-score {
+  font-size: 24px !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.15 !important;
+  margin-top: 2px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-fit-pill {
+  background: #DCFCE7 !important;
+  color: #15803D !important;
+  border: 1px solid #BBF7D0 !important;
+  border-radius: 999px !important;
+  padding: 4px 11px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-fit-pill.warn {
+  background: #FEF3C7 !important;
+  color: #B45309 !important;
+  border-color: #FDE68A !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-fit-pill.bad {
+  background: #FFE4E6 !important;
+  color: #BE123C !important;
+  border-color: #FECDD3 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-gauges-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-gauge-item {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  gap: 3px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-donut {
+  position: relative !important;
+  width: 56px !important;
+  height: 56px !important;
+  margin-bottom: 3px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-donut svg.kd-donut-svg {
+  width: 56px !important;
+  height: 56px !important;
+  transform: rotate(-90deg) !important;
+  display: block !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-donut-ico {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-gauge-pct {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  line-height: 1.1 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-gauge-lbl {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  color: #64748B !important;
+  line-height: 1.1 !important;
+}
+
+/* 2-Column Utility Bento Cards (Kulkas & Token PLN) */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-bento {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-mini {
+  background: #FFFFFF !important;
+  border: 1px solid #ECE8F3 !important;
+  border-radius: 17px !important;
+  padding: 11px 12px !important;
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.04) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-mini-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-util-ico {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-util-ico.mint { background: #DCFCE7 !important; }
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-util-ico.sky { background: #E0F2FE !important; }
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-util-pill {
+  border-radius: 999px !important;
+  padding: 2.5px 8px !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-util-pill.mint { background: #DCFCE7 !important; color: #15803D !important; }
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-util-pill.sky { background: #E0F2FE !important; color: #0284C7 !important; }
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-mini-num {
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  line-height: 1.1 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-bar {
+  height: 5px !important;
+  border-radius: 999px !important;
+  background: #F1F5F9 !important;
+  overflow: hidden !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-mini-lbl {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: #64748B !important;
+}
+
+/* Stok Dapur & Kulkas — Airy 2-Column Pastel Card Grid */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .app-sec-label {
+  color: #64748B !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  padding: 2px 2px 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-pantry-v2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-pcard {
+  background: #FFFFFF !important;
+  border: 1px solid #ECE8F3 !important;
+  border-radius: 15px !important;
+  padding: 9px 11px !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.035) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-pcard.span2 {
+  grid-column: 1 / -1 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-pico {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-pname {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #0F172A !important;
+}
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-pcnt {
+  margin-left: auto !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  padding: 0 7px !important;
+  border-radius: 999px !important;
+  background: #F1F5F9 !important;
+  color: #0F172A !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Bottom Lavender Wellness Tip Strip */
+html body #gta-phone-wrap #gta-phone-screen #phone-view-app[data-app="kondisi"] .kd-tip-strip {
+  margin-top: auto !important;
+  background: #F3EFFA !important;
+  border: 1px solid #E5DDF5 !important;
+  border-radius: 13px !important;
+  padding: 9px 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+}

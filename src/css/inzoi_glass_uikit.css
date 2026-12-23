@@ -1,0 +1,2462 @@
+/* ============================================================================
+   inZOI FROSTED GLASS — MODULAR UI KIT (v1.0)
+   Project : Anak Kos Survival Simulator 3D
+   Modules :
+     01. Design Tokens (:root --ig-*)
+     02. Modal & Surface Containers (.ig-backdrop, .ig-panel, .ig-panel-head)
+     03. Cards & States (.ig-card, .is-active, .is-done)
+     04. Pills, Badges & Progress (.ig-pill, .ig-badge, .ig-reward-pill, .ig-progress)
+     05. Controls, Checklists & Touch Motion (.ig-btn, .ig-btn-circle, .ig-check-row)
+     06. Game Adapter — Buku Target Hidup (#buku-target-modal 1:1 inZOI Glass)
+   ============================================================================ */
+
+/* --------------------------------------------------------------------------
+   MODULE 01 — DESIGN TOKENS
+   Change any token here to restyle the entire HUD & all connected modals.
+   -------------------------------------------------------------------------- */
+:root {
+  /* Surfaces */
+  --ig-backdrop: rgba(12, 16, 22, 0.36);
+  --ig-surface-panel: rgba(20, 24, 32, 0.72);
+  --ig-surface-card: rgba(255, 255, 255, 0.08);
+  --ig-surface-card-active: rgba(167, 243, 208, 0.11);
+  --ig-surface-card-done: rgba(110, 231, 183, 0.12);
+  --ig-surface-pill: rgba(255, 255, 255, 0.14);
+  --ig-surface-pill-hover: rgba(255, 255, 255, 0.24);
+  --ig-surface-track: rgba(255, 255, 255, 0.16);
+
+  /* Borders */
+  --ig-bd-panel: rgba(255, 255, 255, 0.32);
+  --ig-bd-card: rgba(255, 255, 255, 0.20);
+  --ig-bd-active: rgba(167, 243, 208, 0.85);
+  --ig-bd-pill: rgba(255, 255, 255, 0.26);
+  --ig-bd-divider: rgba(255, 255, 255, 0.14);
+
+  /* Typography */
+  --ig-font: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --ig-ink: #FFFFFF;
+  --ig-ink-sub: rgba(255, 255, 255, 0.80);
+  --ig-ink-muted: rgba(255, 255, 255, 0.58);
+  --ig-ts: 0 1px 2px rgba(0, 0, 0, 0.42);
+
+  /* Accents (Pastel Life-Sim Palette) */
+  --ig-mint: #A7F3D0;
+  --ig-mint-strong: #6EE7B7;
+  --ig-mint-glow: 0 0 0 1px rgba(167, 243, 208, 0.35), 0 8px 26px rgba(110, 231, 183, 0.18);
+  --ig-peach: #FDBA74;
+  --ig-lavender: #C4B5FD;
+  --ig-danger: #FCA5A5;
+
+  /* Radii, Blur & Elevation */
+  --ig-r-panel: 22px;
+  --ig-r-card: 15px;
+  --ig-r-check: 5px;
+  --ig-r-pill: 999px;
+  --ig-blur-panel: blur(18px) saturate(135%);
+  --ig-blur-card: blur(10px);
+  --ig-shadow-panel: 0 24px 60px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  --ig-shadow-pill: 0 4px 14px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+
+  /* Motion */
+  --ig-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ig-t-fast: 0.16s;
+  --ig-t-med: 0.28s;
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 02 — MODAL & SURFACE CONTAINERS
+   -------------------------------------------------------------------------- */
+.ig-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+  background: var(--ig-backdrop);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.ig-panel {
+  width: min(760px, 92vw);
+  max-height: min(86dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--ig-r-panel);
+  background: var(--ig-surface-panel);
+  border: 1px solid var(--ig-bd-panel);
+  box-shadow: var(--ig-shadow-panel);
+  backdrop-filter: var(--ig-blur-panel);
+  -webkit-backdrop-filter: var(--ig-blur-panel);
+  color: var(--ig-ink);
+  font-family: var(--ig-font);
+  animation: igPanelIn var(--ig-t-med) var(--ig-spring) both;
+}
+
+@keyframes igPanelIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.975); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ig-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--ig-bd-divider);
+}
+
+.ig-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ig-ink-muted);
+  margin-bottom: 4px;
+}
+
+.ig-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--ig-ink);
+  text-shadow: var(--ig-ts);
+}
+
+.ig-subtitle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--ig-ink-sub);
+}
+
+.ig-panel-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.ig-panel-body::-webkit-scrollbar { display: none; }
+
+/* --------------------------------------------------------------------------
+   MODULE 03 — CARDS & STATES
+   -------------------------------------------------------------------------- */
+.ig-card {
+  position: relative;
+  padding: 14px 16px;
+  border-radius: var(--ig-r-card);
+  background: var(--ig-surface-card);
+  border: 1px solid var(--ig-bd-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: border-color var(--ig-t-fast) ease, background var(--ig-t-fast) ease, transform var(--ig-t-fast) var(--ig-spring);
+}
+
+.ig-card.is-active {
+  background: var(--ig-surface-card-active);
+  border: 1.5px solid var(--ig-bd-active);
+  box-shadow: var(--ig-mint-glow), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+}
+
+.ig-card.is-done {
+  background: var(--ig-surface-card-done);
+  border-color: rgba(110, 231, 183, 0.45);
+}
+
+.ig-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ig-card-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ig-ink);
+  text-shadow: var(--ig-ts);
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 04 — PILLS, BADGES & PROGRESS BARS
+   -------------------------------------------------------------------------- */
+.ig-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--ig-r-pill);
+  background: var(--ig-surface-pill);
+  border: 1px solid var(--ig-bd-pill);
+  color: var(--ig-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: var(--ig-shadow-pill);
+}
+
+.ig-pill-mint {
+  background: rgba(167, 243, 208, 0.18);
+  border-color: rgba(167, 243, 208, 0.55);
+  color: var(--ig-mint);
+}
+
+.ig-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ig-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ig-ink-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.ig-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--ig-r-pill);
+  background: var(--ig-surface-track);
+  overflow: hidden;
+}
+
+.ig-progress-fill {
+  height: 100%;
+  min-width: 14px;
+  border-radius: var(--ig-r-pill);
+  background: linear-gradient(90deg, var(--ig-mint-strong), #FFFFFF);
+  box-shadow: 0 0 12px rgba(167, 243, 208, 0.65);
+  transition: width 0.35s var(--ig-spring);
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 05 — INTERACTIVE CONTROLS & CHECKLIST ROWS
+   -------------------------------------------------------------------------- */
+.ig-btn-circle {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--ig-bd-pill);
+  background: var(--ig-surface-pill);
+  color: var(--ig-ink);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform var(--ig-t-fast) var(--ig-spring), background var(--ig-t-fast) ease;
+}
+.ig-btn-circle:hover { background: var(--ig-surface-pill-hover); }
+.ig-btn-circle:active { transform: scale(0.90); }
+
+.ig-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--ig-bd-pill);
+  background: var(--ig-surface-pill);
+  color: var(--ig-ink);
+  font-family: var(--ig-font);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--ig-t-fast) var(--ig-spring), background var(--ig-t-fast) ease, box-shadow var(--ig-t-fast) ease;
+}
+.ig-btn:hover { background: var(--ig-surface-pill-hover); }
+.ig-btn:active { transform: scale(0.96); }
+
+.ig-btn-mint {
+  background: linear-gradient(135deg, rgba(110, 231, 183, 0.32), rgba(167, 243, 208, 0.20));
+  border-color: var(--ig-bd-active);
+  color: #FFFFFF;
+  box-shadow: var(--ig-mint-glow);
+}
+
+.ig-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ig-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ig-ink-sub);
+}
+
+.ig-check-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ig-checkbox {
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  border-radius: var(--ig-r-check);
+  border: 1.5px solid rgba(255, 255, 255, 0.48);
+  background: rgba(255, 255, 255, 0.06);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #0B1F17;
+  transition: all var(--ig-t-fast) ease;
+}
+
+.ig-check-row.is-done .ig-checkbox {
+  background: var(--ig-mint-strong);
+  border-color: var(--ig-mint);
+  box-shadow: 0 0 10px rgba(110, 231, 183, 0.55);
+}
+
+.ig-check-row.is-done .ig-check-label {
+  text-decoration: line-through;
+  color: var(--ig-ink-muted);
+}
+
+.ig-check-counter {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ig-ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 06 — GAME ADAPTER: BUKU TARGET HIDUP (#buku-target-modal)
+   1:1 inZOI Frosted Glass mapping over existing game DOM (zero JS changes!)
+   -------------------------------------------------------------------------- */
+html body #buku-target-modal,
+html body #buku-target-modal.open {
+  background: rgba(10, 14, 20, 0.42) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)) !important;
+}
+
+html body #buku-target-modal .bt-book {
+  width: min(760px, 92vw) !important;
+  max-width: 760px !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: min(86dvh, 720px) !important;
+  min-height: 0 !important;
+  margin: auto !important;
+  padding: 0 !important;
+  border-radius: var(--ig-r-panel) !important;
+  background: var(--ig-surface-panel) !important;
+  background-color: var(--ig-surface-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--ig-bd-panel) !important;
+  box-shadow: var(--ig-shadow-panel) !important;
+  backdrop-filter: var(--ig-blur-panel) !important;
+  -webkit-backdrop-filter: var(--ig-blur-panel) !important;
+  color: var(--ig-ink) !important;
+  font-family: var(--ig-font) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  animation: igPanelIn var(--ig-t-med) var(--ig-spring) both !important;
+}
+
+#buku-target-modal .bt-header {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  padding: 20px 22px 14px !important;
+  background: transparent !important;
+  border-bottom: 1px solid var(--ig-bd-divider) !important;
+}
+
+#buku-target-modal .bt-kicker {
+  font-family: var(--ig-font) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  color: var(--ig-ink-muted) !important;
+  margin-bottom: 4px !important;
+}
+
+#buku-target-modal .bt-heading {
+  margin: 0 !important;
+  font-family: var(--ig-font) !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--ig-ink) !important;
+  text-shadow: var(--ig-ts) !important;
+}
+
+#buku-target-modal .bt-rank-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 8px !important;
+  font-size: 12.5px !important;
+  color: var(--ig-ink-sub) !important;
+}
+
+#buku-target-modal .bt-rank-chip,
+#buku-target-modal #bt-rank-title {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 4px 11px !important;
+  border-radius: var(--ig-r-pill) !important;
+  background: var(--ig-surface-pill) !important;
+  border: 1px solid var(--ig-bd-pill) !important;
+  color: var(--ig-ink) !important;
+  font-family: var(--ig-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+#buku-target-modal #bt-rank-title::before {
+  content: "★" !important;
+  font-size: 10px !important;
+  color: var(--ig-mint) !important;
+}
+
+#buku-target-modal #bt-rank-hint {
+  color: var(--ig-ink-muted) !important;
+  font-size: 12px !important;
+}
+
+#buku-target-modal .bt-close,
+#buku-target-modal #bt-close-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--ig-bd-pill) !important;
+  background: var(--ig-surface-pill) !important;
+  color: var(--ig-ink) !important;
+  font-size: 20px !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: var(--ig-shadow-pill) !important;
+  transition: transform var(--ig-t-fast) var(--ig-spring), background var(--ig-t-fast) ease !important;
+}
+#buku-target-modal .bt-close:hover { background: var(--ig-surface-pill-hover) !important; }
+#buku-target-modal .bt-close:active { transform: scale(0.90) !important; }
+
+#buku-target-modal .bt-overall {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  margin: 14px 22px 4px !important;
+  padding: 11px 14px !important;
+  border-radius: 13px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+#buku-target-modal .bt-overall-bar {
+  flex: 1 1 auto !important;
+  height: 7px !important;
+  border-radius: var(--ig-r-pill) !important;
+  background: var(--ig-surface-track) !important;
+  overflow: hidden !important;
+}
+
+#buku-target-modal .bt-overall-fill,
+#buku-target-modal #bt-overall-fill {
+  height: 100% !important;
+  border-radius: var(--ig-r-pill) !important;
+  background: linear-gradient(90deg, var(--ig-mint-strong), #FFFFFF) !important;
+  box-shadow: 0 0 12px rgba(167, 243, 208, 0.65) !important;
+  transition: width 0.35s var(--ig-spring) !important;
+}
+
+#buku-target-modal .bt-overall-txt,
+#buku-target-modal #bt-overall-txt {
+  font-family: var(--ig-font) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--ig-ink) !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+}
+
+#buku-target-modal .bt-list,
+#buku-target-modal #bt-tier-list {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  padding: 12px 22px 20px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+#buku-target-modal .bt-list::-webkit-scrollbar { display: none !important; }
+
+#buku-target-modal .bt-tier {
+  position: relative !important;
+  padding: 14px 16px !important;
+  border-radius: var(--ig-r-card) !important;
+  background: var(--ig-surface-card) !important;
+  border: 1px solid var(--ig-bd-card) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  color: var(--ig-ink) !important;
+}
+
+#buku-target-modal .bt-tier.is-current {
+  background: var(--ig-surface-card-active) !important;
+  border: 1.5px solid var(--ig-bd-active) !important;
+  box-shadow: var(--ig-mint-glow), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+}
+
+#buku-target-modal .bt-tier.is-claimed {
+  background: var(--ig-surface-card-done) !important;
+  border-color: rgba(110, 231, 183, 0.48) !important;
+}
+
+#buku-target-modal .bt-tier-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin-bottom: 10px !important;
+}
+
+#buku-target-modal .bt-tier-name {
+  font-family: var(--ig-font) !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  color: var(--ig-ink) !important;
+  text-shadow: var(--ig-ts) !important;
+}
+
+#buku-target-modal .bt-tier-reward {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 4px 11px !important;
+  border-radius: var(--ig-r-pill) !important;
+  background: var(--ig-surface-pill) !important;
+  border: 1px solid var(--ig-bd-pill) !important;
+  color: var(--ig-ink) !important;
+  font-family: var(--ig-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+}
+
+#buku-target-modal .bt-stamp {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 4px 10px !important;
+  border-radius: var(--ig-r-pill) !important;
+  background: rgba(110, 231, 183, 0.22) !important;
+  border: 1px solid var(--ig-bd-active) !important;
+  color: var(--ig-mint) !important;
+  font-family: var(--ig-font) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  transform: none !important;
+}
+
+#buku-target-modal .bt-tasks {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+#buku-target-modal .bt-task {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  font-family: var(--ig-font) !important;
+  font-size: 13px !important;
+  color: var(--ig-ink-sub) !important;
+}
+
+#buku-target-modal .bt-task-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+#buku-target-modal .bt-check {
+  width: 17px !important;
+  height: 17px !important;
+  min-width: 17px !important;
+  border-radius: var(--ig-r-check) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.48) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #0B1F17 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+}
+
+#buku-target-modal .bt-task.done .bt-check {
+  background: var(--ig-mint-strong) !important;
+  border-color: var(--ig-mint) !important;
+  color: #0B1F17 !important;
+  box-shadow: 0 0 10px rgba(110, 231, 183, 0.55) !important;
+}
+
+#buku-target-modal .bt-task.done .bt-task-label {
+  text-decoration: line-through !important;
+  color: var(--ig-ink-muted) !important;
+}
+
+#buku-target-modal .bt-task-prog {
+  font-family: var(--ig-font) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--ig-ink-muted) !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+}
+
+#buku-target-modal .bt-claim-btn {
+  margin-top: 12px !important;
+  width: 100% !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, rgba(110, 231, 183, 0.34), rgba(167, 243, 208, 0.20)) !important;
+  border: 1.5px solid var(--ig-bd-active) !important;
+  color: #FFFFFF !important;
+  font-family: var(--ig-font) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: var(--ig-mint-glow) !important;
+  cursor: pointer !important;
+  transition: transform var(--ig-t-fast) var(--ig-spring), background var(--ig-t-fast) ease !important;
+}
+#buku-target-modal .bt-claim-btn:active { transform: scale(0.97) !important; }
+
+/* Mobile landscape compact adaptation */
+@media (max-width: 720px) {
+  html body #buku-target-modal .bt-book {
+    width: 96vw !important; min-width: 0 !important; min-height: 0 !important;
+    max-height: 92dvh !important;
+    border-radius: 18px !important;
+  }
+  #buku-target-modal .bt-header { padding: 14px 16px 10px !important; }
+  #buku-target-modal .bt-heading { font-size: 16.5px !important; }
+  #buku-target-modal .bt-overall { margin: 10px 16px 2px !important; padding: 9px 12px !important; }
+  #buku-target-modal .bt-list { padding: 10px 16px 14px !important; gap: 9px !important; }
+  #buku-target-modal .bt-tier { padding: 11px 13px !important; }
+  #buku-target-modal .bt-tier-name { font-size: 13px !important; }
+  #buku-target-modal .bt-task { font-size: 12px !important; }
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 06B — GAME ADAPTER: J1 PROGRESS PILL (::after) & DRAWER STATUS CHIPS
+   -------------------------------------------------------------------------- */
+html body:not(.sm2d-active) #buku-target-pill::after {
+  color: var(--ig-ink) !important;
+  font-family: var(--ig-font) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  font-variant-numeric: tabular-nums !important;
+  text-shadow: var(--ig-ts) !important;
+  opacity: 1 !important;
+}
+
+@media (max-width: 720px) {
+  html body:not(.sm2d-active) #buku-target-pill::after {
+    font-size: 11px !important;
+  }
+}
+
+/* Quick Menu Drawer (#v17-icon-drawer) status chips & divider */
+html body #v17-icon-drawer .v17-dr-info {
+  border-bottom: 1px solid var(--ig-bd-divider) !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 10px !important;
+}
+
+html body #v17-icon-drawer .v17-dr-chip {
+  background: var(--ig-surface-pill) !important;
+  border: 1px solid var(--ig-bd-pill) !important;
+  color: var(--ig-ink) !important;
+  font-family: var(--ig-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  border-radius: var(--ig-r-pill) !important;
+  text-shadow: var(--ig-ts) !important;
+  box-shadow: var(--ig-shadow-pill) !important;
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 06C — GAME ADAPTER: FRIDGE INSPECTION FOCUS MODE
+   Auto-hide main HUD completely while #fridge-hud.open so Fridge top bar,
+   close button, 3D shelves, and bottom item dock are 100% unobstructed.
+   -------------------------------------------------------------------------- */
+body:has(#fridge-hud.open) .hud-top,
+body:has(#fridge-hud.open) #buku-target-pill,
+body:has(#fridge-hud.open) #v17-top-controls,
+body:has(#fridge-hud.open) #v17-icon-drawer,
+body:has(#fridge-hud.open) #v181-status-dock,
+body:has(#fridge-hud.open) #hotbar,
+body:has(#fridge-hud.open) #joystick-zone,
+body:has(#fridge-hud.open) #action-buttons,
+body:has(#fridge-hud.open) #burnout-status-pill {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html body #fridge-hud #fridge-dock {
+  bottom: max(18px, env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 125 !important;
+}
+
+html body #fridge-hud .fridge-dock-pills {
+  background: var(--ig-surface-panel) !important;
+  border: 1px solid var(--ig-bd-panel) !important;
+  box-shadow: var(--ig-shadow-pill) !important;
+  backdrop-filter: var(--ig-blur-panel) !important;
+  -webkit-backdrop-filter: var(--ig-blur-panel) !important;
+  padding: 6px 12px !important;
+  gap: 8px !important;
+}
+
+/* --------------------------------------------------------------------------
+   MODULE 06D — GAME ADAPTER: 3D FLOATING INTERACTION PROMPTS, TOOLTIPS & TOAST
+   Converts all [E] world prompts (Kompor, Pintu, PLN, Kulkas, Tidur, PC, etc.),
+   fridge tooltips, burnout pill & toast to unified inZOI Frosted Glass.
+   -------------------------------------------------------------------------- */
+html body #world-prompt {
+  background: var(--ig-surface-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--ig-bd-panel) !important;
+  border-radius: var(--ig-r-pill) !important;
+  color: var(--ig-ink) !important;
+  font-family: var(--ig-font) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  padding: 5px 14px 5px 6px !important;
+  gap: 8px !important;
+  box-shadow: var(--ig-shadow-pill) !important;
+  backdrop-filter: var(--ig-blur-card) !important;
+  -webkit-backdrop-filter: var(--ig-blur-card) !important;
+  text-shadow: var(--ig-ts) !important;
+}
+
+html body #world-prompt .keycap {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  color: var(--ig-ink) !important;
+  font-family: var(--ig-font) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  text-shadow: var(--ig-ts) !important;
+}
+
+html body #world-prompt #world-prompt-text,
+html body #world-prompt span {
+  color: var(--ig-ink) !important;
+}
+
+/* Hide stray 3D world prompt while inspecting 3D fridge */
+body:has(#fridge-hud.open) #world-prompt {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Unified inZOI Frosted Glass for Restore UI & Burnout Pill */
+html body #btn-restore-ui,
+html body #burnout-status-pill {
+  background: var(--ig-surface-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--ig-bd-panel) !important;
+  border-radius: var(--ig-r-pill) !important;
+  color: var(--ig-ink) !important;
+  font-family: var(--ig-font) !important;
+  box-shadow: var(--ig-shadow-pill) !important;
+  backdrop-filter: var(--ig-blur-card) !important;
+  -webkit-backdrop-filter: var(--ig-blur-card) !important;
+  text-shadow: var(--ig-ts) !important;
+}
+
+/* Fridge Inspection Hover Tooltip — Rounded Glass Card (NOT 999px pill) */
+/* Unified Left-Mid Notification Rail (#toast, #daily-event-banner, #phone-push-stack)
+   v18.8.1: Never sits at bottom-center (status dock) or top (HUD/drawer/phone).
+   Slides in cleanly from the left mid-edge in compact smoky inZOI Frosted Glass. */
+html body #toast {
+  position: fixed !important;
+  left: 16px !important;
+  right: auto !important;
+  top: 32% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) translateX(-18px) !important;
+  max-width: min(310px, calc(100vw - 32px)) !important;
+  width: max-content !important;
+  background: rgba(24, 30, 40, 0.86) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-left: 3px solid #38BDF8 !important;
+  border-radius: 14px !important;
+  padding: 10px 14px 10px 15px !important;
+  color: #F8FAFC !important;
+  font-family: var(--ig-font) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  text-align: left !important;
+  line-height: 1.38 !important;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(22px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(135%) !important;
+  text-shadow: none !important;
+  pointer-events: none !important;
+  z-index: 1250 !important;
+}
+html body #toast.show {
+  transform: translateY(-50%) translateX(0) !important;
+  opacity: 1 !important;
+}
+
+html body #daily-event-banner {
+  left: 16px !important;
+  right: auto !important;
+  top: 22% !important;
+  bottom: auto !important;
+  transform: translateX(-18px) !important;
+  max-width: min(320px, calc(100vw - 32px)) !important;
+  background: rgba(24, 30, 40, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-left: 3px solid #FBBF24 !important;
+  border-radius: 15px !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(22px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(135%) !important;
+}
+html body #daily-event-banner.show {
+  transform: translateX(0) !important;
+}
+
+html body #daily-event-banner * {
+  color: #F8FAFC !important;
+  font-family: var(--ig-font) !important;
+}
+html body #daily-event-banner .deb-tag {
+  color: #FCD34D !important;
+}
+html body #daily-event-banner .deb-sub,
+html body #daily-event-banner .deb-desc {
+  color: rgba(226, 232, 240, 0.80) !important;
+}
+
+html body #phone-push-stack {
+  position: fixed !important;
+  left: 16px !important;
+  right: auto !important;
+  top: 36% !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: min(304px, calc(100vw - 32px)) !important;
+  max-width: calc(100vw - 32px) !important;
+}
+html body #phone-push-stack .phone-push-card {
+  background: rgba(24, 30, 40, 0.90) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-left: 3px solid #34D399 !important;
+  border-radius: 15px !important;
+  padding: 11px 13px 12px 14px !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(22px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(135%) !important;
+}
+html body #phone-push-stack .phone-push-card::before {
+  display: none !important;
+}
+html body #phone-push-stack .phone-push-card * {
+  color: #E2E8F0 !important;
+  font-family: var(--ig-font) !important;
+}
+html body #phone-push-stack .phone-push-card .pp-app {
+  color: #7DD3FC !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+}
+html body #phone-push-stack .phone-push-card .pp-time {
+  color: rgba(203, 213, 225, 0.66) !important;
+  font-size: 9.5px !important;
+}
+html body #phone-push-stack .phone-push-card .pp-title {
+  color: #FFFFFF !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+}
+html body #phone-push-stack .phone-push-card .pp-desc {
+  color: rgba(226, 232, 240, 0.86) !important;
+  font-size: 11px !important;
+}
+html body #phone-push-stack .phone-push-card .pp-amt-pill {
+  color: #6EE7B7 !important;
+  background: rgba(16, 185, 129, 0.22) !important;
+  border: 1px solid rgba(52, 211, 153, 0.40) !important;
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  font-weight: 800 !important;
+}
+html body #phone-push-stack .phone-push-card .pp-foot {
+  color: rgba(203, 213, 225, 0.76) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.11) !important;
+}
+html body #phone-push-stack .phone-push-card .pp-foot svg {
+  stroke: rgba(203, 213, 225, 0.76) !important;
+}
+html body #phone-push-stack .phone-push-card .pp-icon,
+html body #phone-push-stack .phone-push-card .pp-icon svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+@media (max-width: 860px), (max-height: 540px) {
+  html body #toast {
+    left: 10px !important;
+    top: 26% !important;
+    max-width: min(248px, calc(100vw - 24px)) !important;
+    font-size: 11px !important;
+    padding: 8px 11px 8px 13px !important;
+    border-radius: 12px !important;
+  }
+  html body #daily-event-banner {
+    left: 10px !important;
+    top: 18% !important;
+    max-width: min(260px, calc(100vw - 24px)) !important;
+  }
+  html body #phone-push-stack {
+    left: 10px !important;
+    top: 30% !important;
+    width: min(248px, calc(100vw - 24px)) !important;
+  }
+}
+
+html body #fridge-tooltip {
+  background: rgba(24, 30, 40, 0.86) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 16px !important;
+  padding: 13px 15px !important;
+  min-width: 210px !important;
+  max-width: 268px !important;
+  color: #F8FAFC !important;
+  font-family: var(--ig-font) !important;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(20px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+  text-shadow: none !important;
+}
+html body #fridge-tooltip .ft-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin-bottom: 6px !important;
+}
+html body #fridge-tooltip .ft-title {
+  color: #FFFFFF !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.2 !important;
+}
+html body #fridge-tooltip .ft-stock {
+  background: rgba(56, 189, 248, 0.18) !important;
+  border: 1px solid rgba(56, 189, 248, 0.34) !important;
+  color: #7DD3FC !important;
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+html body #fridge-tooltip .ft-desc {
+  color: rgba(226, 232, 240, 0.84) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+}
+html body #fridge-tooltip .ft-cta {
+  margin-top: 9px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.11) !important;
+  color: #7DD3FC !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+}
+
+/* Fridge Item Inspection Card (#fridge-inspect-ui) — Unified inZOI Frosted Glass */
+html body #fridge-inspect-ui .fi-card {
+  background: rgba(26, 32, 42, 0.84) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.17) !important;
+  border-radius: 20px !important;
+  padding: 18px 20px !important;
+  color: #F8FAFC !important;
+  font-family: var(--ig-font) !important;
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+  backdrop-filter: blur(24px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
+}
+html body #fridge-inspect-ui .fi-meta-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin-bottom: 6px !important;
+}
+html body #fridge-inspect-ui .fi-category {
+  color: #7DD3FC !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.09em !important;
+  text-transform: uppercase !important;
+}
+html body #fridge-inspect-ui .fi-stock-pill {
+  background: rgba(56, 189, 248, 0.18) !important;
+  border: 1px solid rgba(56, 189, 248, 0.34) !important;
+  color: #7DD3FC !important;
+  border-radius: 999px !important;
+  padding: 3px 10px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+}
+html body #fridge-inspect-ui .fi-title {
+  color: #FFFFFF !important;
+  font-size: 18.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  margin: 0 0 10px !important;
+  text-shadow: none !important;
+}
+html body #fridge-inspect-ui .fi-stats {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+  margin-bottom: 11px !important;
+}
+html body #fridge-inspect-ui .fi-stat-tag {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #E2E8F0 !important;
+  border-radius: 999px !important;
+  padding: 4px 11px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+}
+html body #fridge-inspect-ui .fi-note {
+  color: rgba(226, 232, 240, 0.78) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.48 !important;
+  margin: 0 0 14px !important;
+}
+html body #fridge-inspect-ui .fi-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+html body #fridge-inspect-ui .fi-btn {
+  border-radius: 12px !important;
+  padding: 10px 14px !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  cursor: pointer !important;
+  transition: transform 0.10s ease, filter 0.14s ease, background 0.14s ease !important;
+}
+html body #fridge-inspect-ui .fi-btn svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 2.3 !important;
+}
+html body #fridge-inspect-ui .fi-btn-primary {
+  background: linear-gradient(180deg, #16B067 0%, #0E8A4F 100%) !important;
+  border: 1px solid rgba(167, 243, 208, 0.34) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+html body #fridge-inspect-ui .fi-btn-primary:hover {
+  filter: brightness(1.08) !important;
+}
+html body #fridge-inspect-ui .fi-btn-secondary {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #F1F5F9 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+html body #fridge-inspect-ui .fi-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 720px) {
+  html body #world-prompt {
+    font-size: 11px !important;
+    padding: 4px 11px !important;
+  }
+}
+
+/* ==========================================================================
+   06E. METERAN LISTRIK PLN PRABAYAR (#modal-pln) — 1:1 inZOI Frosted Glass
+   v18.7.1: Strict html body #modal-pln.modal-backdrop specificity (> v17.9.2/v17.9.4),
+   exact .pln-empty-box selector, compact floating glass modal + tactile hardware unit.
+   ========================================================================== */
+html body #modal-pln.modal-backdrop,
+html body #modal-pln.modal-backdrop.open {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  background: rgba(12, 16, 24, 0.52) !important;
+  backdrop-filter: blur(8px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(120%) !important;
+  padding: 16px !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+html body #modal-pln.modal-backdrop:not(.open) {
+  display: none !important;
+}
+
+html body #modal-pln.modal-backdrop .pln-shell {
+  width: min(868px, 94vw) !important;
+  min-width: 0 !important;
+  max-width: 868px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 32px) !important;
+  margin: auto !important;
+  background: rgba(34, 40, 50, 0.82) !important;
+  backdrop-filter: blur(26px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.17) !important;
+  border-radius: 24px !important;
+  padding: 20px !important;
+  box-shadow:
+    0 32px 72px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  display: grid !important;
+  grid-template-columns: 348px minmax(0, 1fr) !important;
+  gap: 20px !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
+  color: #F8FAFC !important;
+}
+
+/* LEFT COLUMN: Tactile Dark-Graphite PLN Hardware Unit */
+html body #modal-pln.modal-backdrop .pln-unit {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  background: linear-gradient(180deg, rgba(44, 51, 63, 0.94) 0%, rgba(28, 33, 43, 0.97) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 18px !important;
+  padding: 15px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 12px 26px rgba(0, 0, 0, 0.30) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  overflow: visible !important;
+}
+html body #modal-pln.modal-backdrop .pln-unit-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 0 2px 2px !important;
+  border: none !important;
+  background: transparent !important;
+}
+html body #modal-pln.modal-backdrop .pln-brand {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html body #modal-pln.modal-backdrop .pln-badge-yellow {
+  background: linear-gradient(180deg, #FACC15 0%, #EAB308 100%) !important;
+  color: #1E293B !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 3px 9px !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.04em !important;
+  box-shadow: 0 2px 6px rgba(234, 179, 8, 0.35) !important;
+}
+html body #modal-pln.modal-backdrop .pln-model {
+  color: #F1F5F9 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em !important;
+}
+html body #modal-pln.modal-backdrop .pln-id-tag {
+  background: rgba(15, 23, 42, 0.56) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  color: #CBD5E1 !important;
+  border-radius: 999px !important;
+  padding: 3px 10px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Authentic Recessed Backlit Sage-Green LCD */
+html body #modal-pln.modal-backdrop .pln-lcd-bezel {
+  background: linear-gradient(180deg, #2A313E 0%, #1D232E 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: 14px !important;
+  padding: 9px !important;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.55) !important;
+}
+html body #modal-pln.modal-backdrop .pln-lcd,
+html body #modal-pln.modal-backdrop #pln-lcd.pln-lcd {
+  background: linear-gradient(180deg, #B8CA9F 0%, #9FB686 100%) !important;
+  border: 2px solid #2A3528 !important;
+  border-radius: 8px !important;
+  padding: 11px 14px !important;
+  box-shadow: inset 0 3px 10px rgba(20, 36, 18, 0.28), 0 0 18px rgba(163, 210, 130, 0.16) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  color: #162415 !important;
+}
+html body #modal-pln.modal-backdrop .pln-lcd-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  color: #253823 !important;
+  letter-spacing: 0.05em !important;
+}
+html body #modal-pln.modal-backdrop #pln-lcd-main {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace !important;
+  font-size: 29px !important;
+  font-weight: 900 !important;
+  color: #132112 !important;
+  text-align: center !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1.15 !important;
+  padding: 2px 0 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html body #modal-pln.modal-backdrop #pln-lcd-digits {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #253823 !important;
+  text-align: center !important;
+  letter-spacing: 0.08em !important;
+}
+
+/* Compact 3-LED Strip Right Below LCD */
+html body #modal-pln.modal-backdrop .pln-leds {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 6px 14px !important;
+  margin: 0 !important;
+  background: rgba(15, 20, 29, 0.48) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+}
+html body #modal-pln.modal-backdrop .pln-led-item {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  color: #CBD5E1 !important;
+}
+html body #modal-pln.modal-backdrop .pln-led-dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: rgba(148, 163, 184, 0.32) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+html body #modal-pln.modal-backdrop .pln-led-dot.green.on {
+  background: #22C55E !important;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.9) !important;
+}
+html body #modal-pln.modal-backdrop .pln-led-dot.amber {
+  background: rgba(245, 158, 11, 0.35) !important;
+}
+html body #modal-pln.modal-backdrop .pln-led-dot.amber.on {
+  background: #F59E0B !important;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.85) !important;
+}
+html body #modal-pln.modal-backdrop .pln-led-dot.red {
+  background: rgba(239, 68, 68, 0.35) !important;
+}
+html body #modal-pln.modal-backdrop .pln-led-dot.red.on {
+  background: #EF4444 !important;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.85) !important;
+}
+
+/* Chunky Tactile 3x4 Physical Keypad */
+html body #modal-pln.modal-backdrop .pln-keypad,
+html body #modal-pln.modal-backdrop #pln-keypad.pln-keypad {
+  background: rgba(16, 21, 30, 0.66) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 14px !important;
+  padding: 10px !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html body #modal-pln.modal-backdrop .pln-key {
+  height: 44px !important;
+  min-height: 0 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #3C4656 0%, #2B3240 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 3px 0 #141923, inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  color: #F8FAFC !important;
+  font-family: inherit !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease !important;
+}
+html body #modal-pln.modal-backdrop .pln-key:hover {
+  background: linear-gradient(180deg, #475366 0%, #343D4E 100%) !important;
+  color: #FFFFFF !important;
+}
+html body #modal-pln.modal-backdrop .pln-key:active {
+  transform: translateY(2px) !important;
+  box-shadow: 0 1px 0 #141923 !important;
+}
+html body #modal-pln.modal-backdrop .pln-key.back {
+  background: linear-gradient(180deg, #E04B4B 0%, #C22F2F 100%) !important;
+  border-color: rgba(254, 202, 202, 0.30) !important;
+  box-shadow: 0 3px 0 #7F1D1D, inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  color: #FFFFFF !important;
+  font-size: 12px !important;
+  letter-spacing: 0.04em !important;
+}
+html body #modal-pln.modal-backdrop .pln-key.back:hover {
+  background: linear-gradient(180deg, #EF5350 0%, #D32F2F 100%) !important;
+}
+html body #modal-pln.modal-backdrop .pln-key.enter {
+  background: linear-gradient(180deg, #16B067 0%, #0E8A4F 100%) !important;
+  border-color: rgba(167, 243, 208, 0.30) !important;
+  box-shadow: 0 3px 0 #064E3B, inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  color: #FFFFFF !important;
+  font-size: 12px !important;
+  letter-spacing: 0.04em !important;
+}
+html body #modal-pln.modal-backdrop .pln-key.enter:hover {
+  background: linear-gradient(180deg, #1BC474 0%, #109E5B 100%) !important;
+}
+
+/* RIGHT COLUMN: inZOI Frosted Glass Telemetry & Struk Token */
+html body #modal-pln.modal-backdrop .pln-side {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 2px 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 13px !important;
+  min-width: 0 !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+}
+html body #modal-pln.modal-backdrop .pln-side::-webkit-scrollbar { display: none !important; }
+html body #modal-pln.modal-backdrop .pln-side-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 0 0 2px !important;
+  border: none !important;
+  background: transparent !important;
+}
+html body #modal-pln.modal-backdrop .pln-side-title {
+  color: #FFFFFF !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+}
+html body #modal-pln.modal-backdrop .pln-side-sub {
+  color: rgba(226, 232, 240, 0.68) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  margin-top: 2px !important;
+}
+html body #modal-pln.modal-backdrop .pln-close-btn,
+html body #modal-pln.modal-backdrop #btn-close-pln.pln-close-btn {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 10px !important;
+  padding: 6px 12px !important;
+  color: #F1F5F9 !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: background 0.14s ease !important;
+  white-space: nowrap !important;
+}
+html body #modal-pln.modal-backdrop #btn-close-pln.pln-close-btn::before {
+  content: "✕ " !important;
+  opacity: 0.78 !important;
+}
+html body #modal-pln.modal-backdrop .pln-close-btn:hover,
+html body #modal-pln.modal-backdrop #btn-close-pln.pln-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #FFFFFF !important;
+}
+
+/* 2 Smoky-Glass KPI Bento Cards with Vector Icon Badges */
+html body #modal-pln.modal-backdrop .pln-kpi-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 11px !important;
+}
+html body #modal-pln.modal-backdrop .pln-kpi-card {
+  position: relative !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 15px !important;
+  padding: 52px 14px 13px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
+}
+html body #modal-pln.modal-backdrop .pln-kpi-card::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 12px !important;
+  left: 14px !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 9px !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 17px 17px !important;
+}
+html body #modal-pln.modal-backdrop .pln-kpi-card:first-child::before {
+  background-color: rgba(56, 189, 248, 0.18) !important;
+  border: 1px solid rgba(56, 189, 248, 0.32) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2338BDF8'%3E%3Cpath d='M13.2 2L4.8 13.1h6.1L9.8 22l9.4-11.4h-6.1L13.2 2z'/%3E%3C/svg%3E") !important;
+}
+html body #modal-pln.modal-backdrop .pln-kpi-card:last-child::before {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+  border: 1px solid rgba(16, 185, 129, 0.34) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2334D399' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 4.5-3 8.3-7 9.8-4-1.5-7-5.3-7-9.8V6l7-3z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E") !important;
+}
+html body #modal-pln.modal-backdrop .pln-kpi-lbl {
+  color: rgba(203, 213, 225, 0.74) !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.07em !important;
+  text-transform: uppercase !important;
+}
+html body #modal-pln.modal-backdrop .pln-kpi-val {
+  color: #FFFFFF !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+}
+html body #modal-pln.modal-backdrop .pln-kpi-val.good { color: #34D399 !important; }
+html body #modal-pln.modal-backdrop .pln-kpi-val.warn { color: #FBBF24 !important; }
+html body #modal-pln.modal-backdrop .pln-kpi-val.bad,
+html body #modal-pln.modal-backdrop .pln-kpi-val.danger,
+html body #modal-pln.modal-backdrop .pln-kpi-val.crit { color: #F87171 !important; }
+html body #modal-pln.modal-backdrop .pln-kpi-sub {
+  color: rgba(203, 213, 225, 0.66) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+}
+
+/* Daftar Struk Digital (Frosted Dashed Card & Token Receipt Rows) */
+html body #modal-pln.modal-backdrop .pln-sec-label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  color: rgba(203, 213, 225, 0.76) !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.07em !important;
+  text-transform: uppercase !important;
+  margin-top: 2px !important;
+}
+html body #modal-pln.modal-backdrop .pln-receipt-list,
+html body #modal-pln.modal-backdrop #pln-receipt-list.pln-receipt-list {
+  flex: 1 1 auto !important;
+  min-height: 118px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+html body #modal-pln.modal-backdrop #pln-receipt-list::-webkit-scrollbar { display: none !important; }
+html body #modal-pln.modal-backdrop .pln-empty-box,
+html body #modal-pln.modal-backdrop .pln-empty {
+  flex: 1 1 auto !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1.5px dashed rgba(255, 255, 255, 0.20) !important;
+  border-radius: 15px !important;
+  padding: 20px 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 6px !important;
+  color: rgba(226, 232, 240, 0.78) !important;
+  font-size: 11.5px !important;
+  line-height: 1.48 !important;
+}
+html body #modal-pln.modal-backdrop .pln-empty-box::before,
+html body #modal-pln.modal-backdrop .pln-empty::before {
+  content: "" !important;
+  width: 30px !important;
+  height: 30px !important;
+  margin-bottom: 3px !important;
+  opacity: 0.82 !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E2E8F0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z'/%3E%3Cpath d='M13 5v2M13 17v2M13 11v2'/%3E%3C/svg%3E") !important;
+}
+html body #modal-pln.modal-backdrop .pln-empty-box strong,
+html body #modal-pln.modal-backdrop .pln-empty-box b,
+html body #modal-pln.modal-backdrop .pln-empty strong,
+html body #modal-pln.modal-backdrop .pln-empty b {
+  color: #FFFFFF !important;
+}
+html body #modal-pln.modal-backdrop .pln-receipt-card {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 13px !important;
+  padding: 10px 12px !important;
+  color: #F8FAFC !important;
+}
+html body #modal-pln.modal-backdrop .pln-receipt-card.used {
+  opacity: 0.56 !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+html body #modal-pln.modal-backdrop .pln-receipt-top {
+  color: #E2E8F0 !important;
+}
+html body #modal-pln.modal-backdrop .pln-receipt-badge {
+  background: rgba(16, 185, 129, 0.22) !important;
+  color: #6EE7B7 !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+}
+html body #modal-pln.modal-backdrop .pln-receipt-code {
+  background: rgba(15, 23, 42, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: #6EE7B7 !important;
+  font-weight: 800 !important;
+}
+html body #modal-pln.modal-backdrop .pln-auto-btn {
+  background: linear-gradient(180deg, #16B067 0%, #0E8A4F 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(167, 243, 208, 0.32) !important;
+  border-radius: 9px !important;
+}
+html body #modal-pln.modal-backdrop .pln-auto-btn:hover {
+  filter: brightness(1.08) !important;
+}
+
+/* Bottom 2 Compact Smoky-Glass Shortcut Pills */
+html body #modal-pln.modal-backdrop .pln-shortcuts {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-top: auto !important;
+}
+html body #modal-pln.modal-backdrop .pln-sc-btn {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  text-align: left !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  cursor: pointer !important;
+  transition: background 0.14s ease, border-color 0.14s ease !important;
+}
+html body #modal-pln.modal-backdrop .pln-sc-btn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+}
+html body #modal-pln.modal-backdrop .pln-sc-code {
+  color: #7DD3FC !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+}
+html body #modal-pln.modal-backdrop .pln-sc-lbl {
+  color: rgba(226, 232, 240, 0.78) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+}
+
+/* Mobile Landscape Compact Fit (Zero Clipping, Zero Squish) */
+@media (max-width: 860px), (max-height: 540px) {
+  html body #modal-pln.modal-backdrop,
+  html body #modal-pln.modal-backdrop.open { padding: 8px !important; }
+  html body #modal-pln.modal-backdrop .pln-shell {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    padding: 12px !important;
+    border-radius: 18px !important;
+    grid-template-columns: 274px minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+  html body #modal-pln.modal-backdrop .pln-unit { padding: 10px !important; gap: 8px !important; border-radius: 14px !important; }
+  html body #modal-pln.modal-backdrop .pln-model { font-size: 10px !important; }
+  html body #modal-pln.modal-backdrop .pln-id-tag { font-size: 9px !important; padding: 2px 7px !important; }
+  html body #modal-pln.modal-backdrop .pln-lcd-bezel { padding: 6px !important; }
+  html body #modal-pln.modal-backdrop #pln-lcd.pln-lcd { padding: 7px 10px !important; gap: 2px !important; }
+  html body #modal-pln.modal-backdrop #pln-lcd-main { font-size: 21px !important; }
+  html body #modal-pln.modal-backdrop #pln-lcd-digits { font-size: 9.5px !important; }
+  html body #modal-pln.modal-backdrop .pln-leds { padding: 4px 10px !important; }
+  html body #modal-pln.modal-backdrop .pln-led-item { font-size: 8.5px !important; }
+  html body #modal-pln.modal-backdrop #pln-keypad.pln-keypad { padding: 7px !important; gap: 6px !important; }
+  html body #modal-pln.modal-backdrop .pln-key { height: 32px !important; font-size: 13px !important; border-radius: 8px !important; }
+  html body #modal-pln.modal-backdrop .pln-key.back,
+  html body #modal-pln.modal-backdrop .pln-key.enter { font-size: 10px !important; }
+  html body #modal-pln.modal-backdrop .pln-side { gap: 8px !important; }
+  html body #modal-pln.modal-backdrop .pln-side-title { font-size: 14.5px !important; }
+  html body #modal-pln.modal-backdrop .pln-side-sub { font-size: 10px !important; }
+  html body #modal-pln.modal-backdrop #btn-close-pln.pln-close-btn { font-size: 10px !important; padding: 5px 9px !important; }
+  html body #modal-pln.modal-backdrop .pln-kpi-card { padding: 38px 10px 9px !important; border-radius: 12px !important; }
+  html body #modal-pln.modal-backdrop .pln-kpi-card::before { top: 8px !important; left: 10px !important; width: 24px !important; height: 24px !important; background-size: 13px 13px !important; }
+  html body #modal-pln.modal-backdrop .pln-kpi-val { font-size: 14.5px !important; }
+  html body #modal-pln.modal-backdrop .pln-kpi-sub { font-size: 9.5px !important; }
+  html body #modal-pln.modal-backdrop #pln-receipt-list.pln-receipt-list { min-height: 76px !important; }
+  html body #modal-pln.modal-backdrop .pln-empty-box,
+  html body #modal-pln.modal-backdrop .pln-empty { padding: 10px 12px !important; font-size: 10px !important; }
+  html body #modal-pln.modal-backdrop .pln-sc-btn { padding: 7px 9px !important; }
+  html body #modal-pln.modal-backdrop .pln-sc-code { font-size: 9px !important; }
+  html body #modal-pln.modal-backdrop .pln-sc-lbl { font-size: 9.5px !important; }
+}
+
+
+/* ==========================================================================
+   06F. PILIH MODE MAIN (#modal-difficulty) — 1:1 inZOI Frosted Glass
+   v18.8: Floating smoky-glass modal over 3D kos room, glowing vector medallions
+   (Easy leaf-coin, Normal briefcase-spark + DIPILIH, Hardcore flame), 2x2
+   icon-tagged stat cells, centered emerald glass CTA pill, strict specificity.
+   ========================================================================== */
+html body #modal-difficulty.modal-backdrop,
+html body #modal-difficulty.modal-backdrop.open {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  background: rgba(12, 15, 22, 0.46) !important;
+  backdrop-filter: blur(7px) saturate(118%) !important;
+  -webkit-backdrop-filter: blur(7px) saturate(118%) !important;
+  padding: 16px !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+html body #modal-difficulty.modal-backdrop:not(.open) {
+  display: none !important;
+}
+
+html body #modal-difficulty.modal-backdrop .modal-card {
+  width: min(920px, 94vw) !important;
+  min-width: 0 !important;
+  max-width: 920px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 32px) !important;
+  margin: auto !important;
+  background: rgba(28, 33, 42, 0.80) !important;
+  background-image: none !important;
+  backdrop-filter: blur(26px) saturate(138%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(138%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.17) !important;
+  border-radius: 24px !important;
+  padding: 24px 28px 22px !important;
+  box-shadow:
+    0 32px 72px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
+  color: #F8FAFC !important;
+}
+
+/* Centered Header with Sky-Blue Gamepad Pill */
+html body #modal-difficulty.modal-backdrop .modal-head {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  margin: 0 0 6px !important;
+  background: transparent !important;
+  border: none !important;
+}
+html body #modal-difficulty.modal-backdrop .ge-modal-kicker {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  background: rgba(56, 189, 248, 0.20) !important;
+  border: 1px solid rgba(125, 211, 252, 0.36) !important;
+  color: #E0F2FE !important;
+  border-radius: 999px !important;
+  padding: 4px 13px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.18) !important;
+}
+html body #modal-difficulty.modal-backdrop .ge-modal-kicker::before {
+  content: "" !important;
+  width: 13px !important;
+  height: 13px !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23BAE6FD' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='6' width='20' height='12' rx='5'/%3E%3Cpath d='M6 12h4M8 10v4'/%3E%3Ccircle cx='15.5' cy='11' r='0.9' fill='%23BAE6FD'/%3E%3Ccircle cx='17.8' cy='13' r='0.9' fill='%23BAE6FD'/%3E%3C/svg%3E") !important;
+}
+html body #modal-difficulty.modal-backdrop .modal-head h3 {
+  margin: 0 !important;
+  color: #FFFFFF !important;
+  font-size: 25px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.18 !important;
+  text-align: center !important;
+}
+html body #modal-difficulty.modal-backdrop .modal-body {
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+html body #modal-difficulty.modal-backdrop .modal-body > div:first-child {
+  text-align: center !important;
+  color: rgba(226, 232, 240, 0.72) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  margin: 0 auto 20px !important;
+}
+
+/* 3 Equal-Width Vertical Tier Cards */
+html body #modal-difficulty.modal-backdrop #diff-card-grid.diff-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  align-items: stretch !important;
+  margin: 0 !important;
+  padding: 6px 0 4px !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  padding: 22px 15px 15px !important;
+  border-radius: 20px !important;
+  cursor: pointer !important;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease !important;
+  overflow: visible !important;
+  font-family: inherit !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card::before {
+  display: none !important;
+  content: none !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card[data-diff="easy"] {
+  --tier-accent: #5EEAD4;
+  --tier-pill-bg: rgba(52, 211, 153, 0.18);
+  --tier-pill-bd: rgba(94, 234, 212, 0.40);
+  --tier-glow: rgba(52, 211, 153, 0.34);
+  background: linear-gradient(180deg, rgba(45, 212, 191, 0.14) 0%, rgba(20, 31, 34, 0.68) 100%) !important;
+  border: 1px solid rgba(94, 234, 212, 0.30) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 24px rgba(0, 0, 0, 0.24) !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card[data-diff="normal"] {
+  --tier-accent: #FCD34D;
+  --tier-pill-bg: rgba(251, 191, 36, 0.18);
+  --tier-pill-bd: rgba(252, 211, 77, 0.42);
+  --tier-glow: rgba(251, 191, 36, 0.36);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.14) 0%, rgba(36, 31, 22, 0.70) 100%) !important;
+  border: 1px solid rgba(252, 211, 77, 0.32) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 24px rgba(0, 0, 0, 0.24) !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card[data-diff="hardcore"] {
+  --tier-accent: #FDA4AF;
+  --tier-pill-bg: rgba(251, 113, 133, 0.18);
+  --tier-pill-bd: rgba(253, 164, 175, 0.40);
+  --tier-glow: rgba(251, 113, 133, 0.34);
+  background: linear-gradient(180deg, rgba(251, 113, 133, 0.14) 0%, rgba(38, 22, 28, 0.70) 100%) !important;
+  border: 1px solid rgba(253, 164, 175, 0.30) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 24px rgba(0, 0, 0, 0.24) !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card:hover {
+  transform: translateY(-3px) !important;
+  filter: brightness(1.06) !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card.active,
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card.selected {
+  transform: translateY(-6px) !important;
+  border: 1.5px solid var(--tier-accent) !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.10),
+    0 0 28px var(--tier-glow),
+    0 18px 36px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card.active::after,
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card.selected::after {
+  content: "✓ DIPILIH" !important;
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  background: var(--tier-accent) !important;
+  color: #1E293B !important;
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Vertical Medallion + Badge-Above-Title Stack */
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card-top {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 0 16px !important;
+  border: none !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-ico,
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-ico.has-nota-art {
+  width: 64px !important;
+  height: 64px !important;
+  min-width: 64px !important;
+  min-height: 64px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 auto !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 32px 32px !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-ico img {
+  display: none !important;
+}
+/* Glowing Circular Medallion Icons — 1:1 Match with Illustration */
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card[data-diff="easy"] .diff-ico {
+  background-color: rgba(52, 211, 153, 0.22) !important;
+  border: 1.5px solid rgba(110, 231, 183, 0.55) !important;
+  box-shadow: 0 0 24px rgba(52, 211, 153, 0.42), inset 0 2px 8px rgba(255, 255, 255, 0.28) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ECFDF5' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 20V11'/%3E%3Cpath d='M11 12c0-4-3-7-7-7 0 4 3 7 7 7z' fill='%23A7F3D0' fill-opacity='0.35'/%3E%3Cpath d='M11 10c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6z' fill='%23A7F3D0' fill-opacity='0.35'/%3E%3Ccircle cx='16.5' cy='16.5' r='4.2' fill='%2334D399' stroke='%23ECFDF5' stroke-width='1.6'/%3E%3Cpath d='M16.5 14.5v4M15.3 15.6c0-.5.5-.8 1.2-.8s1.2.3 1.2.8-.5.8-1.2.9-1.2.4-1.2.9.5.8 1.2.8 1.2-.3 1.2-.8' stroke='%23064E3B' stroke-width='1.3'/%3E%3C/svg%3E") !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card[data-diff="normal"] .diff-ico {
+  background-color: rgba(251, 191, 36, 0.24) !important;
+  border: 1.5px solid rgba(253, 224, 71, 0.60) !important;
+  box-shadow: 0 0 26px rgba(251, 191, 36, 0.46), inset 0 2px 8px rgba(255, 255, 255, 0.30) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFBEB' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7.5' width='16' height='11.5' rx='2.5' fill='%23FDE68A' fill-opacity='0.32'/%3E%3Cpath d='M8 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5'/%3E%3Cpath d='M3 12.5h16'/%3E%3Cpath d='M18.5 14l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z' fill='%23FEF3C7' stroke='none'/%3E%3C/svg%3E") !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card[data-diff="hardcore"] .diff-ico {
+  background-color: rgba(251, 113, 133, 0.24) !important;
+  border: 1.5px solid rgba(253, 164, 175, 0.58) !important;
+  box-shadow: 0 0 24px rgba(251, 113, 133, 0.44), inset 0 2px 8px rgba(255, 255, 255, 0.28) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FECDD3' stroke='%23FFF1F2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.8c1.8 2.8 4.8 4.8 4.8 9.2a5.8 5.8 0 0 1-11.6 0c0-2.4 1.2-4.6 2.6-6.2.1 1.6 1 2.6 2 2.6.2-2.2 1-4.1 2.2-5.6z'/%3E%3Cpath d='M12 19a2.6 2.6 0 0 0 2.6-2.6c0-1.5-1.1-2.6-2.2-3.6-.8 1.1-1.8 2-1.8 3.6A2.6 2.6 0 0 0 12 19z' fill='%23FB7185' stroke='none'/%3E%3C/svg%3E") !important;
+}
+
+/* Badge ABOVE Title via column-reverse */
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card-title {
+  display: flex !important;
+  flex-direction: column-reverse !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card-title > span:first-child {
+  color: #FFFFFF !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.015em !important;
+  max-width: 195px !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: var(--tier-pill-bg) !important;
+  border: 1px solid var(--tier-pill-bd) !important;
+  color: var(--tier-accent) !important;
+  border-radius: 999px !important;
+  padding: 2.5px 11px !important;
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+/* 2x2 Dark Translucent Mini-Stat Boxes with Tier-Colored Vector Icons */
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin-top: auto !important;
+  padding: 0 !important;
+  border: none !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell {
+  position: relative !important;
+  background: rgba(14, 19, 27, 0.46) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 11px !important;
+  padding: 8px 8px 8px 30px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  gap: 2px !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 9px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 15px !important;
+  height: 15px !important;
+  background-color: var(--tier-accent) !important;
+  -webkit-mask-repeat: no-repeat !important;
+  -webkit-mask-position: center !important;
+  -webkit-mask-size: contain !important;
+  mask-repeat: no-repeat !important;
+  mask-position: center !important;
+  mask-size: contain !important;
+}
+/* Cell 1: Wallet (SALDO) */
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell:nth-child(1)::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M3 7a3 3 0 0 1 3-3h12a1 1 0 1 1 0 2H6a1 1 0 0 0 0 2h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7zm14 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M3 7a3 3 0 0 1 3-3h12a1 1 0 1 1 0 2H6a1 1 0 0 0 0 2h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7zm14 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z'/%3E%3C/svg%3E") !important;
+}
+/* Cell 2: Calendar (SEWA/7H or CICILAN/7H) */
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell:nth-child(2)::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1V3a1 1 0 0 1 1-1zm-2 8v9h14v-9H5zm3 2h3v3H8v-3z'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1V3a1 1 0 0 1 1-1zm-2 8v9h14v-9H5zm3 2h3v3H8v-3z'/%3E%3C/svg%3E") !important;
+}
+/* Cell 3: Lightning Bolt (LISTRIK) */
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell:nth-child(3)::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M13.2 2L4.8 13.1h6.1L9.8 22l9.4-11.4h-6.1L13.2 2z'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M13.2 2L4.8 13.1h6.1L9.8 22l9.4-11.4h-6.1L13.2 2z'/%3E%3C/svg%3E") !important;
+}
+/* Cell 4: Fast-Forward Chevrons (LAJU) */
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell:nth-child(4)::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 7l5 5-5 5M13 7l5 5-5 5'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 7l5 5-5 5M13 7l5 5-5 5'/%3E%3C/svg%3E") !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell span {
+  color: rgba(203, 213, 225, 0.64) !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  line-height: 1.1 !important;
+}
+html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell strong {
+  color: #FFFFFF !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+}
+
+/* Centered Emerald-Teal Glass CTA Pill Button */
+html body #modal-difficulty.modal-backdrop #diff-modal-actions.modal-actions {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 0 !important;
+  margin: 18px 0 0 !important;
+  background: transparent !important;
+  border: none !important;
+}
+html body #modal-difficulty.modal-backdrop #btn-diff-close {
+  width: auto !important;
+  min-width: 196px !important;
+  max-width: 280px !important;
+  padding: 11px 28px !important;
+  border-radius: 13px !important;
+  background: linear-gradient(180deg, rgba(52, 198, 166, 0.90) 0%, rgba(28, 146, 124, 0.94) 100%) !important;
+  border: 1px solid rgba(167, 243, 208, 0.45) !important;
+  color: #FFFFFF !important;
+  font-family: inherit !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em !important;
+  box-shadow:
+    0 8px 24px rgba(20, 184, 166, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, filter 0.14s ease, box-shadow 0.14s ease !important;
+}
+html body #modal-difficulty.modal-backdrop #btn-diff-close::after {
+  content: " →" !important;
+}
+html body #modal-difficulty.modal-backdrop #btn-diff-close:hover {
+  filter: brightness(1.08) !important;
+  transform: translateY(-1px) !important;
+}
+html body #modal-difficulty.modal-backdrop #btn-diff-close:active {
+  transform: translateY(1px) scale(0.99) !important;
+}
+
+/* Mobile Landscape Compact Fit (Zero Clipping, Zero Scroll) */
+@media (max-width: 860px), (max-height: 540px) {
+  html body #modal-difficulty.modal-backdrop,
+  html body #modal-difficulty.modal-backdrop.open { padding: 8px !important; }
+  html body #modal-difficulty.modal-backdrop .modal-card {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    padding: 12px 14px !important;
+    border-radius: 18px !important;
+  }
+  html body #modal-difficulty.modal-backdrop .modal-head { gap: 4px !important; margin-bottom: 2px !important; }
+  html body #modal-difficulty.modal-backdrop .ge-modal-kicker { font-size: 8.5px !important; padding: 2.5px 10px !important; }
+  html body #modal-difficulty.modal-backdrop .modal-head h3 { font-size: 17px !important; }
+  html body #modal-difficulty.modal-backdrop .modal-body > div:first-child { font-size: 10px !important; margin-bottom: 10px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid.diff-grid { gap: 10px !important; padding: 3px 0 2px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card { padding: 12px 10px 10px !important; border-radius: 14px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card.active::after,
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card.selected::after { font-size: 8px !important; padding: 2px 6px !important; top: 7px !important; right: 7px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card-top { gap: 7px !important; margin-bottom: 9px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-ico,
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-ico.has-nota-art { width: 42px !important; height: 42px !important; min-width: 42px !important; min-height: 42px !important; background-size: 22px 22px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card-title { gap: 4px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card-title > span:first-child { font-size: 12.5px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-card-tag { font-size: 8px !important; padding: 2px 8px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stats-grid { gap: 5px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell { padding: 5px 6px 5px 24px !important; border-radius: 8px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell::before { left: 6px !important; width: 12px !important; height: 12px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell span { font-size: 7.5px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-card-grid .diff-stat-cell strong { font-size: 10.5px !important; }
+  html body #modal-difficulty.modal-backdrop #diff-modal-actions.modal-actions { margin-top: 10px !important; }
+  html body #modal-difficulty.modal-backdrop #btn-diff-close { min-width: 156px !important; padding: 8px 20px !important; font-size: 11.5px !important; border-radius: 10px !important; }
+}
+
+/* v18.8.4: Ensure #btn-jump never renders even from legacy CSS */
+html body #btn-jump { display: none !important; pointer-events: none !important; }
+
+
+/* ==========================================================================
+   06G. PILIH KARAKTER (#modal-char-select) & SAWIT MAN SKILL DOCK
+   v18.9: Seamless inZOI Frosted Glass Character Roster (Bang Udin & Sawit Man)
+   opening before #modal-difficulty, plus compact combat-emote pills for Sawit Man.
+   ========================================================================== */
+html body #modal-char-select.modal-backdrop,
+html body #modal-char-select.modal-backdrop.open {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  background: rgba(12, 15, 22, 0.50) !important;
+  backdrop-filter: blur(8px) saturate(118%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(118%) !important;
+  padding: 16px !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  z-index: 1210 !important;
+}
+html body #modal-char-select.modal-backdrop:not(.open) {
+  display: none !important;
+}
+
+html body #modal-char-select.modal-backdrop .cs-card {
+  width: min(760px, 94vw) !important;
+  max-width: 760px !important;
+  max-height: calc(100dvh - 32px) !important;
+  background: rgba(28, 33, 42, 0.82) !important;
+  backdrop-filter: blur(26px) saturate(138%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(138%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.17) !important;
+  border-radius: 24px !important;
+  padding: 24px 28px 22px !important;
+  box-shadow:
+    0 32px 72px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
+  color: #F8FAFC !important;
+}
+html body #modal-char-select .cs-head {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  gap: 7px !important;
+  margin-bottom: 18px !important;
+}
+html body #modal-char-select .cs-kicker {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  background: rgba(56, 189, 248, 0.20) !important;
+  border: 1px solid rgba(125, 211, 252, 0.36) !important;
+  color: #E0F2FE !important;
+  border-radius: 999px !important;
+  padding: 4px 13px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+html body #modal-char-select .cs-title {
+  margin: 0 !important;
+  color: #FFFFFF !important;
+  font-size: 25px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.18 !important;
+}
+html body #modal-char-select .cs-sub {
+  margin: 0 !important;
+  color: rgba(226, 232, 240, 0.72) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+
+html body #modal-char-select .cs-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  align-items: stretch !important;
+  padding: 6px 0 4px !important;
+}
+html body #modal-char-select .cs-opt {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  padding: 18px 16px 15px !important;
+  border-radius: 20px !important;
+  cursor: pointer !important;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+  font-family: inherit !important;
+}
+html body #modal-char-select .cs-opt[data-char="bang_udin"] {
+  --cs-accent: #7DD3FC;
+  --cs-pill-bg: rgba(56, 189, 248, 0.18);
+  --cs-pill-bd: rgba(125, 211, 252, 0.42);
+  --cs-glow: rgba(56, 189, 248, 0.34);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.14) 0%, rgba(20, 29, 40, 0.70) 100%) !important;
+  border: 1px solid rgba(125, 211, 252, 0.30) !important;
+}
+html body #modal-char-select .cs-opt[data-char="sawit_man"] {
+  --cs-accent: #5EEAD4;
+  --cs-pill-bg: rgba(16, 185, 129, 0.20);
+  --cs-pill-bd: rgba(94, 234, 212, 0.44);
+  --cs-glow: rgba(16, 185, 129, 0.38);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.16) 0%, rgba(20, 34, 32, 0.72) 100%) !important;
+  border: 1px solid rgba(94, 234, 212, 0.32) !important;
+}
+html body #modal-char-select .cs-opt:hover {
+  transform: translateY(-3px) !important;
+  filter: brightness(1.06) !important;
+}
+html body #modal-char-select .cs-opt.active {
+  transform: translateY(-6px) !important;
+  border: 1.5px solid var(--cs-accent) !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.10),
+    0 0 28px var(--cs-glow),
+    0 18px 36px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+html body #modal-char-select .cs-opt.active::after {
+  content: "✓ DIPILIH" !important;
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  background: var(--cs-accent) !important;
+  color: #0F172A !important;
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28) !important;
+}
+
+html body #modal-char-select .cs-portrait-wrap {
+  width: 128px !important;
+  height: 128px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.18) 0%, rgba(15, 23, 42, 0.45) 72%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 0 26px var(--cs-glow), inset 0 2px 10px rgba(255, 255, 255, 0.20) !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  margin-bottom: 12px !important;
+}
+html body #modal-char-select .cs-portrait {
+  width: 124px !important;
+  height: 124px !important;
+  object-fit: cover !important;
+  object-position: top center !important;
+  display: block !important;
+}
+html body #modal-char-select .cs-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2.5px 11px !important;
+  border-radius: 999px !important;
+  background: var(--cs-pill-bg) !important;
+  border: 1px solid var(--cs-pill-bd) !important;
+  color: var(--cs-accent) !important;
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  margin-bottom: 6px !important;
+}
+html body #modal-char-select .cs-name {
+  color: #FFFFFF !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+  margin-bottom: 4px !important;
+}
+html body #modal-char-select .cs-desc {
+  color: rgba(226, 232, 240, 0.74) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  margin-bottom: 13px !important;
+  max-width: 240px !important;
+}
+html body #modal-char-select .cs-tags {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin-top: auto !important;
+}
+html body #modal-char-select .cs-tag-box {
+  background: rgba(14, 19, 27, 0.48) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 10px !important;
+  padding: 7px 9px !important;
+  text-align: left !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+html body #modal-char-select .cs-tag-box span {
+  color: rgba(203, 213, 225, 0.62) !important;
+  font-size: 8.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+}
+html body #modal-char-select .cs-tag-box strong {
+  color: #FFFFFF !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+}
+
+html body #modal-char-select .cs-actions {
+  display: flex !important;
+  justify-content: center !important;
+  margin-top: 18px !important;
+}
+html body #modal-char-select #btn-char-next {
+  min-width: 220px !important;
+  padding: 11px 28px !important;
+  border-radius: 13px !important;
+  background: linear-gradient(180deg, rgba(52, 198, 166, 0.90) 0%, rgba(28, 146, 124, 0.94) 100%) !important;
+  border: 1px solid rgba(167, 243, 208, 0.45) !important;
+  color: #FFFFFF !important;
+  font-family: inherit !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 8px 24px rgba(20, 184, 166, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, filter 0.14s ease !important;
+}
+html body #modal-char-select #btn-char-next:hover {
+  filter: brightness(1.08) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* Secondary Back Button inside #modal-difficulty */
+html body #modal-difficulty.modal-backdrop #diff-modal-actions.modal-actions {
+  gap: 10px !important;
+}
+html body #modal-difficulty.modal-backdrop #btn-diff-back-char {
+  padding: 11px 18px !important;
+  border-radius: 13px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: #E2E8F0 !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: background 0.14s ease !important;
+  white-space: nowrap !important;
+}
+html body #modal-difficulty.modal-backdrop #btn-diff-back-char:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 860px), (max-height: 540px) {
+  html body #modal-char-select.modal-backdrop,
+  html body #modal-char-select.modal-backdrop.open { padding: 8px !important; }
+  html body #modal-char-select.modal-backdrop .cs-card {
+    width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    padding: 12px 14px !important;
+    border-radius: 18px !important;
+  }
+  html body #modal-char-select .cs-head { gap: 3px !important; margin-bottom: 10px !important; }
+  html body #modal-char-select .cs-title { font-size: 17px !important; }
+  html body #modal-char-select .cs-sub { font-size: 10px !important; }
+  html body #modal-char-select .cs-grid { gap: 10px !important; }
+  html body #modal-char-select .cs-opt { padding: 11px 10px 10px !important; border-radius: 14px !important; }
+  html body #modal-char-select .cs-portrait-wrap { width: 76px !important; height: 76px !important; margin-bottom: 6px !important; }
+  html body #modal-char-select .cs-portrait { width: 74px !important; height: 74px !important; }
+  html body #modal-char-select .cs-name { font-size: 14px !important; }
+  html body #modal-char-select .cs-desc { font-size: 9.5px !important; margin-bottom: 8px !important; }
+  html body #modal-char-select .cs-tag-box { padding: 5px 7px !important; }
+  html body #modal-char-select .cs-tag-box span { font-size: 7.5px !important; }
+  html body #modal-char-select .cs-tag-box strong { font-size: 10px !important; }
+  html body #modal-char-select .cs-actions { margin-top: 10px !important; }
+  html body #modal-char-select #btn-char-next { min-width: 170px !important; padding: 8px 20px !important; font-size: 11.5px !important; }
+  html body #modal-difficulty.modal-backdrop #btn-diff-back-char { padding: 8px 14px !important; font-size: 10.5px !important; }
+}
