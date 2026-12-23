@@ -16,11 +16,14 @@ Terakhir diperbarui: 2026-12-23
   - `legacy/index.v20.3.1.standalone.html` — Golden backup build standalone v20.3.1 (utuh, jangan dihapus sampai migrasi selesai penuh).
   - `index.html` — Shell HTML produksi + DOM markup game (tanpa inline script/CSS raksasa).
   - `src/main.js` — Entry point urutan inisialisasi (font lokal, CSS berurutan, save layer, Three.js lokal, platform layer, modul game).
-  - `src/css/` — Stylesheet berurutan sesuai cascade asli (`01_base_legacy.css` s/d `05_platform_android_landscape.css`, mempertahankan `inzoi_glass_uikit.css` & `inzoi_light_os_uikit.css`).
-  - `src/engine/` — Bridge Three.js lokal (`three-globals.js`), dan nanti `AssetManager`, lighting/renderer, disposal.
-  - `src/platform/` — Layer lintas platform Web + Android Landscape + PWA + Capacitor (`landscape-platform.js`).
-  - `src/js/script_01.js` s/d `script_12.js` — Modul legacy hasil ekstraksi 1:1 dari v20.3.1 (akan dipecah bertahap di Tahap 2–3).
-  - `assets/` — Aset terekstrak (`models_3d/` 10 GLB 26,4 MB, `backgrounds/`, `characters/`, `items_and_ui/`, `npcs/`, `vehicles/`, `enemies/`).
+  - `src/config/game-config.js` — Single source of truth untuk `GAME_CONFIG`, `DEV_MODE` (`?prod=1` / `?dev=1`), `DIFFICULTY_PRESETS`, dan `MODEL_PATHS`.
+  - `src/core/` — `save-manager.js` (`anak_kos_save_v17` + `KosSave` export/import/reset) & `event-bus.js` (`KosBus`).
+  - `src/engine/` — `three-globals.js`, `asset-manager.js` (`KosAssets`), `pbr-textures.js`, `geometry-helpers.js`, `env-map.js`, `street-textures.js`, `npc-pixel-factory.js`.
+  - `src/platform/` — `landscape-platform.js` (Capacitor/PWA landscape lock & safe-area) + `android-webview.js` (back button & audio suspend).
+  - `src/game/runtime-core.js` — Orkestrator simulasi inti, 3D Kos, Jalan Melati 2D, POV Shops, dan Street Brawl.
+  - `src/ui/` — `shop-banners.js`, `hud-icons.js`, `nota-icons.js`, `mobile-hud.js`, `top-drawer.js`, `inzoi-hud-dock.js`, `koswork-sidebar.js`, `phone-os-icons.js`, `outdoor-hud-sync.js`.
+  - `src/css/` — 7 stylesheet berurutan sesuai cascade asli + layer Android Landscape.
+  - `public/game-assets/` — 10 `.glb` + 520 gambar terdeduplikasi + `manifest.json`.
 - **Entry Point & Build Command**: `npm.cmd run dev`, `npm.cmd run build`, `npm.cmd run preview`.
 
 ## 3. Fitur Aktif (Jangan Regresi)
@@ -44,7 +47,7 @@ Terakhir diperbarui: 2026-12-23
 | ID | Gejala | Root Cause | Status |
 | :--- | :--- | :--- | :--- |
 | TECH-01 | Bundle JS sangat besar (~23,6 MB di `script_02.js`) & berisiko OOM di Android RAM 3–4 GB | ~530+ gambar & 10 `.glb` base64 masih ditanam inline di JS | **Selesai (Tahap 2)** — JS utama turun ke 948 KB (gzip 282 KB) |
-| TECH-02 | Saldo awal masih mode testing `99999000000` | Hardcoded untuk testing prototipe | Terjadwal di Tahap 3/4 (`DEV_MODE` config) |
+| TECH-02 | Saldo awal masih mode testing `99999000000` | Hardcoded untuk testing prototipe | **Tersentralisasi (Tahap 3)** — Pindah ke `src/config/game-config.js` (`?prod=1` aktifkan saldo normal 650k/350k/150k; tinggal flip 1 flag `DEFAULT_USE_TESTING_BALANCE = false` saat rilis) |
 | TECH-03 | `assets/enemies/` baru berisi 1 file 0 MB | Sprite lawan duel tertanam di `STREET_BRAWL_ASSETS` | **Selesai (Tahap 2)** — Seluruh 532 gambar (termasuk sprite duel musuh) terekstrak & terverifikasi di `public/game-assets/images/` |
 | FEAT-01 | Slot Isi Bensin sudah dilepas dari Bengkel, belum dipasang di Zone 4 Pom Bensin | Konten lanjutan pasca-modularisasi | Backlog pasca Tahap 2/3 |
 
@@ -77,6 +80,18 @@ Terakhir diperbarui: 2026-12-23
   - `npm.cmd run build` lulus dalam 5,87 detik: `dist/assets/index-*.js` turun **21,24 MB → 948 KB** (gzip 282 KB), `dist/index.html` turun **364 KB → 197 KB**, PWA precache turun **22,77 MB → 2,72 MB** (27 entries).
   - QA otomatis (`qa_verify_stage2.cjs`) lulus 100%: 0 base64 raster/GLB tersisa, 530/530 referensi `./game-assets/` ada di `public/` & `dist/`, header biner valid untuk seluruh 10 `.glb` (`glTF`) & 520 WebP/JPEG, serta live dev server HTTP 200 di `/`, `/game-assets/models/bang_udin.glb`, dan sampel gambar.
   - Perlu cek manual ringan di browser PC/HP untuk memastikan semua karakter 3D, Jalan Melati 2D, POV Shop, dan Street Brawl merender mulus.
-- **Langkah Berikutnya (Tahap 3 — Pecah Modul per Domain)**:
-  1. Ekstrak `src/config/game-config.js` (konstanta ekonomi, stat, `DEV_MODE` untuk memisahkan saldo testing `99999000000`).
-  2. Ekstrak `src/core/` (`save-manager.js`, `audio-manager.js`, `event-bus.js`) & pecah `script_02.js` bertahap per sistem (Survival, 3D Kos, Jalan Melati 2D, POV Shops, Street Brawl).
+- **Langkah Berikutnya (Tahap 3 — Pecah Modul per Domain)**: Selesai di Checkpoint #3.
+
+### Checkpoint #3 — 2026-12-23 (Tahap 3 — Arsitektur Modul Domain & Sentralisasi Config)
+- **Selesai**:
+  - Membuat `src/config/game-config.js` (`GAME_CONFIG`, `DEV_MODE` / `?prod=1`, `DIFFICULTY_PRESETS` dengan saldo produksi Easy 650k / Normal 350k / Hardcore 150k, dan `MODEL_PATHS`).
+  - Membuat `src/core/save-manager.js` (mempertahankan 100% `anak_kos_save_v17` + 11 key legacy, ditambah API `window.KosSave` export/import/reset JSON) dan `src/core/event-bus.js` (`window.KosBus`).
+  - Mengekstrak 6 modul murni (~2.946 baris) dari monolit `script_02.js`: `src/engine/pbr-textures.js` (526 baris), `src/engine/geometry-helpers.js` (144 baris), `src/engine/env-map.js` (64 baris), `src/engine/street-textures.js` (325 baris), `src/engine/npc-pixel-factory.js` (1.414 baris), dan `src/ui/shop-banners.js` (473 baris).
+  - Memindahkan & menamai seluruh modul `script_03..12.js` ke folder domain (`src/ui/`, `src/platform/android-webview.js`) dan memindahkan inti simulasi ke `src/game/runtime-core.js`, lalu menghapus folder lama `src/js/`.
+- **Terverifikasi**:
+  - `npm.cmd run build` lulus dalam 6,76 detik (59 modul tertransformasi, bundle JS utama 951 KB / gzip 283,5 KB, PWA precache 2,72 MB).
+  - QA otomatis (`qa_verify_stage3.cjs`) lulus 100%: 22 modul domain lengkap, 0 hardcoded `99999000000` di `runtime-core.js`, unit test toggle `?prod=1` vs dev balance lolos, dev server HTTP 200 di `/`, `/src/main.js`, `/src/config/game-config.js`.
+- **Langkah Berikutnya (Tahap 4 & 5 — Polish Produksi, Kompresi GLB, Fitur Baru & Packaging Capacitor Android)**:
+  1. Kompresi `.glb` (terutama `bang_udin.glb` 8,7 MB -> target < 2 MB via Meshopt/Draco + tekstur WebP) agar ukuran APK Android sangat ringan.
+  2. Pembuatan preset grafis `LOW / MED / HIGH` untuk Android + pembersihan saldo testing saat rilis + pemasangan fitur baru (mis. **Zone 4 Pom Bensin**).
+  3. Inisialisasi proyek Android Capacitor (`npm.cmd run cap:add:android`), konfigurasi `AndroidManifest.xml` (`sensorLandscape`), dan build APK.
