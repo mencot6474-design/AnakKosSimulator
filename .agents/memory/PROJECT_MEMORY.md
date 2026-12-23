@@ -118,12 +118,13 @@ Terakhir diperbarui: 2026-12-23
   - Memperbaiki bug layar putih FOUC & stuck loading screen (`e16b5a8`): `<link rel="stylesheet">` dipindah ke `<head>` `index.html` + critical pre-paint style + `startGameApp()` jalan begitu DOM siap tanpa menunggu `window.load`.
   - Membangun **Arena Duel 3D Real-Time (Three.js 2.5D Fighting Engine)** di `src/scenes/combat/brawl-3d-stage.js` dan menyambungkannya ke `src/scenes/combat/street-brawl.js` + `src/css/04_v20_social_minigames_duel.css`:
     - Hero memakai model 3D `.glb` asli (`bang_udin`, `sawit_man`, `legenda_owi`) via `KosAssets` + `AnimationMixer` (`Idle`, `Walk`, `FlyingKnee`, `HurricaneKick`) + pose tulang Mixamo prosedural untuk pukulan/tendangan Bang Udin, guard aura, hit flash, dan *live foot-bone grounding* + contact shadow.
-    - Lawan (`warga`, `karyawan`, `pemulung`) memakai `buildBlockyNPC` 3D ber-rig sendi penuh (stance, walk, telegraph ring + windup, punch/kick, recoil, KO).
+    - Lawan (`warga`, `karyawan`, `pemulung`) memakai sprite asli fotorealistik (`STREET_BRAWL_ASSETS`) yang diintegrasikan langsung ke ruang kamera 3D dengan proyeksi bayangan aspal, contact shadow, anchor kaki presisi (`anchorX`), NPOT-safe crisp texture, tint lighting Siang/Sore/Malam, dan telegraph ring (siap auto-upgrade ke GLB 3D jika nanti ditambah `warga.glb` / `karyawan.glb` / `pemulung.glb`).
+    - Prioritas loading aset duel: Hero GLB & frame lawan aktif dimuat paling dulu (tanpa antre 180+ sprite 2D tak terpakai), baru gedung 3D latar.
     - Arena Gang Melati 3D nyata (aspal PBR, kanstin trotoar, gedung 3D `kos_building`, `warung_building`, `bengkel_building`, `beat_drag` parkir, lampu jalan dinamis Siang/Sore/Malam, kamera 2.5D dinamis + trauma shake).
     - Upgrade `sb-canvas` ke HiDPI DPR untuk angka damage & hujan tajam.
 - **Terverifikasi**:
-  - `npm.cmd run build` lulus dalam **7,08 detik** (84 modul tertransformasi, bundle JS utama 1,03 MB / gzip 306 KB).
-  - Verifikasi visual langsung lewat screenshot Chrome headless (`verify_brawl_3d.png`): **0 error console/HTTP**, Sawit Man & Warga Lokal 3D tajam 100% menapak solid di aspal PBR dengan bayangan real-time dan 4 gedung 3D latar aktif (`bgChildren: 4`).
+  - `npm.cmd run build` lulus dalam **5,27 detik** (84 modul tertransformasi, bundle JS utama 1,03 MB / gzip 306 KB).
+  - Verifikasi visual langsung lewat screenshot Chrome headless (`verify_brawl_3d.png`): **0 error console/HTTP**, Sawit Man 3D GLB & Warga Lokal asli fotorealistik tampil tajam, saling berhadapan, dan menapak solid di aspal PBR dengan bayangan real-time dan gedung 3D latar aktif.
 - **Langkah Berikutnya (Tahap 4 & 5 — Polish Produksi, Kompresi GLB, Fitur Baru & Packaging Capacitor Android)**:
   1. Kompresi `.glb` (terutama `bang_udin.glb` 8,7 MB -> target < 2 MB via Meshopt/Draco + tekstur WebP) agar ukuran APK Android sangat ringan.
   2. Pembuatan preset grafis `LOW / MED / HIGH` untuk Android + pembersihan saldo testing saat rilis + pemasangan fitur baru (mis. **Zone 4 Pom Bensin**).

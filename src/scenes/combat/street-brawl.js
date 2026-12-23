@@ -62,6 +62,32 @@ export function initStreetBrawl(G) {
       imgs: { hero: [], enemy: [], heroWalk: [], enemyWalk: [], rightHook: [], mmaKick: [], heroIdle: null, heroWalkOutdoor: [], wargaEnemy: { idle: [], walk: [], punch: [], kick: [] }, karyawanEnemy: { idle: [], walk: [], punch: [], kick: [] }, pemulungEnemy: { idle: [], walk: [], punch: [], kick: [] }, bg: null, loaded: false }
     }; G.brawlState = brawlState;
 
+    function _preloadSingleEnemy(enemyId) {
+      const key = enemyId === 'warga' ? 'wargaEnemy' : (enemyId === 'karyawan' ? 'karyawanEnemy' : (enemyId === 'pemulung' ? 'pemulungEnemy' : null));
+      if (!key) return;
+      const ce = STREET_BRAWL_ASSETS[key];
+      const bucket = brawlState.imgs[key];
+      if (!ce || !bucket || bucket._loading || (bucket.punch && bucket.punch.length > 0)) return;
+      bucket._loading = true;
+      const ld = (u) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = u; });
+      const cIdle = Array.isArray(ce.idle) ? ce.idle : [];
+      const cWalk = Array.isArray(ce.walk) ? ce.walk : [];
+      const cPunch = Array.isArray(ce.punch) ? ce.punch : [];
+      const cKick = Array.isArray(ce.kick) ? ce.kick : [];
+      Promise.all([
+        ...cIdle.map((o) => ld(o.dataUrl)),
+        ...cWalk.map((o) => ld(o.dataUrl)),
+        ...cPunch.map((o) => ld(o.dataUrl)),
+        ...cKick.map((o) => ld(o.dataUrl))
+      ]).then((cres) => {
+        let coff = 0;
+        bucket.idle = cres.slice(coff, coff + cIdle.length); coff += cIdle.length;
+        bucket.walk = cres.slice(coff, coff + cWalk.length); coff += cWalk.length;
+        bucket.punch = cres.slice(coff, coff + cPunch.length); coff += cPunch.length;
+        bucket.kick = cres.slice(coff, coff + cKick.length);
+      });
+    }
+
     function _preloadBrawlAssets() {
       if (brawlState.imgs.loaded) return;
       const ld = (u) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = u; });
@@ -922,7 +948,6 @@ export function initStreetBrawl(G) {
         _showNpcBubble(npcId, 'Permisi, dek!', 'friendly', 2.0);
         return false;
       }
-      _preloadBrawlAssets();
       closeNyopetMiniGame();
       brawlState.open = true;
       brawlState.finished = false;
@@ -949,7 +974,12 @@ export function initStreetBrawl(G) {
       if (en) en.textContent = cfg.label.toUpperCase();
       if (rm) rm.classList.remove('show');
       if (ov) ov.classList.add('open');
-      brawl3DStage.onOpen(window.V189_SELECTED_CHAR || 'bang_udin', cfg.id);
+      const ok3D = brawl3DStage.onOpen(window.V189_SELECTED_CHAR || 'bang_udin', cfg.id);
+      if (ok3D) {
+        _preloadSingleEnemy(cfg.id);
+      } else {
+        _preloadBrawlAssets();
+      }
       _syncBrawlHud();
       G.playTone(210, 0.14, 'sawtooth', 0.06);
       return true;

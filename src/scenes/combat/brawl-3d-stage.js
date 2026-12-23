@@ -13,9 +13,9 @@ import {
   _makeAcOutdoorUnit,
   _makePottedPlantStreet
 } from '../../engine/street-textures.js';
-import { buildBlockyNPC } from '../../engine/npc-pixel-factory.js';
 
 const HERO_TARGET_HEIGHT = 1.76;
+const ENEMY_TARGET_HEIGHT = 1.72;
 const WORLD_X_SCALE = 7.6 / 1088; // Maps 2D brawl x [96..1184] -> 3D [-3.8m .. +3.8m]
 
 const HERO_MODEL_MAP = {
@@ -24,46 +24,10 @@ const HERO_MODEL_MAP = {
   legenda_owi: MODEL_PATHS.legendaOwi
 };
 
-const ENEMY_PRESETS = {
-  warga: {
-    name: 'WargaLokalBrawl',
-    shirt: 0x3b6e8c,
-    shirtVariant: 'tee',
-    pants: 0x3a3d45,
-    pantsVariant: 'twill',
-    skin: 0xc9916b,
-    hair: 0x1e1a18,
-    hat: 'peci',
-    hatColor: 0x1d1c1a,
-    shoe: 0x423830,
-    scale: 0.92
-  },
-  karyawan: {
-    name: 'KaryawanBrawl',
-    shirt: 0xdce4ee,
-    shirtVariant: 'kemeja',
-    pants: 0x262c36,
-    pantsVariant: 'twill',
-    skin: 0xd29c76,
-    hair: 0x1c1816,
-    hat: null,
-    tie: 0x992b2b,
-    shoe: 0x1d1b1a,
-    scale: 0.94
-  },
-  pemulung: {
-    name: 'PemulungBrawl',
-    shirt: 0x7b6a56,
-    shirtVariant: 'tee',
-    pants: 0x49443d,
-    pantsVariant: 'twill',
-    skin: 0xb9825c,
-    hair: 0x24201e,
-    hat: 'cap',
-    hatColor: 0x5c4632,
-    shoe: 0x3b332d,
-    scale: 0.90
-  }
+const ENEMY_ASSET_KEYS = {
+  warga: 'wargaEnemy',
+  karyawan: 'karyawanEnemy',
+  pemulung: 'pemulungEnemy'
 };
 
 function findBone(root, candidates) {
@@ -113,14 +77,17 @@ class Brawl3DStage {
     this.activeHeroId = null;
     this.activeHero = null; // { group, model, mixer, actions, currentAnim, bones, guardAura, mats }
 
-    // Enemy 3D articulated cache (by enemyId)
+    // Enemy 3D-integrated photorealistic fighter cache (original Warga/Karyawan/Pemulung)
     this.enemyCache = new Map();
+    this.enemyTexCache = new WeakMap();
+    this.enemyUrlImgs = new Map();
     this.activeEnemyId = null;
-    this.activeEnemy = null; // { group, npc, mats, telegraphRing }
+    this.activeEnemy = null; // { group, cardMesh, cardMat, shadowMesh, shadowMat, telegraphRing, ringMat }
 
-    // Background 3D buildings loaded asynchronously once
+    // Background 3D buildings loaded asynchronously AFTER active hero GLB has priority
     this.bgLoaded = false;
     this.bgGroup = null;
+    this._bgFallbackTimer = null;
 
     // Ambient floating dust motes (single Points draw call)
     this.dustPoints = null;
@@ -201,7 +168,6 @@ class Brawl3DStage {
       this._buildLighting(scene, isMobile);
       this._buildGangMelatiArena(scene);
       this._buildAmbientDust(scene);
-      this._loadBackgroundBuildings();
 
       this.initialized = true;
       return true;
@@ -583,11 +549,20 @@ class Brawl3DStage {
       cached.group.visible = true;
       this.activeHero = cached;
       this.activeHeroId = cid;
+      if (!this.bgLoaded) this._loadBackgroundBuildings();
       return;
     }
 
     if (this.heroLoading.has(cid)) return;
     this.heroLoading.add(cid);
+
+    // Ensure background buildings still load even if hero GLB takes a while or fails
+    if (!this.bgLoaded && !this._bgFallbackTimer) {
+      this._bgFallbackTimer = setTimeout(() => {
+        this._bgFallbackTimer = null;
+        if (!this.bgLoaded) this._loadBackgroundBuildings();
+      }, 1800);
+    }
 
     const url = HERO_MODEL_MAP[cid];
     if (!window.KosAssets || typeof THREE.GLTFLoader !== 'function') return;
@@ -750,20 +725,53 @@ class Brawl3DStage {
             } else {
               group.visible = false;
             }
+
+            // Now that hero GLB has loaded at top priority, stream 3D background buildings
+            if (!this.bgLoaded) this._loadBackgroundBuildings();
           },
           (err) => {
             console.warn('[Brawl3DStage] Hero GLB parse error:', err);
             this.heroLoading.delete(cid);
+            if (!this.bgLoaded) this._loadBackgroundBuildings();
           }
         );
       })
       .catch(() => {
         this.heroLoading.delete(cid);
+        if (!this.bgLoaded) this._loadBackgroundBuildings();
       });
   }
 
+  _getOrLoadEnemyImg(url) {
+    if (!url) return null;
+    let im = this.enemyUrlImgs.get(url);
+    if (!im) {
+      im = new Image();
+      im.decoding = 'async';
+      im.src = url;
+      this.enemyUrlImgs.set(url, im);
+    }
+    return im.complete && im.naturalWidth > 0 ? im : null;
+  }
+
+  _getEnemyTexture(img) {
+    if (!img || !img.complete || !img.naturalWidth) return null;
+    let tex = this.enemyTexCache.get(img);
+    if (!tex) {
+      tex = new THREE.Texture(img);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      this.enemyTexCache.set(img, tex);
+    }
+    return tex;
+  }
+
   _ensureEnemy(enemyId) {
-    const eid = ENEMY_PRESETS[enemyId] ? enemyId : 'warga';
+    const eid = ENEMY_ASSET_KEYS[enemyId] ? enemyId : 'warga';
     if (this.activeEnemyId === eid && this.activeEnemy) {
       this.activeEnemy.group.visible = true;
       return;
@@ -773,41 +781,49 @@ class Brawl3DStage {
     let entry = this.enemyCache.get(eid);
     if (!entry) {
       const group = new THREE.Group();
-      group.name = `BrawlEnemy_${eid}`;
-      const npc = buildBlockyNPC(ENEMY_PRESETS[eid]);
-      const mats = [];
-      npc.traverse((ch) => {
-        if (ch.isMesh) {
-          ch.castShadow = true;
-          ch.receiveShadow = true;
-          // Clone materials per enemy instance so hit-flash never affects street NPCs
-          if (Array.isArray(ch.material)) {
-            ch.material = ch.material.map((m) => {
-              const cm = m.clone();
-              cm.userData._origEmissive = cm.emissive ? cm.emissive.getHex() : 0;
-              mats.push(cm);
-              return cm;
-            });
-          } else if (ch.material) {
-            const cm = ch.material.clone();
-            cm.userData._origEmissive = cm.emissive ? cm.emissive.getHex() : 0;
-            ch.material = cm;
-            mats.push(cm);
-          }
-        }
-      });
-      group.add(npc);
+      group.name = `BrawlEnemyReal_${eid}`;
 
-      // Soft grounded contact shadow disc directly under enemy shoes on asphalt
+      // Grounded photorealistic cutout plane inside 3D camera space (exact original Warga/Karyawan/Pemulung!)
+      const cardMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        alphaTest: 0.12,
+        side: THREE.DoubleSide
+      });
+      const cardGeo = new THREE.PlaneGeometry(1, 1);
+      // Pivot at bottom-center (feet grounded at y = 0)
+      cardGeo.translate(0, 0.5, 0);
+      const cardMesh = new THREE.Mesh(cardGeo, cardMat);
+      cardMesh.position.set(0, 0, 0);
+      group.add(cardMesh);
+
+      // Matching directional cast shadow silhouette on asphalt plane
+      const shadowMat = new THREE.MeshBasicMaterial({
+        color: 0x09090b,
+        transparent: true,
+        opacity: 0.34,
+        alphaTest: 0.12,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const shadowGeo = new THREE.PlaneGeometry(1, 1);
+      shadowGeo.translate(0, 0.5, 0);
+      const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowMesh.rotation.x = -Math.PI / 2;
+      shadowMesh.rotation.z = -0.32;
+      shadowMesh.position.set(0, 0.009, 0);
+      group.add(shadowMesh);
+
+      // Soft grounded contact shadow disc directly under shoes on asphalt
       const enShadow = new THREE.Mesh(
         new THREE.CircleGeometry(0.46, 24),
-        new THREE.MeshBasicMaterial({ color: 0x09090b, transparent: true, opacity: 0.42, depthWrite: false })
+        new THREE.MeshBasicMaterial({ color: 0x09090b, transparent: true, opacity: 0.40, depthWrite: false })
       );
       enShadow.rotation.x = -Math.PI / 2;
-      enShadow.position.y = 0.008;
+      enShadow.position.y = 0.007;
       group.add(enShadow);
 
-      // Grounded red/amber telegraph warning ring under enemy feet when winding up attack
+      // Grounded amber telegraph warning ring under enemy feet when winding up attack
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0xf59e0b,
         transparent: true,
@@ -822,13 +838,19 @@ class Brawl3DStage {
       group.add(telegraphRing);
 
       this.scene.add(group);
-      entry = { id: eid, group, npc, mats, telegraphRing, ringMat };
+      entry = { id: eid, group, cardMesh, cardMat, shadowMesh, shadowMat, telegraphRing, ringMat, lastImg: null };
       this.enemyCache.set(eid, entry);
     }
 
     entry.group.visible = true;
     this.activeEnemy = entry;
     this.activeEnemyId = eid;
+
+    // Immediately kick off 1st idle frame fetch (~10 KB) so enemy appears instantaneously
+    const assetKey = ENEMY_ASSET_KEYS[eid];
+    const assetsRoot = window.KosState && window.KosState.STREET_BRAWL_ASSETS;
+    const idle0Url = assetsRoot && assetsRoot[assetKey] && assetsRoot[assetKey].idle && assetsRoot[assetKey].idle[0] && assetsRoot[assetKey].idle[0].dataUrl;
+    if (idle0Url) this._getOrLoadEnemyImg(idle0Url);
   }
 
   _playHeroClip(entry, key, loopOnce = false, durationOverride = 0) {
@@ -980,129 +1002,124 @@ class Brawl3DStage {
     }
   }
 
-  _updateEnemy(brawlState, dt) {
+  _updateEnemy(brawlState, dt, tod) {
     const entry = this.activeEnemy;
     if (!entry) return;
     const en = brawlState.enemy;
-    const u = entry.npc.userData;
     const t = brawlState.time || 0;
 
-    // Position & 2.5D facing
+    // World position on asphalt
     entry.group.position.x = ((en.x || 860) - 640) * WORLD_X_SCALE;
     entry.group.position.z = 0;
-    const targetYaw = en.facing >= 0 ? Math.PI * 0.43 : -Math.PI * 0.43;
-    entry.group.rotation.y += (targetYaw - entry.group.rotation.y) * Math.min(1, dt * 16);
 
-    // Reset articulated joints cleanly before posing
-    const baseHipsY = u.baseHipsY || 0.603;
-    let hipsY = baseHipsY;
-    let spineX = 0.08;
-    let spineY = 0;
-    let headX = 0;
-    let armLX = -0.85, armLZ = 0.18, foreLX = -1.15;
-    let armRX = -0.95, armRZ = -0.18, foreRX = -1.25;
-    let thighLX = 0.06, shinLX = 0.08;
-    let thighRX = -0.06, shinRX = 0.08;
-    let npcTiltX = 0;
+    // Resolve original photorealistic enemy frame from STREET_BRAWL_ASSETS (instant on-demand + preloaded cache)
+    const assetKey = ENEMY_ASSET_KEYS[brawlState.enemyId] || 'wargaEnemy';
+    const assetsRoot = window.KosState && window.KosState.STREET_BRAWL_ASSETS;
+    const ceMeta = assetsRoot && assetsRoot[assetKey];
+    const ceImgs = brawlState.imgs && brawlState.imgs[assetKey];
 
-    if (en.state === 'ko') {
-      npcTiltX = -Math.PI * 0.48;
-      hipsY = 0.24;
-      armLX = -0.3; foreLX = -0.2;
-      armRX = -0.2; foreRX = -0.2;
-    } else if (en.state === 'recoil') {
-      const r = clamp((en.timer || 0) / 0.22, 0, 1);
-      spineX = -0.32 * r;
-      headX = -0.25 * r;
-      armLX = -0.4; armLZ = 0.5 * r;
-      armRX = -0.4; armRZ = -0.5 * r;
-    } else if (en.telegraph > 0) {
-      // Clear windup anticipation so player can Guard or Dash!
-      const w = clamp(1 - en.telegraph / 0.40, 0, 1);
-      spineY = -0.48 * w;
-      spineX = -0.10 * w;
-      armRX = -0.45 - 0.65 * w;
-      armRZ = -0.55 * w;
-      foreRX = -1.35;
-      hipsY = baseHipsY - 0.04 * w;
-    } else if (en.state === 'attack') {
-      const dur = en.atkKind === 'kick' ? 0.54 : 0.42;
-      const prog = clamp(1 - (en.timer || 0) / dur, 0, 1);
-      const strike = prog < 0.35 ? prog / 0.35 : Math.max(0, 1 - (prog - 0.35) / 0.65);
-      if (en.atkKind === 'kick') {
-        spineX = -0.24 * strike;
-        spineY = -0.35 * strike;
-        thighRX = -1.45 * strike;
-        shinRX = 0.25 * (1 - strike);
-        armLX = -0.5; armLZ = 0.45 * strike;
-        armRX = -0.5; armRZ = -0.45 * strike;
-      } else {
-        spineX = 0.22 * strike;
-        spineY = 0.62 * strike;
-        armRX = -1.55 * strike - 0.35 * (1 - strike);
-        foreRX = -0.15 * strike - 1.15 * (1 - strike);
-        armLX = -0.95; foreLX = -1.3;
+    let img = null;
+    let fm = null;
+    let refH = 355;
+    let rotZ = 0;
+    let offsetY = 0;
+
+    if (ceMeta && ceMeta.idle && ceMeta.idle.length) {
+      const idle0Meta = ceMeta.idle[0];
+      const idle0Img = (ceImgs && ceImgs.idle && ceImgs.idle[0]) || this._getOrLoadEnemyImg(idle0Meta.dataUrl);
+      refH = (idle0Img && idle0Img.naturalHeight) || idle0Meta.h || 355;
+
+      let arrMeta = ceMeta.idle;
+      let arrImgs = ceImgs && ceImgs.idle;
+      let idx = Math.floor(t * 3.2) % ceMeta.idle.length;
+
+      if (en.state === 'walk' && ceMeta.walk && ceMeta.walk.length) {
+        arrMeta = ceMeta.walk;
+        arrImgs = ceImgs && ceImgs.walk;
+        idx = ((en.walkIdx || 0) % ceMeta.walk.length + ceMeta.walk.length) % ceMeta.walk.length;
+      } else if (en.state === 'attack') {
+        const isK = en.atkKind === 'kick' && ceMeta.kick && ceMeta.kick.length;
+        arrMeta = isK ? ceMeta.kick : ceMeta.punch;
+        arrImgs = isK ? (ceImgs && ceImgs.kick) : (ceImgs && ceImgs.punch);
+        idx = clamp(en.atkFrame || 0, 0, arrMeta.length - 1);
+      } else if (en.state === 'recoil') {
+        idx = 0;
+        rotZ = en.facing * 0.14 * clamp((en.timer || 0) / 0.22, 0, 1);
+      } else if (en.state === 'ko') {
+        idx = 0;
+        rotZ = en.facing * 1.48;
+        offsetY = 0.08;
+      } else if (en.telegraph > 0) {
+        // Subtle windup lean back before strike
+        const w = clamp(1 - en.telegraph / 0.4, 0, 1);
+        rotZ = en.facing * 0.11 * w;
       }
-    } else if (en.state === 'walk') {
-      const ph = t * 9.5;
-      const sw = Math.sin(ph);
-      hipsY = baseHipsY + Math.abs(Math.cos(ph)) * 0.032;
-      thighLX = sw * 0.48;
-      shinLX = Math.max(0, -sw) * 0.45;
-      thighRX = -sw * 0.48;
-      shinRX = Math.max(0, sw) * 0.45;
-      armLX = -0.75 - sw * 0.28;
-      armRX = -0.85 + sw * 0.28;
+
+      fm = (arrMeta && arrMeta[idx]) || idle0Meta;
+      const preImg = arrImgs && arrImgs[idx];
+      img = (preImg && preImg.complete && preImg.naturalWidth > 0)
+        ? preImg
+        : (this._getOrLoadEnemyImg(fm && fm.dataUrl) || idle0Img);
+      if (img === idle0Img && fm !== idle0Meta) fm = idle0Meta;
+    } else if (brawlState.imgs && brawlState.imgs.enemy && brawlState.imgs.enemy.length) {
+      img = brawlState.imgs.enemy[0];
+      refH = (img && img.naturalHeight) || 425;
+    }
+
+    const tex = this._getEnemyTexture(img);
+    if (tex) {
+      if (entry.lastImg !== img) {
+        entry.cardMat.map = tex;
+        entry.cardMat.needsUpdate = true;
+        entry.shadowMat.map = tex;
+        entry.shadowMat.needsUpdate = true;
+        entry.lastImg = img;
+      }
+      const iw = img.naturalWidth || (fm && fm.w) || 170;
+      const ih = img.naturalHeight || (fm && fm.h) || 355;
+      const meterPerPx = ENEMY_TARGET_HEIGHT / Math.max(120, refH);
+      const worldW = iw * meterPerPx;
+      const worldH = ih * meterPerPx;
+
+      // Facing: original enemy sprites face right (+X); flip X when facing left (-1)
+      const faceSign = en.facing >= 0 ? 1 : -1;
+      const ax = (fm && typeof fm.anchorX === 'number' && iw > 0) ? (fm.anchorX / iw) : 0.5;
+      const anchorShiftX = -faceSign * worldW * (ax - 0.5);
+      const breathe = en.state === 'stance' ? 1 + Math.sin(t * 3.8) * 0.012 : 1;
+      entry.cardMesh.scale.set(faceSign * worldW, worldH * breathe, 1);
+      entry.cardMesh.position.set(anchorShiftX, offsetY, 0);
+      entry.cardMesh.rotation.z += (rotZ - entry.cardMesh.rotation.z) * Math.min(1, dt * 18);
+      entry.cardMesh.visible = true;
+
+      // Sync grounded silhouette shadow scale & foot anchor on asphalt
+      entry.shadowMesh.scale.set(faceSign * worldW * 0.96, worldH * 0.62, 1);
+      entry.shadowMesh.position.x = anchorShiftX;
+      entry.shadowMesh.visible = en.state !== 'ko';
     } else {
-      // Boxing idle sway & breathing bob
-      const bob = Math.sin(t * 4.4);
-      hipsY = baseHipsY + bob * 0.022;
-      spineY = Math.sin(t * 2.2) * 0.14;
-      armLX = -0.85 + bob * 0.08;
-      armRX = -0.95 - bob * 0.08;
+      entry.cardMesh.visible = false;
+      entry.shadowMesh.visible = false;
     }
 
-    // Apply smooth poses to blocky NPC joints
-    const k = Math.min(1, dt * 22);
-    entry.npc.rotation.x += (npcTiltX - entry.npc.rotation.x) * Math.min(1, dt * 10);
-    if (u.hips) u.hips.position.y += (hipsY - u.hips.position.y) * k;
-    if (u.spine) {
-      u.spine.rotation.x += (spineX - u.spine.rotation.x) * k;
-      u.spine.rotation.y += (spineY - u.spine.rotation.y) * k;
+    // Dynamic Time-of-Day lighting harmony + hit flash / telegraph tint
+    const flash = clamp((en.flash || 0) / 0.16, 0, 1);
+    if (flash > 0.05) {
+      entry.cardMat.color.setHex(0xffc9b8);
+    } else if (en.telegraph > 0) {
+      entry.cardMat.color.setHex(0xffe1a8);
+    } else if (tod === 'malam') {
+      entry.cardMat.color.setHex(0xb8c7e0);
+    } else if (tod === 'sore') {
+      entry.cardMat.color.setHex(0xffe0c4);
+    } else {
+      entry.cardMat.color.setHex(0xf6f4f0);
     }
-    if (u.head) u.head.rotation.x += (headX - u.head.rotation.x) * k;
-    if (u.armL) { u.armL.rotation.x += (armLX - u.armL.rotation.x) * k; u.armL.rotation.z += (armLZ - u.armL.rotation.z) * k; }
-    if (u.forearmL) u.forearmL.rotation.x += (foreLX - u.forearmL.rotation.x) * k;
-    if (u.armR) { u.armR.rotation.x += (armRX - u.armR.rotation.x) * k; u.armR.rotation.z += (armRZ - u.armR.rotation.z) * k; }
-    if (u.forearmR) u.forearmR.rotation.x += (foreRX - u.forearmR.rotation.x) * k;
-    if (u.thighL) u.thighL.rotation.x += (thighLX - u.thighL.rotation.x) * k;
-    if (u.shinL) u.shinL.rotation.x += (shinLX - u.shinL.rotation.x) * k;
-    if (u.thighR) u.thighR.rotation.x += (thighRX - u.thighR.rotation.x) * k;
-    if (u.shinR) u.shinR.rotation.x += (shinRX - u.shinR.rotation.x) * k;
 
-    // Telegraph ring feedback
+    // Telegraph ring feedback under shoes
     const teleAlpha = en.telegraph > 0 ? 0.55 + Math.sin(t * 24) * 0.25 : 0;
     entry.ringMat.opacity += (teleAlpha - entry.ringMat.opacity) * Math.min(1, dt * 18);
     entry.telegraphRing.visible = entry.ringMat.opacity > 0.01;
     const ringScale = 1 + (en.telegraph > 0 ? (1 - en.telegraph / 0.4) * 0.35 : 0);
     entry.telegraphRing.scale.setScalar(ringScale);
-
-    // Hit flash emissive pulse
-    const flash = clamp((en.flash || 0) / 0.16, 0, 1);
-    for (let i = 0; i < entry.mats.length; i++) {
-      const mt = entry.mats[i];
-      if (!mt.emissive) continue;
-      if (flash > 0.02) {
-        mt.emissive.setHex(0xffffff);
-        mt.emissiveIntensity = flash * 0.55;
-      } else if (en.telegraph > 0) {
-        mt.emissive.setHex(0xf59e0b);
-        mt.emissiveIntensity = 0.22;
-      } else {
-        mt.emissive.setHex(mt.userData._origEmissive || 0x000000);
-        mt.emissiveIntensity = 0;
-      }
-    }
   }
 
   _updateCamera(brawlState, dt) {
@@ -1174,7 +1191,7 @@ class Brawl3DStage {
     this._ensureEnemy(brawlState.enemyId || 'warga');
 
     this._updateHero(brawlState, dt, animDt);
-    this._updateEnemy(brawlState, animDt > 0 ? animDt : dt * 0.05);
+    this._updateEnemy(brawlState, animDt > 0 ? animDt : dt * 0.05, tod);
     this._updateCamera(brawlState, dt);
     this._updateDust(brawlState.time || 0);
 
