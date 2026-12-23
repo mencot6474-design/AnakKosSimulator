@@ -17,8 +17,7 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
-    // Temporary threshold during Stage 1 before Stage 2 extracts embedded base64 assets
-    chunkSizeWarningLimit: 30000,
+    chunkSizeWarningLimit: 2000,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -73,17 +72,17 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Temporary allowance while legacy inline base64 script_02 is still bundled in Stage 1
-        maximumFileSizeToCacheInBytes: 32 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['**/game-assets/**'],
         runtimeCaching: [
           {
-            urlPattern: /\.(?:glb|gltf|webp|jpg|jpeg|mp3|ogg|wav)$/i,
+            urlPattern: /\/game-assets\/.*\.(?:glb|gltf|webp|png|jpg|jpeg|mp3|ogg|wav|json)$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'game-media-assets-v1',
+              cacheName: 'game-media-assets-v2',
               expiration: {
-                maxEntries: 600,
+                maxEntries: 800,
                 maxAgeSeconds: 60 * 60 * 24 * 30
               }
             }

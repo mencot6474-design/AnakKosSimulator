@@ -1,0 +1,68 @@
+{
+  "generatedAt": "2026-12-23T07:45:31.248Z",
+  "models": [
+    {
+      "constName": "EMBEDDED_BENGKEL_BUILDING_GLB_B64",
+      "url": "./game-assets/models/bengkel_building.glb",
+      "b64KB": 237,
+      "glbKB": 500
+    },
+    {
+      "constName": "EMBEDDED_WARUNG_BUILDING_GLB_B64",
+      "url": "./game-assets/models/warung_building.glb",
+      "b64KB": 443,
+      "glbKB": 1611
+    },
+    {
+      "constName": "EMBEDDED_KOPDES_BUILDING_GLB_B64",
+      "url": "./game-assets/models/kopdes_building.glb",
+      "b64KB": 373,
+      "glbKB": 690
+    },
+    {
+      "constName": "EMBEDDED_KOS_BUILDING_GLB_B64",
+      "url": "./game-assets/models/kos_building.glb",
+      "b64KB": 415,
+      "glbKB": 4081
+    },
+    {
+      "constName": "EMBEDDED_KOS_MINIMALIS_GLB_B64",
+      "url": "./game-assets/models/kos_minimalis.glb",
+      "b64KB": 357,
+      "glbKB": 1887
+    },
+    {
+      "constName": "EMBEDDED_DAPUR_MBG_GLB_B64",
+      "url": "./game-assets/models/dapur_mbg.glb",
+      "b64KB": 251,
+      "glbKB": 1262
+    },
+    {
+      "constName": "EMBEDDED_BEAT_DRAG_GLB_B64",
+      "url": "./game-assets/models/beat_drag.glb",
+      "b64KB": 1087,
+      "glbKB": 2101
+    },
+    {
+      "constName": "EMBEDDED_CHAR_GLB_B64",
+      "url": "./game-assets/models/bang_udin.glb",
+      "b64KB": 3299,
+      "glbKB": 8768
+    },
+    {
+      "constName": "EMBEDDED_SAWIT_MAN_GLB_B64",
+      "url": "./game-assets/models/sawit_man.glb",
+      "b64KB": 2409,
+      "glbKB": 2823
+    },
+    {
+      "constName": "EMBEDDED_LEGENDA_OWI_GLB_B64",
+      "url": "./game-assets/models/legenda_owi.glb",
+      "b64KB": 2554,
+      "glbKB": 3324
+    }
+  ],
+  "uniqueImages": 520,
+  "deduplicatedImageRefs": 12,
+  "totalImageRefsReplaced": 532
+}

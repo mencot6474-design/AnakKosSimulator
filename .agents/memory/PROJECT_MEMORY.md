@@ -43,9 +43,9 @@ Terakhir diperbarui: 2026-12-23
 ## 5. Daftar Bug & Masalah Terbuka
 | ID | Gejala | Root Cause | Status |
 | :--- | :--- | :--- | :--- |
-| TECH-01 | Bundle JS sangat besar (~23,6 MB di `script_02.js`) & berisiko OOM di Android RAM 3–4 GB | ~530+ gambar & 10 `.glb` base64 masih ditanam inline di JS | Terjadwal di Tahap 2 |
+| TECH-01 | Bundle JS sangat besar (~23,6 MB di `script_02.js`) & berisiko OOM di Android RAM 3–4 GB | ~530+ gambar & 10 `.glb` base64 masih ditanam inline di JS | **Selesai (Tahap 2)** — JS utama turun ke 948 KB (gzip 282 KB) |
 | TECH-02 | Saldo awal masih mode testing `99999000000` | Hardcoded untuk testing prototipe | Terjadwal di Tahap 3/4 (`DEV_MODE` config) |
-| TECH-03 | `assets/enemies/` baru berisi 1 file 0 MB | Sprite lawan duel kemungkinan belum diekstrak dari `STREET_BRAWL_ASSETS` | Perlu audit di Tahap 2 sebelum hapus base64 |
+| TECH-03 | `assets/enemies/` baru berisi 1 file 0 MB | Sprite lawan duel tertanam di `STREET_BRAWL_ASSETS` | **Selesai (Tahap 2)** — Seluruh 532 gambar (termasuk sprite duel musuh) terekstrak & terverifikasi di `public/game-assets/images/` |
 | FEAT-01 | Slot Isi Bensin sudah dilepas dari Bengkel, belum dipasang di Zone 4 Pom Bensin | Konten lanjutan pasca-modularisasi | Backlog pasca Tahap 2/3 |
 
 ## 6. Checkpoint Pengembangan
@@ -65,7 +65,18 @@ Terakhir diperbarui: 2026-12-23
   - `npm.cmd run build` lulus dalam 7,98 detik (`dist/` + `dist/sw.js` + `dist/manifest.webmanifest`, 27 precache entries).
   - Skrip QA otomatis (`qa_verify_stage1.cjs`) lulus 100%: 0 CDN eksternal, seluruh referensi `./` teresolusi, manifest `landscape` + `fullscreen` + `lang: id`, backup standalone utuh.
   - Belum diuji otomatis: render runtime interaktif di browser/perangkat Android fisik (perlu tes manual cepat lewat `npm.cmd run dev` / `npm.cmd run preview`).
-- **Langkah Berikutnya (Tahap 2 — Diet Aset Base64)**:
-  1. Verifikasi & ekstrak sisa aset yang belum ada di folder `assets/` (khususnya sprite musuh di `STREET_BRAWL_ASSETS` & 35 blok besar di `script_02.js` + ikon di `script_03.js` & `script_05.js`) ke `public/assets/`.
-  2. Buat `src/engine/AssetManager.js` (caching + lazy-load `.glb` & tekstur per scene).
-  3. Ganti referensi `EMBEDDED_*_GLB_B64` dan data URI inline agar `dist/assets/index-*.js` turun dari ~21,2 MB ke < 2 MB.
+- **Langkah Berikutnya (Tahap 2 — Diet Aset Base64)**: Selesai di Checkpoint #2.
+
+### Checkpoint #2 — 2026-12-23 (Tahap 2 — Diet Base64 → `AssetManager` & On-Demand Assets)
+- **Selesai**:
+  - Membuat `src/engine/asset-manager.js` (`window.KosAssets`) dengan caching `ArrayBuffer` + deduplikasi inflight request + fallback kompatibel mundur untuk GLB/gambar.
+  - Mengekstrak 10 model `.glb` dari `EMBEDDED_*_GLB_B64` ke `public/game-assets/models/*.glb` dan merutekan `_decodeGzippedGLB()` ke `KosAssets.loadGLBBuffer()`.
+  - Mengekstrak & mendeduplikasi seluruh 532 referensi `data:image/*;base64,...` dari `script_02.js` (469), `script_03.js` (8), `script_05.js` (43), dan `index.html` (12) menjadi 520 file unik di `public/game-assets/images/` (12 duplikat digabung) + `public/game-assets/manifest.json`.
+  - Memperketat `vite.config.js` (`chunkSizeWarningLimit: 2000`, PWA precache mengabaikan `game-assets/**` dan melayaninya via Workbox `CacheFirst` `game-media-assets-v2`).
+- **Terverifikasi**:
+  - `npm.cmd run build` lulus dalam 5,87 detik: `dist/assets/index-*.js` turun **21,24 MB → 948 KB** (gzip 282 KB), `dist/index.html` turun **364 KB → 197 KB**, PWA precache turun **22,77 MB → 2,72 MB** (27 entries).
+  - QA otomatis (`qa_verify_stage2.cjs`) lulus 100%: 0 base64 raster/GLB tersisa, 530/530 referensi `./game-assets/` ada di `public/` & `dist/`, header biner valid untuk seluruh 10 `.glb` (`glTF`) & 520 WebP/JPEG, serta live dev server HTTP 200 di `/`, `/game-assets/models/bang_udin.glb`, dan sampel gambar.
+  - Perlu cek manual ringan di browser PC/HP untuk memastikan semua karakter 3D, Jalan Melati 2D, POV Shop, dan Street Brawl merender mulus.
+- **Langkah Berikutnya (Tahap 3 — Pecah Modul per Domain)**:
+  1. Ekstrak `src/config/game-config.js` (konstanta ekonomi, stat, `DEV_MODE` untuk memisahkan saldo testing `99999000000`).
+  2. Ekstrak `src/core/` (`save-manager.js`, `audio-manager.js`, `event-bus.js`) & pecah `script_02.js` bertahap per sistem (Survival, 3D Kos, Jalan Melati 2D, POV Shops, Street Brawl).

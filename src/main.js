@@ -31,8 +31,9 @@ import './css/05_platform_android_landscape.css';
 // 3. Unified Save Layer MUST execute first before any gameplay system reads localStorage
 import './js/script_01.js';
 
-// 4. Local Three.js r128 + GLTFLoader + Reflector (Zero CDN)
+// 4. Local Three.js r128 + GLTFLoader + Reflector (Zero CDN) & On-Demand AssetManager
 import './engine/three-globals.js';
+import './engine/asset-manager.js';
 
 // 5. Cross-Platform Bridge (Web + Android Landscape + PWA + Capacitor)
 import './platform/landscape-platform.js';
