@@ -3,6 +3,8 @@
 // Part of Anak Kos Survival Simulator — Balanced Modular Architecture
 // ============================================================================
 
+import { brawl3DStage } from './brawl-3d-stage.js';
+
 export function initStreetBrawl(G) {
   // Register hoisted shared functions on G
   G._setStreetHeat = _setStreetHeat;
@@ -947,10 +949,12 @@ export function initStreetBrawl(G) {
       if (en) en.textContent = cfg.label.toUpperCase();
       if (rm) rm.classList.remove('show');
       if (ov) ov.classList.add('open');
+      brawl3DStage.onOpen(window.V189_SELECTED_CHAR || 'bang_udin', cfg.id);
       _syncBrawlHud();
       G.playTone(210, 0.14, 'sawtooth', 0.06);
       return true;
     }
+    window.openStreetBrawl = openStreetBrawl;
 
     function _syncBrawlHud() {
       const hBar = document.getElementById('sb-hero-hp-bar');
@@ -1609,16 +1613,62 @@ export function initStreetBrawl(G) {
       if (!canvas) return;
       const stage = document.getElementById('sb-stage');
       const rect = stage ? stage.getBoundingClientRect() : { width: 1280, height: 720 };
-      const W = Math.max(320, Math.round(rect.width));
-      const H = Math.max(240, Math.round(rect.height));
+      const cssW = Math.max(320, Math.round(rect.width));
+      const cssH = Math.max(240, Math.round(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.round(cssW * dpr);
+      const H = Math.round(cssH * dpr);
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
       const ctx = canvas.getContext('2d');
       const sx = W / 1280;
       const sy = H / 720;
 
-      ctx.save();
       const ox = (Math.random() - 0.5) * brawlState.shake;
       const oy = (Math.random() - 0.5) * brawlState.shake;
+      const _tod = (typeof G.getStreetTimeOfDay === 'function')
+        ? G.getStreetTimeOfDay()
+        : (typeof getStreetTimeOfDay === 'function' ? getStreetTimeOfDay() : 'siang');
+      const _t = brawlState.time || 0;
+
+      // Primary Path: Real-Time 3D 2.5D Gang Melati Stage (Three.js GLB Hero + 3D Enemy)
+      const rendered3D = brawl3DStage.render(brawlState, brawlState._lastRawDt || 0.016, _tod);
+      if (rendered3D) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        ctx.scale(sx, sy);
+        ctx.translate(ox, oy);
+
+        if (window.WeatherSystem && typeof window.WeatherSystem.drawBrawlRain === 'function') {
+          window.WeatherSystem.drawBrawlRain(ctx, _t);
+        }
+
+        // Crisp HiDPI floating damage numbers & callouts
+        brawlState.floats.forEach((f) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+          ctx.font = `800 ${Math.round(26 * f.scale)}px "Space Mono", "Plus Jakarta Sans", monospace`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(12, 10, 8, 0.85)';
+          ctx.strokeText(f.text, f.x, f.y);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        });
+
+        if (typeof BrawlShaderVFX !== 'undefined') {
+          const glDt = Math.min(0.05, Math.max(0.001, (brawlState._lastRawDt || 0.016)));
+          BrawlShaderVFX.updateAndRender(glDt, ox, oy);
+        }
+
+        ctx.restore();
+        return;
+      }
+
+      // Fallback Path (if WebGL is unavailable): original 2D Canvas renderer
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(sx, sy);
       ctx.translate(ox, oy);
 
@@ -1639,9 +1689,6 @@ export function initStreetBrawl(G) {
       if (typeof brawlState._camPanX !== 'number') brawlState._camPanX = 0;
       brawlState._camZoom += (_targetZoom - brawlState._camZoom) * 0.09;
       brawlState._camPanX += (_targetPanX - brawlState._camPanX) * 0.11;
-
-      const _tod = (typeof getStreetTimeOfDay === 'function') ? getStreetTimeOfDay() : 'siang';
-      const _t = brawlState.time || 0;
 
       // === v20.3 DEDICATED GROUNDED 2.5D GANG MELATI FIGHTING STAGE ===
       if (!window._V203_BRAWL_STAGE_IMG) {

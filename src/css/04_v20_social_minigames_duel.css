@@ -844,12 +844,24 @@ html body #street-brawl-overlay #sb-stage {
   background: #0c1016 !important;
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
 }
+html body #street-brawl-overlay #sb-canvas-3d,
 html body #street-brawl-overlay #sb-canvas,
 html body #street-brawl-overlay #sb-vfx-gl {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
+}
+html body #street-brawl-overlay #sb-canvas-3d {
+  z-index: 1 !important;
+  pointer-events: none !important;
+}
+html body #street-brawl-overlay #sb-canvas {
+  background: transparent !important;
+  z-index: 2 !important;
+}
+html body #street-brawl-overlay #sb-vfx-gl {
+  z-index: 3 !important;
 }
 
 /* === CONNECTED TOP FIGHTING HUD === */
