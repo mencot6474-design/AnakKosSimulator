@@ -1,0 +1,21 @@
+{
+  "appId": "com.kosmewah.anakkossimulator",
+  "appName": "Anak Kos Survival",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#14110f",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK",
+      "backgroundColor": "#14110f"
+    }
+  }
+}

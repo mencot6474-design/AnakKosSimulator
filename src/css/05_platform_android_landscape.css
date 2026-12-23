@@ -1,0 +1,122 @@
+/* ============================================================================
+ * 05. PLATFORM LAYER — Web + Android Landscape + PWA + Capacitor
+ * Safe-area insets, 100dvh viewport lock, touch hardening & portrait rotate guard
+ * ============================================================================ */
+
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --app-dvh: 100dvh;
+}
+
+html,
+body {
+  height: var(--app-dvh, 100dvh);
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+}
+
+#canvas-container {
+  touch-action: none;
+}
+
+/* Friendly Landscape Orientation Prompt (shown only on mobile portrait) */
+#platform-rotate-guard {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, var(--sat)) max(20px, var(--sar)) max(20px, var(--sab)) max(20px, var(--sal));
+  background: rgba(16, 14, 12, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #f4f4f5;
+  text-align: center;
+}
+
+#platform-rotate-guard.visible {
+  display: flex;
+}
+
+.prg-card {
+  width: min(360px, 92vw);
+  padding: 24px 22px;
+  border-radius: 20px;
+  background: rgba(32, 28, 24, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.prg-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(217, 119, 6, 0.36));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  animation: prgTilt 2.2s ease-in-out infinite;
+}
+
+@keyframes prgTilt {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(-90deg); }
+  65% { transform: rotate(-90deg); }
+}
+
+.prg-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fafafa;
+}
+
+.prg-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b5aea4;
+}
+
+.prg-actions {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.prg-btn-primary {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #14110f;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.prg-btn-ghost {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #d4d4d8;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}

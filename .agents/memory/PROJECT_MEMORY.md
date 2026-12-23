@@ -50,6 +50,22 @@ Terakhir diperbarui: 2026-12-23
 
 ## 6. Checkpoint Pengembangan
 ### Checkpoint #0 — 2026-12-23 (Baseline Audit)
-- **Selesai**: Audit `index.html` (43 `<style>` tags, 12 inline `<script>` 1:1 dengan `src/js/script_01..12.js`), audit ukuran aset & base64 inline, inisialisasi Git & dokumen memori proyek.
-- **Terverifikasi**: Pencocokan byte-for-byte `script_01..12.js` vs `index.html`.
-- **Langkah Berikutnya**: Eksekusi Tahap 1 (Vite + PWA + Capacitor config + Three.js r128 lokal + ekstraksi 43 style + `src/platform/landscape-platform.js` + verifikasi build).
+- **Selesai**: Audit `index.html` (43 `<style>` tags, 12 inline `<script>` 1:1 dengan `src/js/script_01..12.js`), audit 35 blok aset base64 besar di `script_02.js`, inisialisasi Git (`8d861cb`) & dokumen memori proyek.
+- **Terverifikasi**: Pencocokan byte-for-byte `script_01..12.js` vs `index.html` & strict-mode syntax parse 12/12 lulus.
+
+### Checkpoint #1 — 2026-12-23 (Tahap 0 & 1 — Pondasi Vite + PWA + Capacitor Android Landscape)
+- **Selesai**:
+  - Memindahkan standalone v20.3.1 utuh ke `legacy/index.v20.3.1.standalone.html` (25.631.018 bytes).
+  - Setup `package.json`, `vite.config.js` (`base: './'`, `vite-plugin-pwa`, chunking `vendor-three` & `vendor-capacitor`), `capacitor.config.json`, dan ikon PWA (`public/icons/icon.svg`, `icon-192.png`, `icon-512.png`).
+  - Memindahkan Three.js `0.128.0` (`GLTFLoader` + `Reflector`) dan 5 keluarga font (subset Latin `@fontsource/*`) ke bundle lokal 100% offline.
+  - Ekstraksi 43 `<style>` ke `src/css/01_base_legacy.css` s/d `04_v20_social_minigames_duel.css` (menjaga urutan cascade 1:1 bersama `inzoi_glass_uikit.css` & `inzoi_light_os_uikit.css`) + `05_platform_android_landscape.css`.
+  - Menambahkan `src/platform/landscape-platform.js` (Capacitor `StatusBar` + `ScreenOrientation` landscape + `App` lifecycle pause + overlay ramah putar ke Landscape di mobile portrait + `--app-dvh` safe-area).
+  - Menyusun `index.html` bersih (355 KB) & `src/main.js` dengan urutan muat deterministik (`script_01` save layer dulu -> Three.js lokal -> platform -> `script_02..12`).
+- **Terverifikasi**:
+  - `npm.cmd run build` lulus dalam 7,98 detik (`dist/` + `dist/sw.js` + `dist/manifest.webmanifest`, 27 precache entries).
+  - Skrip QA otomatis (`qa_verify_stage1.cjs`) lulus 100%: 0 CDN eksternal, seluruh referensi `./` teresolusi, manifest `landscape` + `fullscreen` + `lang: id`, backup standalone utuh.
+  - Belum diuji otomatis: render runtime interaktif di browser/perangkat Android fisik (perlu tes manual cepat lewat `npm.cmd run dev` / `npm.cmd run preview`).
+- **Langkah Berikutnya (Tahap 2 — Diet Aset Base64)**:
+  1. Verifikasi & ekstrak sisa aset yang belum ada di folder `assets/` (khususnya sprite musuh di `STREET_BRAWL_ASSETS` & 35 blok besar di `script_02.js` + ikon di `script_03.js` & `script_05.js`) ke `public/assets/`.
+  2. Buat `src/engine/AssetManager.js` (caching + lazy-load `.glb` & tekstur per scene).
+  3. Ganti referensi `EMBEDDED_*_GLB_B64` dan data URI inline agar `dist/assets/index-*.js` turun dari ~21,2 MB ke < 2 MB.

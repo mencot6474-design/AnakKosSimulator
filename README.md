@@ -21,6 +21,19 @@ Paket lengkap ini siap langsung dibuka & dikembangkan di **Antigravity (agy)** /
 - `assets/vehicles/` — Seluruh sprite 9 motor & mobil (BeAT, N-Max, Vario 125 Drag, Aerox 155 Drag, Brio, Avanza, BMW M4, Porsche 911 GT3, Lamborghini Huracan) + velg zero-glow.
 - `assets/items_and_ui/` — Item makanan/kulkas, ikon UI, dan sprite tambahan.
 
+## Menjalankan & Build (Vite + PWA + Capacitor Android Landscape)
+
+- **Dev Server (Web & tes HP di Wi-Fi sama)**: `npm run dev` (di PowerShell yang memblokir `.ps1`, pakai `npm.cmd run dev`)
+- **Production Build (`dist/` + Service Worker PWA)**: `npm run build` (`npm.cmd run build`)
+- **Preview Build Produksi**: `npm run preview` (`npm.cmd run preview`)
+- **Bungkus ke Android APK (Capacitor)**:
+  1. `npm run build`
+  2. `npm run cap:add:android` *(sekali saja saat pertama kali)*
+  3. `npm run cap:sync`
+  4. `npm run cap:open` *(buka di Android Studio)*
+
+> Build standalone lama v20.3.1 tersimpan utuh di `legacy/index.v20.3.1.standalone.html` sebagai *golden reference* selama migrasi modular berlangsung.
+
 ## Catatan Penting Pengembangan Lanjut
 - Saldo testing saat ini diset `99999000000` (Rp 99.999.000.000) — tinggal kembalikan ke saldo normal per difficulty saat rilis produksi.
 - Slot **Isi Bensin** sudah dilepas dari Bengkel Jaya Motor dan siap dipasang di **Zone 4 Pom Bensin**.
