@@ -184,6 +184,9 @@ export function initStreet2DRenderer(G) {
       }
       G.updateStreetMap2DAvatar();
       G.syncStreetMap2DHud();
+      if (G.streetCombat && typeof G.streetCombat.preloadHeroAttacks === 'function') {
+        G.streetCombat.preloadHeroAttacks();
+      }
       renderStreetMap2DCanvas();
     }
 
@@ -196,6 +199,9 @@ export function initStreet2DRenderer(G) {
       G.streetMap2DState.keys.left = false;
       G.streetMap2DState.keys.right = false;
       G.streetMap2DState.keys.shift = false;
+      if (G.streetCombat && typeof G.streetCombat.endFightQuietly === 'function') {
+        G.streetCombat.endFightQuietly();
+      }
       document.body.classList.remove('sm2d-active');
       if (mapEl) mapEl.classList.remove('open');
       if (typeof G.syncKosJek2DOverlay === 'function') G.syncKosJek2DOverlay();
@@ -624,7 +630,10 @@ export function initStreet2DRenderer(G) {
         canvas.height = Math.round(H * dpr);
       }
       const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const _cbShake = (G.streetCombat && typeof G.streetCombat.getShakeOffset === 'function')
+        ? G.streetCombat.getShakeOffset()
+        : { x: 0, y: 0 };
+      ctx.setTransform(dpr, 0, 0, dpr, _cbShake.x * dpr, _cbShake.y * dpr);
 
       const tod = G._getMap2DTodInfo(G.sim.minutes);
       const z = G.streetMap2DState.currentZone;
@@ -867,6 +876,10 @@ export function initStreet2DRenderer(G) {
 
       // v16.13: 3D-Baked Warga Lokal NPC — hidden during 21:00-05:00 empty night streets
       if (!v17IsNightCurfew() && G.streetMap2DState.warga && G.sm2dImages.npcWargaWalk && G.sm2dImages.npcWargaWalk.length >= 4) {
+        const wShadowY = Math.min(curbTopY - 2, sidewalkBaseY + 1);
+        if (G.streetCombat && G.streetCombat.isNpcInCombat('warga')) {
+          G.streetCombat.drawEnemy(ctx, W, wShadowY, scaleFactor, tod.key);
+        } else {
         const wg = G.streetMap2DState.warga;
         const wSX = (wg.x / G.SM2D_PANEL_W) * W;
         const wFrames = G.sm2dImages.npcWargaWalk;
@@ -876,7 +889,6 @@ export function initStreet2DRenderer(G) {
         if (wf) {
           const wh = 90 * scaleFactor; // ~1.66m matched to Bang Udin (98px)
           const ww = wf.width * (wh / wf.height);
-          const wShadowY = Math.min(curbTopY - 2, sidewalkBaseY + 1);
           const wShRx = (wg.pauseTimer > 0 ? 12.5 : 15.0) * scaleFactor;
           const wWide = wg.pauseTimer <= 0 && (wLen >= 16 ? (wIdx <= 2 || (wIdx >= 8 && wIdx <= 11)) : (wIdx === 0 || wIdx === 1 || wIdx === 6 || wIdx === 7));
           _drawSm2dRealisticCharShadow(ctx, wf, wSX, wShadowY, ww, wh, wg.dir, wShRx, scaleFactor, tod.key, wWide);
@@ -890,6 +902,7 @@ export function initStreet2DRenderer(G) {
           ctx.drawImage(wf, -ww * 0.5, -wh, ww, wh);
           ctx.restore();
         }
+        }
       }
 
       // v14.8: Additional Strolling Pedestrians — thin out at 19:00-20:59, 0 walkers at 21:00-05:00
@@ -897,6 +910,12 @@ export function initStreet2DRenderer(G) {
         for (let pi = 0; pi < G.streetMap2DState.extraPeds.length; pi++) {
           const p = G.streetMap2DState.extraPeds[pi];
           if (p.zone !== z) continue;
+          const pShadowY = Math.min(curbTopY - 2, sidewalkBaseY + 1);
+          const pedNpcId = p.key === 'npcKaryawanWalk' ? 'karyawan' : (p.key === 'npcPemulungWalk' ? 'pemulung' : null);
+          if (pedNpcId && G.streetCombat && G.streetCombat.isNpcInCombat(pedNpcId)) {
+            G.streetCombat.drawEnemy(ctx, W, pShadowY, scaleFactor, tod.key);
+            continue;
+          }
           const pFrames = G.sm2dImages[p.key];
           if (!pFrames || pFrames.length < 4) continue;
           const pIdx = p.pauseTimer > 0 ? p.pauseIdx : (p.frameIdx % pFrames.length);
@@ -905,7 +924,6 @@ export function initStreet2DRenderer(G) {
           const pSX = (p.x / G.SM2D_PANEL_W) * W;
           const ph = p.hBase * scaleFactor;
           const pw = pf.width * (ph / pf.height);
-          const pShadowY = Math.min(curbTopY - 2, sidewalkBaseY + 1);
           const pShRx = (p.pauseTimer > 0 ? p.shW * 0.85 : p.shW) * scaleFactor;
           const pWide = p.pauseTimer <= 0 && (pFrames.length >= 16 ? (pIdx <= 2 || (pIdx >= 8 && pIdx <= 11)) : (pIdx === 0 || pIdx === 3));
           _drawSm2dRealisticCharShadow(ctx, pf, pSX, pShadowY, pw, ph, p.dir, pShRx, scaleFactor, tod.key, pWide);
@@ -953,13 +971,16 @@ export function initStreet2DRenderer(G) {
         }
         }
       } else {
+        const groundY2d = Math.min(curbTopY - 2, sidewalkBaseY + 1);
+        const drewCombatHero = G.streetCombat && G.streetCombat.isPlayerActing()
+          && G.streetCombat.drawPlayer(ctx, pSX, groundY2d, scaleFactor, tod.key);
+        if (!drewCombatHero) {
         const isRunningNow = absVel >= 135 && G.sm2dImages.run && G.sm2dImages.run.length >= 12;
         const frames = isRunningNow ? G.sm2dImages.run : G.sm2dImages.walk;
         const isWalkingNow = absVel >= 4;
         const idxSafe = isWalkingNow && frames.length ? (G.streetMap2DState.walkFrameIdx % frames.length) : 0;
         const isWidePose = (idxSafe === 0 || idxSafe === 1 || idxSafe === 6 || idxSafe === 7);
         const shRx = (isWalkingNow ? (isWidePose ? 18.5 : 14.5) : 15.0) * scaleFactor;
-        const groundY2d = Math.min(curbTopY - 2, sidewalkBaseY + 1);
 
         if (frames.length > 0 && frames[0]) {
           // v16.5 FIX: All grounded frames now have gap_below == 0 px, so draw sole flush on exact sidewalk line!
@@ -979,9 +1000,15 @@ export function initStreet2DRenderer(G) {
             const breathSY = 1 + Math.sin(timeSec * 2.2) * 0.008;
             ctx.scale(1, breathSY);
           }
-          if (!(typeof G.brawlState !== 'undefined' && G.brawlState.open)) ctx.drawImage(activeF, -tw * 0.5, -targetH, tw, targetH);
+          ctx.drawImage(activeF, -tw * 0.5, -targetH, tw, targetH);
           ctx.restore();
         }
+        }
+      }
+
+      // Seamless live street combat VFX (kinetic slash arcs, impact sparks, floating damage & loot numbers)
+      if (G.streetCombat && typeof G.streetCombat.drawVFX === 'function') {
+        G.streetCombat.drawVFX(ctx, W, Math.min(curbTopY - 2, sidewalkBaseY + 1), scaleFactor);
       }
 
       // v16.56: Parked vehicle on road (foreground of sidewalk) — drawn AFTER sidewalk NPCs & walking player!
@@ -1142,8 +1169,8 @@ export function initStreet2DRenderer(G) {
             car.cooldown = v17IsNightCurfew() ? (14.0 + Math.random() * 18.0) : (v17IsDuskThinning() ? (4.0 + Math.random() * 5.0) : (1.4 + Math.random() * 2.8));
           }
         }
-        // v14.5 Living Pedestrian NPC strolling casually across flat concrete sidewalk (8 fps = 125ms/frame)
-        if (G.streetMap2DState.warga) {
+        // v14.5 Living Pedestrian NPC strolling casually across flat concrete sidewalk (skip when fighting!)
+        if (G.streetMap2DState.warga && !(G.streetCombat && G.streetCombat.isNpcInCombat('warga'))) {
           const wg = G.streetMap2DState.warga;
           if (!Number.isFinite(wg.x) || wg.x < -200 || wg.x > G.SM2D_PANEL_W + 200) wg.x = 640;
           if (!Number.isFinite(wg.pauseTimer) || wg.pauseTimer > 5) wg.pauseTimer = 0;
@@ -1173,11 +1200,13 @@ export function initStreet2DRenderer(G) {
             }
           }
         }
-        // v14.8: Tick Karyawan & Pemulung smoothly across both diorama zones
+        // v14.8: Tick Karyawan & Pemulung smoothly across both diorama zones (skip whichever NPC is fighting!)
         if (Array.isArray(G.streetMap2DState.extraPeds)) {
           for (let pi = 0; pi < G.streetMap2DState.extraPeds.length; pi++) {
             const p = G.streetMap2DState.extraPeds[pi];
             if (!p) continue;
+            const pedId = p.key === 'npcKaryawanWalk' ? 'karyawan' : (p.key === 'npcPemulungWalk' ? 'pemulung' : null);
+            if (pedId && G.streetCombat && G.streetCombat.isNpcInCombat(pedId)) continue;
             if (!Number.isFinite(p.x) || p.x < -200 || p.x > G.SM2D_PANEL_W + 200) p.x = 320 + pi * 180;
             if (!Number.isFinite(p.pauseTimer) || p.pauseTimer > 5) p.pauseTimer = 0;
             if (!Number.isFinite(p.frameTimer)) p.frameTimer = 0;
@@ -1296,6 +1325,11 @@ export function initStreet2DRenderer(G) {
         G.streetMap2DState.walkPhase = 0;
       }
 
+      // Tick live seamless outdoor street combat (player punches/kicks + hostile NPC AI + VFX)
+      if (!G.sim.paused && G.streetCombat && typeof G.streetCombat.tick === 'function') {
+        G.streetCombat.tick(safeDt);
+      }
+
       G.streetMap2DState.camX = 0;
       renderStreetMap2DCanvas();
 
@@ -1412,6 +1446,16 @@ export function initStreet2DRenderer(G) {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') G.streetMap2DState.keys.left = true;
         if (e.code === 'ArrowRight' || e.code === 'KeyD') G.streetMap2DState.keys.right = true;
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.streetMap2DState.keys.shift = true;
+        if ((e.code === 'KeyJ' || e.code === 'KeyZ') && !e.repeat) {
+          e.preventDefault();
+          if (G.streetCombat) G.streetCombat.triggerAttack('punch');
+          return;
+        }
+        if ((e.code === 'KeyK' || e.code === 'KeyX') && !e.repeat) {
+          e.preventDefault();
+          if (G.streetCombat) G.streetCombat.triggerAttack('kick');
+          return;
+        }
         if (e.code === 'KeyE') {
           e.preventDefault();
           // 0. v16.70: If near active Playable Event start/pickup/dropoff landmark, E starts/completes it!
@@ -1488,6 +1532,26 @@ export function initStreet2DRenderer(G) {
         bindHold('sm2d-btn-left', 'left');
         bindHold('sm2d-btn-right', 'right');
         bindHold('sm2d-btn-sprint', 'shift');
+        const punchBtn = document.getElementById('sm2d-btn-punch');
+        if (punchBtn) {
+          punchBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            punchBtn.classList.add('pressed');
+            setTimeout(() => punchBtn.classList.remove('pressed'), 120);
+            if (G.streetCombat) G.streetCombat.triggerAttack('punch');
+          }, { passive: false });
+        }
+        const kickBtn = document.getElementById('sm2d-btn-kick');
+        if (kickBtn) {
+          kickBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            kickBtn.classList.add('pressed');
+            setTimeout(() => kickBtn.classList.remove('pressed'), 120);
+            if (G.streetCombat) G.streetCombat.triggerAttack('kick');
+          }, { passive: false });
+        }
         const actBtn = document.getElementById('sm2d-btn-act');
         if (actBtn) {
           actBtn.addEventListener('pointerdown', (e) => {

@@ -208,7 +208,29 @@
       <div class="v19-obj-wrap" aria-live="polite">
         <div class="v19-glass-pill v19-obj-pill">
           <svg class="v19-ic v19-info-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-          <div class="v19-obj-txt" id="sm2d-objective-chip">Dekati toko untuk interaksi</div>
+          <div class="v19-obj-txt" id="sm2d-objective-chip">Dekati toko untuk interaksi · J Pukul · K Tendang</div>
+        </div>
+      </div>
+
+      <!-- LIVE INLINE GULET JALANAN HUD (APPEARS ONLY WHEN FIGHTING ON THE 2D STREET) -->
+      <div id="sm2d-combat-hud" aria-live="polite" aria-label="Status Gulet Jalanan">
+        <div class="sm2d-cb-side hero">
+          <div class="sm2d-cb-av"><img id="sm2d-cb-hero-av" alt="Hero" /></div>
+          <div class="sm2d-cb-col">
+            <div class="sm2d-cb-row"><span class="sm2d-cb-name" id="sm2d-cb-hero-name">BANG UDIN</span><span class="sm2d-cb-hp" id="sm2d-cb-hero-hp">100</span></div>
+            <div class="sm2d-cb-track"><div class="sm2d-cb-fill hero" id="sm2d-cb-hero-bar" style="width:100%"></div></div>
+          </div>
+        </div>
+        <div class="sm2d-cb-mid">
+          <span class="sm2d-cb-badge" id="sm2d-cb-combo">GULET JALANAN</span>
+          <button type="button" id="sm2d-cb-flee" class="sm2d-cb-flee" title="Kabur dari keributan (-10 Energi)">Kabur</button>
+        </div>
+        <div class="sm2d-cb-side enemy">
+          <div class="sm2d-cb-col">
+            <div class="sm2d-cb-row"><span class="sm2d-cb-hp" id="sm2d-cb-enemy-hp">95</span><span class="sm2d-cb-name" id="sm2d-cb-enemy-name">WARGA LOKAL</span></div>
+            <div class="sm2d-cb-track"><div class="sm2d-cb-fill enemy" id="sm2d-cb-enemy-bar" style="width:100%"></div></div>
+          </div>
+          <div class="sm2d-cb-av"><img id="sm2d-cb-enemy-av" alt="Lawan" /></div>
         </div>
       </div>
 
@@ -256,16 +278,30 @@
         </button>
       </div>
 
-      <!-- BOTTOM-RIGHT TOUCH CONTROLS (LARI + PRIMARY AKSI) -->
-      <div id="sm2d-touch-right" class="sm2d-touch-pad v19-touch-right" aria-label="Tombol Aksi & Lari">
-        <button type="button" id="sm2d-btn-sprint" class="sm2d-pad-btn sm2d-sprint-btn v19-circle-btn v19-sprint-btn" aria-label="Lari Cepat">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2"/><path d="M13.5 8.2 10 9.6 8.5 13l1.7.7 1.1-2.4 1.6-.6-1.5 4.3-3.4 2.8 1.2 1.5 3.9-3.2 1.1-2.5 2 1.8-.9 3.6 1.8.5 1.3-5.2-2.7-2.4.8-2.2 1.8 1.2 1-1.5-3.8-2.2z"/></svg>
-          <span>Lari</span>
-        </button>
-        <button type="button" id="sm2d-btn-act" class="sm2d-pad-btn sm2d-act-btn v19-circle-btn v19-act-btn" aria-label="Interaksi Lokasi">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.5 3a1.5 1.5 0 0 0-1.5 1.5v7.2l-1.3-.9a1.5 1.5 0 0 0-2.1 2.1l4.4 5.2A4 4 0 0 0 12.1 20h3.4a4 4 0 0 0 4-4v-4.2a1.5 1.5 0 0 0-3 0v.7h-.5V9.5a1.5 1.5 0 0 0-3 0V11h-.5V8.5a1.5 1.5 0 0 0-3 0V11H11V4.5A1.5 1.5 0 0 0 9.5 3z"/></svg>
-          <span>Aksi</span>
-        </button>
+      <!-- BOTTOM-RIGHT TOUCH CONTROLS (LARI + AKSI + PUKUL & TENDANG LANGSUNG DI JALAN) -->
+      <div id="sm2d-touch-right" class="sm2d-touch-pad v19-touch-right" aria-label="Tombol Aksi, Pukul, Tendang & Lari">
+        <div class="sm2d-touch-row sm2d-touch-row-top">
+          <button type="button" id="sm2d-btn-sprint" class="sm2d-pad-btn sm2d-sprint-btn v19-circle-btn v19-sprint-btn" aria-label="Lari Cepat">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2"/><path d="M13.5 8.2 10 9.6 8.5 13l1.7.7 1.1-2.4 1.6-.6-1.5 4.3-3.4 2.8 1.2 1.5 3.9-3.2 1.1-2.5 2 1.8-.9 3.6 1.8.5 1.3-5.2-2.7-2.4.8-2.2 1.8 1.2 1-1.5-3.8-2.2z"/></svg>
+            <span>Lari</span>
+          </button>
+          <button type="button" id="sm2d-btn-act" class="sm2d-pad-btn sm2d-act-btn v19-circle-btn v19-act-btn" aria-label="Interaksi Lokasi">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.5 3a1.5 1.5 0 0 0-1.5 1.5v7.2l-1.3-.9a1.5 1.5 0 0 0-2.1 2.1l4.4 5.2A4 4 0 0 0 12.1 20h3.4a4 4 0 0 0 4-4v-4.2a1.5 1.5 0 0 0-3 0v.7h-.5V9.5a1.5 1.5 0 0 0-3 0V11h-.5V8.5a1.5 1.5 0 0 0-3 0V11H11V4.5A1.5 1.5 0 0 0 9.5 3z"/></svg>
+            <span>Aksi</span>
+          </button>
+        </div>
+        <div class="sm2d-touch-row sm2d-touch-row-combat">
+          <button type="button" id="sm2d-btn-punch" class="sm2d-pad-btn sm2d-combat-btn sm2d-punch-btn v19-circle-btn" aria-label="Pukul [J]" title="Pukul [J]">
+            <em class="sm2d-kcap">J</em>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+            <span>Pukul</span>
+          </button>
+          <button type="button" id="sm2d-btn-kick" class="sm2d-pad-btn sm2d-combat-btn sm2d-kick-btn v19-circle-btn" aria-label="Tendang [K]" title="Tendang [K]">
+            <em class="sm2d-kcap">K</em>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="4.5" r="2"/><path d="M5.5 11.5l4-2 3 2 6.5-3.5"/><path d="M9.5 9.5l-2 9.5"/><path d="M12.5 11.5l6 4.5"/></svg>
+            <span>Tendang</span>
+          </button>
+        </div>
       </div>
 
       <!-- v16.0 KOSJEK FLOATING UI (Incoming Offer, Active Tracker, Action Pill) -->
@@ -1903,107 +1939,7 @@
       </div>
     </div>
 
-<!-- v15.2 ARENA TARUNG GANG 2D v2 (#street-brawl-overlay) -->
-    <div id="street-brawl-overlay" role="dialog" aria-modal="true" aria-label="Arena Tarung Gang 2D">
-      <div id="sb-stage">
-        <canvas id="sb-canvas"></canvas>
-        <canvas id="sb-vfx-gl" width="1280" height="720"></canvas>
-        <!-- v20.3 CONNECTED FIGHTING-GAME TOP HUD -->
-        <div class="sb-hud-top v203-hud-top">
-          <!-- Left Wing: Player -->
-          <div class="v203-wing hero">
-            <div class="v203-hex-frame hero">
-              <img id="sb-hero-avatar" alt="Player" />
-            </div>
-            <div class="v203-bar-col hero">
-              <div class="v203-name-row hero">
-                <span id="sb-hero-name">BANG UDIN</span>
-              </div>
-              <div class="v203-hp-shell hero">
-                <div class="v203-hp-track hero"><div class="v203-hp-fill hero" id="sb-hero-hp-bar"></div></div>
-                <span class="v203-hp-num hero" id="sb-hero-hp-txt">100</span>
-              </div>
-              <div class="v203-sub-segs hero" id="sb-hero-segs">
-                <span class="v203-seg on"></span><span class="v203-seg on"></span><span class="v203-seg on"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Center Emblem: TARUNG GANG + VS + Kabur -->
-          <div class="v203-center-crest">
-            <div class="v203-ribbon" id="sb-combo-pill">TARUNG GANG</div>
-            <div class="v203-vs-hex"><span>VS</span></div>
-            <button type="button" class="sb-flee-btn v203-flee-pill" id="sb-btn-flee">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4" r="2"/><path d="M10 21l2-5 3 2v4"/><path d="M7 14l4-3 3 2 3-3"/><path d="M6 10l3-2 2 1"/></svg>
-              <span>Kabur (-18 E)</span>
-            </button>
-          </div>
-
-          <!-- Right Wing: Enemy -->
-          <div class="v203-wing enemy">
-            <div class="v203-bar-col enemy">
-              <div class="v203-name-row enemy">
-                <span id="sb-enemy-name">WARGA LOKAL</span>
-              </div>
-              <div class="v203-hp-shell enemy">
-                <div class="v203-hp-track enemy"><div class="v203-hp-fill enemy" id="sb-enemy-hp-bar"></div></div>
-                <span class="v203-hp-num enemy" id="sb-enemy-hp-txt">100</span>
-              </div>
-              <div class="v203-sub-segs enemy" id="sb-enemy-segs">
-                <span class="v203-seg on"></span><span class="v203-seg on"></span><span class="v203-seg on"></span>
-              </div>
-            </div>
-            <div class="v203-hex-frame enemy">
-              <img id="sb-enemy-avatar" alt="Lawan" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Slanted Combo Callout Banner -->
-        <div id="sb-combo-banner" class="v203-combo-banner" aria-live="polite">
-          <span class="v203-cb-num" id="sb-cb-num">2</span>
-          <span class="v203-cb-txt">HITS · COMBO!</span>
-        </div>
-
-        <!-- v20.3 LOW GROUNDED BOTTOM ARCADE DOCK -->
-        <div class="v203-bottom-vignette" aria-hidden="true"></div>
-        <div class="sb-controls v203-controls">
-          <div class="sb-ctrl-group v203-grp-left">
-            <button type="button" class="sb-pad-btn v203-btn-dir" data-sb-key="left" aria-label="Gerak Kiri">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
-            </button>
-            <button type="button" class="sb-pad-btn v203-btn-dir" data-sb-key="right" aria-label="Gerak Kanan">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-            </button>
-          </div>
-          <div class="sb-kbd-hint v203-kbd-hint"><strong>A/D</strong> Gerak · <strong>Shift</strong> Dash · <strong>J</strong> Serang · <strong>K</strong> Tendang</div>
-          <div class="sb-ctrl-group v203-grp-right">
-            <button type="button" class="sb-pad-btn dash v203-btn-dash" data-sb-act="dash">
-              <span class="v203-kcap">Shift</span>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
-              <span>Dash</span>
-            </button>
-            <button type="button" class="sb-pad-btn atk v203-btn-atk" data-sb-act="jab">
-              <span class="v203-kcap">J</span>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-              <span>Serang</span>
-            </button>
-            <button type="button" class="sb-pad-btn kick v203-btn-kick" data-sb-act="kick">
-              <span class="v203-kcap">K</span>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M6 12l4-2 3 2 6-3"/><path d="M10 10l-2 9"/><path d="M13 12l5 4"/></svg>
-              <span>Tendang</span>
-            </button>
-          </div>
-        </div>
-        <div class="sb-result-modal" id="sb-result-modal">
-          <div class="sb-result-card">
-            <h3 id="sb-res-title">MENANG!</h3>
-            <p id="sb-res-desc"></p>
-            <button type="button" class="ny-btn primary" id="sb-res-close">Lanjut ke Jalanan</button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Arena Tarung terpisah dihapus: Gulet Jalanan terintegrasi langsung di #street-map-2d -->
 
     <div id="modal-street-shop" data-shop="warung" role="dialog" aria-modal="true" aria-labelledby="ss-title">
       <div class="ss-card">

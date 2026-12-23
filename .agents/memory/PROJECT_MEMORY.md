@@ -24,7 +24,7 @@ Terakhir diperbarui: 2026-12-23
   - `src/scenes/room/` — `room-architecture.js` (1.662L), `kitchen-cafe-dining.js` (1.448L), `bedroom-furniture.js` (1.588L), `room-decor-and-camera.js` (1.083L), `character-controller.js` (1.542L), `room-cutscenes.js` (1.469L).
   - `src/scenes/street/` — `street-3d-and-missions.js` (1.256L), `beat-drag-and-zones.js` (1.264L), `street-2d-assets-and-hud.js` (1.046L), `street-2d-renderer.js` (1.537L).
   - `src/scenes/shops/` — `pov-shop-engine.js` (1.694L).
-  - `src/scenes/combat/` — `street-brawl.js` (logika tempur, Nyopet, VFX GLSL, HUD) & `brawl-3d-stage.js` (Arena Duel 3D Gang Melati Real-Time Three.js + GLB Hero + 3D Enemy).
+  - `src/scenes/combat/` — `street-brawl.js` (Nyopet, Heat, crime overlay) & `street-combat-2d.js` (Gulet Jalanan seamless langsung di Jalan Melati 2D tanpa arena terpisah).
   - `src/systems/` — `catalog-and-upgrades.js` (1.693L), `survival-core.js` (1.377L), `unboxing-3d.js` (1.905L), `meals-and-interactions.js` (1.280L), `koswork-and-fridge.js` (1.398L), `smartphone-os.js` (1.361L), `showroom-jaya.js` (965L), `weather-and-social.js` (1.206L), `playable-events.js` (1.571L), `sim-tick-and-wardrobe.js` (1.902L).
   - `src/ui/` — `shop-banners.js`, `hud-icons.js`, `nota-icons.js`, `mobile-hud.js`, `top-drawer.js`, `inzoi-hud-dock.js`, `koswork-sidebar.js`, `phone-os-icons.js`, `outdoor-hud-sync.js`.
   - `src/css/` — 7 stylesheet berurutan sesuai cascade asli + layer Android Landscape.
@@ -113,18 +113,17 @@ Terakhir diperbarui: 2026-12-23
   - AST verifier: 46/46 file JS valid sintaks & <= 2.000 baris (maksimum 1.986 baris di `street-brawl.js`), 395/395 properti `G.*` cocok sempurna (0 orphan), 0 transitive sync forward calls.
   - `npm.cmd run build` lulus dalam **3,92 detik** (81 modul tertransformasi, bundle JS utama 987,7 KB / gzip 297 KB, PWA precache 2,78 MB).
   - Live dev server HTTP 200 di seluruh sampel route modular baru.
-### Checkpoint #4 — 2026-12-23 (Boot/FOUC Fix + Real-Time 3D Street Brawl Arena)
+### Checkpoint #4 — 2026-12-23 (Boot/FOUC Fix + Gulet Jalanan Langsung di Luar Kos 2D)
 - **Selesai**:
   - Memperbaiki bug layar putih FOUC & stuck loading screen (`e16b5a8`): `<link rel="stylesheet">` dipindah ke `<head>` `index.html` + critical pre-paint style + `startGameApp()` jalan begitu DOM siap tanpa menunggu `window.load`.
-  - Membangun **Arena Duel 3D Real-Time (Three.js 2.5D Fighting Engine)** di `src/scenes/combat/brawl-3d-stage.js` dan menyambungkannya ke `src/scenes/combat/street-brawl.js` + `src/css/04_v20_social_minigames_duel.css`:
-    - Hero memakai model 3D `.glb` asli (`bang_udin`, `sawit_man`, `legenda_owi`) via `KosAssets` + `AnimationMixer` (`Idle`, `Walk`, `FlyingKnee`, `HurricaneKick`) + pose tulang Mixamo prosedural untuk pukulan/tendangan Bang Udin, guard aura, hit flash, dan *live foot-bone grounding* + contact shadow.
-    - Lawan (`warga`, `karyawan`, `pemulung`) memakai sprite asli fotorealistik (`STREET_BRAWL_ASSETS`) yang diintegrasikan langsung ke ruang kamera 3D dengan proyeksi bayangan aspal, contact shadow, anchor kaki presisi (`anchorX`), NPOT-safe crisp texture, tint lighting Siang/Sore/Malam, dan telegraph ring (siap auto-upgrade ke GLB 3D jika nanti ditambah `warga.glb` / `karyawan.glb` / `pemulung.glb`).
-    - Prioritas loading aset duel: Hero GLB & frame lawan aktif dimuat paling dulu (tanpa antre 180+ sprite 2D tak terpakai), baru gedung 3D latar.
-    - Arena Gang Melati 3D nyata (aspal PBR, kanstin trotoar, gedung 3D `kos_building`, `warung_building`, `bengkel_building`, `beat_drag` parkir, lampu jalan dinamis Siang/Sore/Malam, kamera 2.5D dinamis + trauma shake).
-    - Upgrade `sb-canvas` ke HiDPI DPR untuk angka damage & hujan tajam.
+  - **Menghapus arena battle terpisah** (`#street-brawl-overlay` & `brawl-3d-stage.js`) dan menggabungkan pertarungan langsung ke **Jalan Melati 2D** lewat modul baru `src/scenes/combat/street-combat-2d.js` + `src/scenes/combat/street-brawl.js` (diringkas 2.062 -> 455 baris) + `src/scenes/street/street-2d-renderer.js`:
+    - Tombol **Pukul (`J`)** & **Tendang (`K`)** bergaya Frosted Glass terpasang langsung di kanan-bawah luar kos 2D (`#sm2d-btn-punch`, `#sm2d-btn-kick`, otomatis tersembunyi saat naik motor).
+    - Pemain bisa bebas memukul & menendang kapan saja di trotoar memakai animasi asli karakter (`Bang Udin`, `Sawit Man`, `Legenda Owi`).
+    - Begitu NPC (`Warga Lokal`, `Karyawan`, `Pemulung`) terkena pukulan/tendangan (atau lewat tombol **Ajak Ribut** / gagal **Nyopet**), NPC langsung masuk ke **Gulet Jalanan** di tempat tanpa pindah layar — mengejar, ancang-ancang *telegraph*, memukul/menendang balik, recoil, KO, drop loot, dan anti-softlock IGD RS Melati jika pemain tumbang.
+    - Dilengkapi top-center live HUD (`#sm2d-combat-hud` + tombol `Kabur`), mini HP bar di atas kepala NPC, hitstop, screen shake, percikan impact, dan angka damage melayang.
 - **Terverifikasi**:
-  - `npm.cmd run build` lulus dalam **5,27 detik** (84 modul tertransformasi, bundle JS utama 1,03 MB / gzip 306 KB).
-  - Verifikasi visual langsung lewat screenshot Chrome headless (`verify_brawl_3d.png`): **0 error console/HTTP**, Sawit Man 3D GLB & Warga Lokal asli fotorealistik tampil tajam, saling berhadapan, dan menapak solid di aspal PBR dengan bayangan real-time dan gedung 3D latar aktif.
+  - `npm.cmd run build` lulus dalam **4,16 detik** (83 modul tertransformasi, bundle JS utama turun menjadi **992 KB** / gzip **291,6 KB**).
+  - Verifikasi visual langsung lewat screenshot Chrome headless (`verify_street_combat_2d.png`): **0 error console/HTTP**, `#street-brawl-overlay` terhapus total, tombol Pukul/Tendang tampil rapi, pukulan Bang Udin langsung mengenai Warga Lokal (`CRIT 20!`), speech bubble `"Woi! Cari ribut lu?!"`, mini HP bar, dan top bar `GULET JALANAN` aktif mulus di atas jalanan 2D hidup.
 - **Langkah Berikutnya (Tahap 4 & 5 — Polish Produksi, Kompresi GLB, Fitur Baru & Packaging Capacitor Android)**:
   1. Kompresi `.glb` (terutama `bang_udin.glb` 8,7 MB -> target < 2 MB via Meshopt/Draco + tekstur WebP) agar ukuran APK Android sangat ringan.
   2. Pembuatan preset grafis `LOW / MED / HIGH` untuk Android + pembersihan saldo testing saat rilis + pemasangan fitur baru (mis. **Zone 4 Pom Bensin**).

@@ -525,6 +525,10 @@ export function initStreet2DAssetsAndHud(G) {
         const _sbNm2 = document.getElementById('sb-hero-name');
         if (_sbNm2) _sbNm2.textContent = 'BANG UDIN';
       }
+      if (G.streetCombat && typeof G.streetCombat.preloadHeroAttacks === 'function' && streetMap2DState && streetMap2DState.open) {
+        G.streetCombat.preloadHeroAttacks();
+        G.streetCombat.syncHud();
+      }
     };
 
     // v13.7/v13.8 Exact measured axle coordinates & modular seated rider offsets (OUTSIDE IIFE scope!)
@@ -657,9 +661,11 @@ export function initStreet2DAssetsAndHud(G) {
     function updateStreetMap2DAvatar() {
       const walkBtn = document.getElementById('sm2d-mode-walk');
       const bikeBtn = document.getElementById('sm2d-mode-bike');
+      const mapEl = document.getElementById('street-map-2d');
       const isBike = streetMap2DState.mode === 'bike';
       if (walkBtn) walkBtn.classList.toggle('active', !isBike);
       if (bikeBtn) bikeBtn.classList.toggle('active', isBike);
+      if (mapEl) mapEl.classList.toggle('sm2d-mode-bike', isBike);
     }
 
     function setStreetMap2DMode(mode) {
