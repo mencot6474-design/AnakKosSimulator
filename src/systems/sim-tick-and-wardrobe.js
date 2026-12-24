@@ -186,6 +186,9 @@ export function initSimTickAndWardrobe(G) {
         // Briefly expose hidden showcase/props for a single compile pass to eliminate first-use shader stall
         const prevShow = G.inspectShowcaseRoot.visible;
         G.inspectShowcaseRoot.visible = true;
+        if (typeof G.ensureTexturedStandardMaterials === 'function') {
+          G.ensureTexturedStandardMaterials(G.scene);
+        }
         G.renderer.compile(G.scene, G.camera);
         G.inspectShowcaseRoot.visible = prevShow;
       } catch (err) {

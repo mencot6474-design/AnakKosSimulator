@@ -341,6 +341,9 @@ export async function runBootPreloader(G) {
     if (G && G.renderer && G.scene && G.camera) {
       const prevShow = G.inspectShowcaseRoot ? G.inspectShowcaseRoot.visible : false;
       if (G.inspectShowcaseRoot) G.inspectShowcaseRoot.visible = true;
+      if (typeof G.ensureTexturedStandardMaterials === 'function') {
+        G.ensureTexturedStandardMaterials(G.scene);
+      }
       G.renderer.compile(G.scene, G.camera);
       G.renderer.render(G.scene, G.camera);
       if (G.inspectShowcaseRoot) G.inspectShowcaseRoot.visible = prevShow;

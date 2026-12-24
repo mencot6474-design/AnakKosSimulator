@@ -968,6 +968,9 @@ export function initBeatDragAndZones(G) {
           G.streetWorld.group.visible = false;
           if (typeof G.closeStreetMap2D === 'function') G.closeStreetMap2D();
           G.roomGroup.visible = true;
+          if (typeof G.ensureTexturedStandardMaterials === 'function') {
+            G.ensureTexturedStandardMaterials(G.roomGroup);
+          }
           // Refresh WebGL binding state & rebuild PMREM on mobile when returning from heavy 2D street/shops
           // (prevents corrupted RGBE pink/green PBR surfaces after idle GPU memory reclaim on Adreno/Mali)
           if (G.renderer && G.renderer.state && typeof G.renderer.state.reset === 'function') {

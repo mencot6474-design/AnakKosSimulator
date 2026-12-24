@@ -13,6 +13,64 @@ export function initRoomArchitecture(G) {
   G.createCafeMenuTexture = createCafeMenuTexture;
   G.buildOpaqueCeramicCup = buildOpaqueCeramicCup;
   G.createPressureGaugeTex = createPressureGaugeTex;
+  G.ensureTexturedStandardMaterials = ensureTexturedStandardMaterials;
+
+  // Shared 4x4 opaque white albedo fallback texture.
+  // Workaround for mobile WebGL (Adreno/Mali/PowerVR) driver corruption where
+  // MeshStandardMaterial/MeshPhysicalMaterial compiled WITHOUT USE_MAP randomly
+  // renders non-metals bright green and metals bright pink, while textured
+  // (USE_MAP) materials render normally. Visually 100% identical (color * 1.0).
+  let _safeWhiteAlbedoTex = null;
+  function getSafeWhiteAlbedoTex() {
+    if (_safeWhiteAlbedoTex) return _safeWhiteAlbedoTex;
+    const c = document.createElement('canvas');
+    c.width = 4;
+    c.height = 4;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 4, 4);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.needsUpdate = true;
+    tex.userData = { safeWhiteFallback: true };
+    _safeWhiteAlbedoTex = tex;
+    return tex;
+  }
+
+  function ensureTexturedStandardMaterials(root) {
+    const target = root || G.roomGroup || G.scene;
+    if (!target || typeof target.traverse !== 'function') return 0;
+    const candidates = new Set();
+    const blockedNoUv = new Set();
+    target.traverse((obj) => {
+      if (!obj || !obj.isMesh || !obj.material) return;
+      const hasUv = !!(obj.geometry && obj.geometry.attributes && obj.geometry.attributes.uv);
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (let i = 0; i < mats.length; i++) {
+        const m = mats[i];
+        if (!m || !m.isMeshStandardMaterial || m.map || m.wireframe) continue;
+        if (!hasUv) blockedNoUv.add(m);
+        else candidates.add(m);
+      }
+    });
+    if (!candidates.size) return 0;
+    const whiteTex = getSafeWhiteAlbedoTex();
+    let patched = 0;
+    candidates.forEach((m) => {
+      if (blockedNoUv.has(m)) return;
+      m.map = whiteTex;
+      m.needsUpdate = true;
+      patched++;
+    });
+    return patched;
+  }
 
     const container = document.getElementById('canvas-container'); G.container = container;
     const scene = new THREE.Scene(); G.scene = scene;
