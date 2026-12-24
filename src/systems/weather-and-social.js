@@ -997,11 +997,11 @@ export function initWeatherAndSocial(G) {
           if (ord.type === 'ride') {
             const spr = kjSprites.pillion;
             if (spr) {
-              // Calibrated Option B ratios from preview_pillion_v3.png (clean knee/thigh gap + hand on behel!)
-              const ph = (bikeType === 'nmax' ? 0.89 : 0.85) * drawH;
+              // Adult-proportioned pillion calibrated against seated rider on BeAT & N-Max (seat/footpeg/helmet aligned, clean knee gap)
+              const ph = (bikeType === 'nmax' ? 1.02 : 1.15) * drawH;
               const pw = spr.width * (ph / spr.height);
-              const px = leftX + (bikeType === 'nmax' ? 0.030 : 0.020) * drawW;
-              const py = topY + (bikeType === 'nmax' ? -0.250 : -0.235) * drawH;
+              const px = leftX + (bikeType === 'nmax' ? 0.018 : 0.002) * drawW;
+              const py = topY + (bikeType === 'nmax' ? -0.320 : -0.448) * drawH;
               const lean = (speedRatio || 0) >= 0.45 ? 0.055 : 0;
               if (lean > 0) {
                 ctx.translate(px + pw * 0.5, py + ph * 0.72);
