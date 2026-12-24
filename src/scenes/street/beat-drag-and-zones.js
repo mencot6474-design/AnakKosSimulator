@@ -968,6 +968,21 @@ export function initBeatDragAndZones(G) {
           G.streetWorld.group.visible = false;
           if (typeof G.closeStreetMap2D === 'function') G.closeStreetMap2D();
           G.roomGroup.visible = true;
+          // Refresh WebGL binding state & rebuild PMREM on mobile when returning from heavy 2D street/shops
+          // (prevents corrupted RGBE pink/green PBR surfaces after idle GPU memory reclaim on Adreno/Mali)
+          if (G.renderer && G.renderer.state && typeof G.renderer.state.reset === 'function') {
+            try { G.renderer.state.reset(); } catch (_) {}
+          }
+          if (G.renderer && typeof G.renderer.setRenderTarget === 'function') {
+            try { G.renderer.setRenderTarget(null); } catch (_) {}
+          }
+          if (G.IS_MOBILE_PERF && typeof G.invalidateEnvMaps === 'function') {
+            G.invalidateEnvMaps();
+          }
+          if (typeof G.applyLightingAtHour === 'function') {
+            const curH = (G.lightingState && Number.isFinite(G.lightingState.currentHour)) ? G.lightingState.currentHour : 12.5;
+            G.applyLightingAtHour(curH);
+          }
           G.sunLight.castShadow = true;
           G.renderer.shadowMap.autoUpdate = true;
           G.renderer.shadowMap.needsUpdate = true;

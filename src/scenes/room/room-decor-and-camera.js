@@ -10,6 +10,7 @@ import { buildRoomEnvMap } from '../../engine/env-map.js';
 export function initRoomDecorAndCamera(G) {
   // Register hoisted shared functions on G
   G.getCachedEnvMap = getCachedEnvMap;
+  G.invalidateEnvMaps = invalidateEnvMaps;
   G.sampleLighting24h = sampleLighting24h;
   G.applyLightingAtHour = applyLightingAtHour;
   G.applyLightingMode = applyLightingMode;
@@ -549,10 +550,30 @@ export function initRoomDecorAndCamera(G) {
     const envMapCache = {};
     let currentEnvRT = null;
     let currentEnvBucket = null;
+    function invalidateEnvMaps() {
+      const keys = Object.keys(envMapCache);
+      for (let i = 0; i < keys.length; i++) {
+        const rt = envMapCache[keys[i]];
+        if (rt && typeof rt.dispose === 'function') {
+          try { rt.dispose(); } catch (_) {}
+        }
+        delete envMapCache[keys[i]];
+      }
+      currentEnvRT = null;
+      currentEnvBucket = null;
+      if (G.scene) G.scene.environment = null;
+    }
+
     function getCachedEnvMap(bucket) {
+      const gl = G.renderer && typeof G.renderer.getContext === 'function' ? G.renderer.getContext() : null;
+      if (gl && typeof gl.isContextLost === 'function' && gl.isContextLost()) {
+        return null;
+      }
       if (!envMapCache[bucket]) {
         try {
-          envMapCache[bucket] = buildRoomEnvMap(G.renderer, bucket);
+          const built = buildRoomEnvMap(G.renderer, bucket);
+          if (!built || !built.texture) return null;
+          envMapCache[bucket] = built;
         } catch (err) {
           console.warn('PMREM cache skipped for', bucket, err);
           return null;
@@ -649,10 +670,10 @@ export function initRoomDecorAndCamera(G) {
       const modeBucket = (s.hour >= 6.0 && s.hour < 15.5) ? 'day' : ((s.hour >= 15.5 && s.hour < 18.8) ? 'golden' : 'night');
       state.mode = modeBucket;
 
-      if (currentEnvBucket !== modeBucket) {
-        currentEnvBucket = modeBucket;
+      if (currentEnvBucket !== modeBucket || !G.scene.environment) {
         const nextRT = getCachedEnvMap(modeBucket);
         if (nextRT && nextRT.texture) {
+          currentEnvBucket = modeBucket;
           currentEnvRT = nextRT;
           G.scene.environment = currentEnvRT.texture;
         }

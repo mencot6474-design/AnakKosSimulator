@@ -40,13 +40,34 @@ export function initRoomArchitecture(G) {
     renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       if (G.sim) G.sim.paused = true;
+      if (typeof G.invalidateEnvMaps === 'function') G.invalidateEnvMaps();
     }, false);
     renderer.domElement.addEventListener('webglcontextrestored', () => {
       try {
-        if (typeof G.getCachedEnvMap === 'function') G.getCachedEnvMap('day');
+        if (typeof G.invalidateEnvMaps === 'function') G.invalidateEnvMaps();
+        if (G.renderer && G.renderer.state && typeof G.renderer.state.reset === 'function') {
+          G.renderer.state.reset();
+        }
+        if (G.renderer && typeof G.renderer.setRenderTarget === 'function') {
+          G.renderer.setRenderTarget(null);
+        }
+        if (G.renderer && G.renderer.shadowMap) {
+          G.renderer.shadowMap.needsUpdate = true;
+        }
+        if (typeof G.applyLightingAtHour === 'function') {
+          const curH = (G.lightingState && Number.isFinite(G.lightingState.currentHour)) ? G.lightingState.currentHour : 12.5;
+          G.applyLightingAtHour(curH);
+        } else if (typeof G.getCachedEnvMap === 'function') {
+          const rt = G.getCachedEnvMap('day');
+          if (rt && rt.texture && G.scene) G.scene.environment = rt.texture;
+        }
         if (G.renderer && G.scene && G.camera) G.renderer.render(G.scene, G.camera);
-        if (G.sim && !G.mainMenuOpen && !G.sim.isFainting) G.sim.paused = false;
-      } catch (_) {}
+        if (G.sim && !G.mainMenuOpen && !G.sim.isFainting && !(G.streetWorld && G.streetWorld.zone !== 'interior')) {
+          G.sim.paused = false;
+        }
+      } catch (err) {
+        console.warn('WebGL restore warn:', err);
+      }
     }, false);
 
     // Build shared PBR texture sets
