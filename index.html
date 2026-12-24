@@ -327,14 +327,18 @@
         </div>
       </div>
 
-      <!-- BOTTOM-LEFT TOUCH CONTROLS (CIRCULAR FROSTED GLASS ARROWS) -->
-      <div id="sm2d-touch-left" class="sm2d-touch-pad v19-touch-left" aria-label="Kontrol Arah Jalan">
-        <button type="button" id="sm2d-btn-left" class="sm2d-pad-btn v19-circle-btn" aria-label="Jalan Kiri">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-        </button>
-        <button type="button" id="sm2d-btn-right" class="sm2d-pad-btn v19-circle-btn" aria-label="Jalan Kanan">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-        </button>
+      <!-- BOTTOM-LEFT TOUCH CONTROLS (HORIZONTAL ANALOG JOYSTICK) -->
+      <div id="sm2d-touch-left" class="sm2d-touch-pad v19-touch-left" aria-label="Kontrol Arah Analog">
+        <div id="sm2d-analog-pad" class="sm2d-analog-pad" role="slider" aria-label="Analog Gerak Kiri Kanan" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+          <span class="sm2d-an-glow left" aria-hidden="true"></span>
+          <span class="sm2d-an-glow right" aria-hidden="true"></span>
+          <svg class="sm2d-an-chev left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          <span class="sm2d-an-center-dot" aria-hidden="true"></span>
+          <svg class="sm2d-an-chev right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          <div id="sm2d-analog-knob" class="sm2d-analog-knob" aria-hidden="true">
+            <span class="sm2d-an-knob-ring"></span>
+          </div>
+        </div>
       </div>
 
       <!-- BOTTOM-RIGHT TOUCH CONTROLS (LARI + AKSI + PUKUL & TENDANG LANGSUNG DI JALAN) -->

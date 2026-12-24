@@ -1260,10 +1260,13 @@ export function initStreet2DRenderer(G) {
       let desiredVel = 0;
       if (!G.streetMap2DState.zoneTransitioning && !G.streetWorld.shopOpen && !(typeof G.phoneState !== 'undefined' && G.phoneState.open)) {
         const dirKey = (G.streetMap2DState.keys.right ? 1 : 0) - (G.streetMap2DState.keys.left ? 1 : 0);
-        if (dirKey !== 0) {
+        const rawAn = Number(G.streetMap2DState.analogX || 0);
+        const analogAxis = Math.abs(rawAn) >= 0.12 ? Math.max(-1, Math.min(1, rawAn)) : 0;
+        const moveAxis = dirKey !== 0 ? dirKey : analogAxis;
+        if (moveAxis !== 0) {
           G.streetMap2DState.pendingLandmarkId = null;
-          desiredVel = dirKey * maxSpeed;
-          G.streetMap2DState.facing = dirKey;
+          desiredVel = moveAxis * maxSpeed;
+          G.streetMap2DState.facing = moveAxis > 0 ? 1 : -1;
         } else if (G.streetMap2DState.pendingLandmarkId) {
           const diff = G.streetMap2DState.targetX - G.streetMap2DState.worldX;
           const absD = Math.abs(diff);
@@ -1625,8 +1628,59 @@ export function initStreet2DRenderer(G) {
             if (ptrs.size > 0) { ptrs.clear(); apply(); }
           });
         }
-        bindHold('sm2d-btn-left', 'left');
-        bindHold('sm2d-btn-right', 'right');
+        (function bindAnalogJoystick() {
+          const pad = document.getElementById('sm2d-analog-pad');
+          const knob = document.getElementById('sm2d-analog-knob');
+          if (!pad || !knob) return;
+          let activePtr = null;
+          let maxTravel = 36;
+          const setAxis = (norm) => {
+            const clamped = Math.max(-1, Math.min(1, norm));
+            const dead = Math.abs(clamped) < 0.12 ? 0 : clamped;
+            G.streetMap2DState.analogX = dead;
+            G.streetMap2DState.keys.left = dead < -0.12;
+            G.streetMap2DState.keys.right = dead > 0.12;
+            knob.style.transform = `translate3d(${(clamped * maxTravel).toFixed(1)}px, 0, 0)`;
+            pad.classList.toggle('is-active', activePtr !== null);
+            pad.classList.toggle('dir-left', dead < -0.12);
+            pad.classList.toggle('dir-right', dead > 0.12);
+            pad.setAttribute('aria-valuenow', String(Math.round(dead * 100)));
+          };
+          const updateFromClientX = (clientX) => {
+            const rect = pad.getBoundingClientRect();
+            const knobW = knob.offsetWidth || 42;
+            maxTravel = Math.max(20, (rect.width - knobW - 10) * 0.5);
+            const dx = clientX - (rect.left + rect.width * 0.5);
+            setAxis(dx / maxTravel);
+          };
+          const release = (e) => {
+            if (e && activePtr !== null && e.pointerId !== activePtr) return;
+            activePtr = null;
+            setAxis(0);
+          };
+          pad.addEventListener('pointerdown', (e) => {
+            if (activePtr !== null) return;
+            e.preventDefault();
+            e.stopPropagation();
+            activePtr = e.pointerId;
+            try { pad.setPointerCapture(e.pointerId); } catch (_) {}
+            updateFromClientX(e.clientX);
+          }, { passive: false });
+          pad.addEventListener('pointermove', (e) => {
+            if (activePtr === null || e.pointerId !== activePtr) return;
+            e.preventDefault();
+            updateFromClientX(e.clientX);
+          }, { passive: false });
+          pad.addEventListener('pointerup', release);
+          pad.addEventListener('pointercancel', release);
+          pad.addEventListener('lostpointercapture', release);
+          window.addEventListener('blur', () => {
+            if (activePtr !== null || G.streetMap2DState.analogX) {
+              activePtr = null;
+              setAxis(0);
+            }
+          });
+        })();
         bindHold('sm2d-btn-sprint', 'shift');
         const punchBtn = document.getElementById('sm2d-btn-punch');
         if (punchBtn) {
