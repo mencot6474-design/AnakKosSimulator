@@ -957,38 +957,13 @@ export function initStreet2DRenderer(G) {
         }
       }
 
-      // PLAYER: Bang Udin (8fps walk / dedicated idle + breathing / modular riding BeAT Drag)
+      // PLAYER: Bang Udin (walk on sidewalk; riding vehicle renders AFTER curbside parked props)
       const pSX = (G.streetMap2DState.worldX / G.SM2D_PANEL_W) * W;
       const isBike = G.streetMap2DState.mode === 'bike';
       const absVel = Math.abs(G.streetMap2DState.velX || 0);
       const speedRatio = Math.max(0, Math.min(1, absVel / (isBike ? 460 : 92)));
 
-      if (isBike) {
-        const activeVehId = (window.ShowroomSystem && typeof window.ShowroomSystem.getActiveVehicleId === 'function')
-          ? window.ShowroomSystem.getActiveVehicleId() : 'beat';
-        const bw = 101 * scaleFactor;
-        const vibY = absVel > 8 ? Math.sin(timeSec * 18) * 0.6 : Math.sin(timeSec * 12) * 0.25;
-
-        if (activeVehId !== 'beat' && window.ShowroomSystem && typeof window.ShowroomSystem.drawActiveVehicle2D === 'function'
-            && window.ShowroomSystem.drawActiveVehicle2D(ctx, pSX, bikeRoadY, scaleFactor, G.streetMap2DState.facing, G.streetMap2DState.wheelAngle, vibY, speedRatio, tod, G.sm2dImages)) {
-          // Drawn Tier 2/3/4 Showroom vehicle cleanly!
-        } else {
-        _drawBeatTireShadows(pSX, bikeRoadY, bw, G.streetMap2DState.facing);
-        if (absVel > 12) {
-          for (let i = 0; i < 2; i++) {
-            const p = (timeSec * 2.2 + i * 0.5) % 1;
-            const ex = pSX - G.streetMap2DState.facing * (bw * 0.42 + p * 26);
-            ctx.fillStyle = `rgba(218, 214, 206, ${(1 - p) * 0.32 * speedRatio})`;
-            ctx.beginPath();
-            ctx.arc(ex, bikeRoadY - 12 - p * 8, 3.5 + p * 7, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-        if (!_drawModularBeatDrag(ctx, pSX, bikeRoadY + 1, bw, G.streetMap2DState.facing, G.streetMap2DState.wheelAngle, true, vibY, speedRatio)) {
-          _drawBeatDragFallback(ctx, pSX, bikeRoadY, 0.67 * scaleFactor, G.streetMap2DState.facing, true, timeSec);
-        }
-        }
-      } else {
+      if (!isBike) {
         const groundY2d = Math.min(curbTopY - 2, sidewalkBaseY + 1);
         const drewCombatHero = G.streetCombat && G.streetCombat.isPlayerActing()
           && G.streetCombat.drawPlayer(ctx, pSX, groundY2d, scaleFactor, tod.key);
@@ -1030,11 +1005,38 @@ export function initStreet2DRenderer(G) {
         G.streetCombat.drawVFX(ctx, W, Math.min(curbTopY - 2, sidewalkBaseY + 1), scaleFactor);
       }
 
-      // v16.56 -> v20.6: Curbside parked Angkot 04 & player parked vehicle (foreground of sidewalk — occludes pedestrians behind them!)
+      // v16.56 -> v20.6: Curbside parked Angkot 04 (occludes sidewalk pedestrians & walking player behind it)
       if (window.SidewalkLifeSystem && typeof window.SidewalkLifeSystem.drawCurbProps === 'function') {
         window.SidewalkLifeSystem.drawCurbProps(ctx, W, H, z, curbTopY, scaleFactor, curbBottomY);
       }
-      if (G.streetMap2DState.mode === 'walk' && G.streetMap2DState.vehicleZone === z) {
+
+      // Main-lane player vehicle (riding OR parked) — always renders IN FRONT of curbside parked Angkot
+      if (isBike) {
+        const activeVehId = (window.ShowroomSystem && typeof window.ShowroomSystem.getActiveVehicleId === 'function')
+          ? window.ShowroomSystem.getActiveVehicleId() : 'beat';
+        const bw = 101 * scaleFactor;
+        const vibY = absVel > 8 ? Math.sin(timeSec * 18) * 0.6 : Math.sin(timeSec * 12) * 0.25;
+
+        if (activeVehId !== 'beat' && window.ShowroomSystem && typeof window.ShowroomSystem.drawActiveVehicle2D === 'function'
+            && window.ShowroomSystem.drawActiveVehicle2D(ctx, pSX, bikeRoadY, scaleFactor, G.streetMap2DState.facing, G.streetMap2DState.wheelAngle, vibY, speedRatio, tod, G.sm2dImages)) {
+          // Drawn Tier 2/3/4 Showroom vehicle cleanly!
+        } else {
+        _drawBeatTireShadows(pSX, bikeRoadY, bw, G.streetMap2DState.facing);
+        if (absVel > 12) {
+          for (let i = 0; i < 2; i++) {
+            const p = (timeSec * 2.2 + i * 0.5) % 1;
+            const ex = pSX - G.streetMap2DState.facing * (bw * 0.42 + p * 26);
+            ctx.fillStyle = `rgba(218, 214, 206, ${(1 - p) * 0.32 * speedRatio})`;
+            ctx.beginPath();
+            ctx.arc(ex, bikeRoadY - 12 - p * 8, 3.5 + p * 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (!_drawModularBeatDrag(ctx, pSX, bikeRoadY + 1, bw, G.streetMap2DState.facing, G.streetMap2DState.wheelAngle, true, vibY, speedRatio)) {
+          _drawBeatDragFallback(ctx, pSX, bikeRoadY, 0.67 * scaleFactor, G.streetMap2DState.facing, true, timeSec);
+        }
+        }
+      } else if (G.streetMap2DState.vehicleZone === z) {
         const bikeSX = (G.streetMap2DState.vehicleWorldX / G.SM2D_PANEL_W) * W;
         const parkFacing = G.streetMap2DState.vehicleFacing || 1;
         const parkVehId = (window.ShowroomSystem && typeof window.ShowroomSystem.getActiveVehicleId === 'function')
