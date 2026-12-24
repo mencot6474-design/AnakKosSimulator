@@ -1006,7 +1006,10 @@ export function initStreet2DRenderer(G) {
         G.streetCombat.drawVFX(ctx, W, Math.min(curbTopY - 2, sidewalkBaseY + 1), scaleFactor);
       }
 
-      // v16.56: Parked vehicle on road (foreground of sidewalk) — drawn AFTER sidewalk NPCs & walking player!
+      // v16.56 -> v20.6: Curbside parked Angkot 04 & player parked vehicle (foreground of sidewalk — occludes pedestrians behind them!)
+      if (window.SidewalkLifeSystem && typeof window.SidewalkLifeSystem.drawCurbProps === 'function') {
+        window.SidewalkLifeSystem.drawCurbProps(ctx, W, H, z, curbTopY, scaleFactor, curbBottomY);
+      }
       if (G.streetMap2DState.mode === 'walk' && G.streetMap2DState.vehicleZone === z) {
         const bikeSX = (G.streetMap2DState.vehicleWorldX / G.SM2D_PANEL_W) * W;
         const parkFacing = G.streetMap2DState.vehicleFacing || 1;

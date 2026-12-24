@@ -1236,17 +1236,22 @@ export function initPlayableEvents(G) {
             ctx.drawImage(im, -dw * 0.5, -dh, dw, dh);
             ctx.restore();
           }
-          // 3. Curbside parked Angkot 04 waiting at Pangkalan Angkot (lights strictly OFF!)
-          if (_tv && typeof _tv.draw === 'function') {
-            const curbBase = Number.isFinite(curbBottomY) ? curbBottomY : (curbTopY + 18 * scaleFactor);
-            for (let p = 0; p < PARKED_PROPS.length; p++) {
-              const pr = PARKED_PROPS[p];
-              if (pr.zone !== zone || pr.yAnchor !== 'curb') continue;
-              if (pr.landmark && typeof G.v17IsLandmarkOpen === 'function' && !G.v17IsLandmarkOpen(pr.landmark)) continue;
-              const px = pr.xNorm * W;
-              const py = curbBase + pr.yOffset * scaleFactor;
-              _tv.draw(ctx, pr.kind, px, py, pr.widthPx * scaleFactor, pr.dir, 0, 'siang', true);
-            }
+        }
+
+        // Foreground curbside parked props (drawn AFTER sidewalk pedestrians & walking player!)
+        function drawCurbProps(ctx, W, H, zone, curbTopY, scaleFactor, curbBottomY) {
+          ensureLoaded();
+          if (zone < 1 || zone > 4) return;
+          const _tv = window.TrafficVarietySystem;
+          if (!_tv || typeof _tv.draw !== 'function') return;
+          const curbBase = Number.isFinite(curbBottomY) ? curbBottomY : (curbTopY + 18 * scaleFactor);
+          for (let p = 0; p < PARKED_PROPS.length; p++) {
+            const pr = PARKED_PROPS[p];
+            if (pr.zone !== zone || pr.yAnchor !== 'curb') continue;
+            if (pr.landmark && typeof G.v17IsLandmarkOpen === 'function' && !G.v17IsLandmarkOpen(pr.landmark)) continue;
+            const px = pr.xNorm * W;
+            const py = curbBase + pr.yOffset * scaleFactor;
+            _tv.draw(ctx, pr.kind, px, py, pr.widthPx * scaleFactor, pr.dir, 0, 'siang', true);
           }
         }
 
@@ -1318,7 +1323,7 @@ export function initPlayableEvents(G) {
         }
 
         ensureLoaded();
-        return { draw, tryKeyE, SPOTS };
+        return { draw, drawCurbProps, tryKeyE, SPOTS };
       })();
       // === END v16.89 SIDEWALK LIFE PACK ===
 

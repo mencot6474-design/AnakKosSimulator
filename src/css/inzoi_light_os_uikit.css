@@ -287,10 +287,15 @@ html body #modal-pc.open {
 
 html body #modal-pc.win98-mode #win11-shell,
 html body #modal-pc.win98-mode .win98-desktop-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
   width: 100vw !important;
   max-width: 100vw !important;
   height: 100dvh !important;
   max-height: 100dvh !important;
+  overflow: hidden !important;
   border-radius: 0 !important;
   background:
     radial-gradient(ellipse 65% 55% at 14% 18%, rgba(56, 189, 248, 0.52) 0%, transparent 62%),
@@ -762,14 +767,24 @@ html body #modal-pc.win98-mode .win98-taskbar .win98-tray * {
   font-size: 10.5px !important;
 }
 
-/* Mobile Landscape (Android Chrome 640-920px wide x 340-500px tall) — Zero Clipping, Zero Squish */
-@media (max-width: 920px), (max-height: 540px) {
-  html body #modal-pc.win98-mode .win98-workspace { padding: 6px 8px 4px !important; }
+/* Mobile Landscape (Android Chrome 640-960px wide x 320-540px tall) — Zero Top Clipping, Single-Row Taskbar */
+@media (max-width: 960px), (max-height: 540px) {
+  html body #modal-pc.win98-mode .win98-workspace {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding:
+      max(8px, env(safe-area-inset-top, 8px))
+      max(10px, env(safe-area-inset-right, 10px))
+      6px
+      max(10px, env(safe-area-inset-left, 10px)) !important;
+    overflow: hidden !important;
+  }
   html body #modal-pc.win98-mode .win98-desktop-shell .modal-card {
-    width: calc(100vw - 16px) !important;
-    max-width: none !important;
-    height: calc(100dvh - 48px) !important;
-    max-height: calc(100dvh - 48px) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
     border-radius: 12px !important;
   }
   html body #modal-pc .modal-head.os-titlebar { min-height: 32px !important; height: 32px !important; padding: 0 10px !important; }
@@ -802,12 +817,45 @@ html body #modal-pc.win98-mode .win98-taskbar .win98-tray * {
   html body #modal-pc .kw-card-foot { padding: 4px 0 0 0 !important; flex-wrap: wrap !important; gap: 6px !important; }
   html body #modal-pc .kw-mchip { font-size: 9.5px !important; padding: 2px 7px !important; }
   html body #modal-pc .act-pill { font-size: 10.5px !important; padding: 5px 11px !important; }
-  html body #modal-pc.win98-mode .win98-taskbar { height: 30px !important; margin: 0 auto 4px !important; padding: 2px 6px !important; gap: 4px !important; }
+  html body #modal-pc.win98-mode .win98-taskbar {
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    width: fit-content !important;
+    max-width: calc(100vw - 16px) !important;
+    margin: 0 auto max(6px, env(safe-area-inset-bottom, 6px)) !important;
+    padding: 3px 8px !important;
+    gap: 6px !important;
+    border-radius: 12px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  html body #modal-pc.win98-mode .win11-tb-center,
+  html body #modal-pc.win98-mode .win98-tray {
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    width: auto !important;
+    overflow: visible !important;
+  }
   html body #modal-pc.win98-mode .win98-taskbar button,
   html body #modal-pc.win98-mode .win98-taskbar .win98-start-btn,
-  html body #modal-pc.win98-mode .win98-taskbar .win11-tb-app { font-size: 9.5px !important; padding: 2px 6px !important; }
+  html body #modal-pc.win98-mode .win98-taskbar .win11-tb-app {
+    height: 26px !important;
+    min-height: 26px !important;
+    font-size: 10px !important;
+    padding: 2px 7px !important;
+    line-height: 1 !important;
+  }
+  html body #modal-pc.win98-mode .win98-taskbar .win11-tray-pill,
+  html body #modal-pc.win98-mode .win98-taskbar .win11-exit-btn {
+    padding: 3px 7px !important;
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+  }
   html body #modal-pc.win98-mode .win98-taskbar .win98-tray,
-  html body #modal-pc.win98-mode .win98-taskbar .win98-tray * { font-size: 9.5px !important; }
+  html body #modal-pc.win98-mode .win98-taskbar .win98-tray * { font-size: 10px !important; }
 }
 
 /* --------------------------------------------------------------------------
@@ -885,13 +933,18 @@ html body #modal-pc #win98-start-menu #btn-win98-shutdown {
 html body #modal-pc #win98-start-menu #btn-win98-shutdown:hover {
   background: #FEE2E2 !important;
 }
-@media (max-width: 920px), (max-height: 540px) {
+@media (max-width: 960px), (max-height: 540px) {
   html body #modal-pc #win98-start-menu.win98-start-menu {
-    width: 236px !important;
-    bottom: 40px !important;
-    max-height: calc(100dvh - 52px) !important;
+    width: 244px !important;
+    left: max(10px, env(safe-area-inset-left, 10px)) !important;
+    bottom: calc(max(6px, env(safe-area-inset-bottom, 6px)) + 44px) !important;
+    max-height: calc(100dvh - 60px - env(safe-area-inset-top, 0px)) !important;
     overflow-y: auto !important;
   }
+  html body #modal-pc #win98-start-menu .win98-start-stripe { padding: 7px 12px !important; font-size: 11px !important; }
+  html body #modal-pc #win98-start-menu .os-start-body { padding: 9px 10px !important; gap: 6px !important; }
+  html body #modal-pc #win98-start-menu .os-start-profile { padding: 6px 9px !important; }
+  html body #modal-pc #win98-start-menu .os-st-tile { padding: 5px 8px !important; }
 }
 
 /* ==========================================================================
