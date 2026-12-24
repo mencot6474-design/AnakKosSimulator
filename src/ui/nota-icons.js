@@ -166,7 +166,7 @@
               persist();
               const G = window.KosState || {};
               if (typeof G.showToast === 'function') {
-                G.showToast(`Target Tercapai: "${t.label}"! Cek Buku Target [T]`);
+                G.showToast(`Target selesai: ${t.label} [T]`);
               }
               if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.confirm_bright', { vol: 0.8 });
               else if (typeof G.playTone === 'function') G.playTone(660, 0.08, 'triangle', 0.05);
@@ -210,7 +210,7 @@
         setTimeout(() => G.playTone(784, 0.14, 'triangle', 0.08), 170);
       }
       if (typeof G.showToast === 'function') {
-        G.showToast(`Stempel TUNTAS! Gelar "${entry.tier.rankTitle}" + ${fmtRpShort(entry.tier.reward)} masuk saldo!`);
+        G.showToast(`TUNTAS! ${entry.tier.rankTitle} · +${fmtRpShort(entry.tier.reward)}`);
       }
       render();
     }

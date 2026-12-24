@@ -1035,7 +1035,7 @@ export function initPovShopEngine(G) {
             const cnt = G.sim.baksoBungkus || 0;
             if (cnt <= 0) {
               G.playTone(220, 0.08, 'triangle', 0.05);
-              G.showToast('Stok Bakso Bungkus kosong — beli mode Bungkus di Gerobak Bakso Mas Joko!');
+              G.showToast('Stok Bakso habis · Beli di Gerobak');
               return;
             }
             G.sim.baksoBungkus = cnt - 1;

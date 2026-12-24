@@ -763,7 +763,7 @@ export function initRoomCutscenes(G) {
                 G.sim.susu -= 1;
                 G.sim.energy = Math.min(100, G.sim.energy + 35);
                 G.sim.mood = Math.min(100, G.sim.mood + 12);
-                G.showToast('Kopi Susu Gula Aren Spesial (+Susu Kulkas)! Energi +35%, Mood +12%');
+                G.showToast('Kopi Susu · Energi +35%, Mood +12%');
               } else {
                 G.sim.energy = Math.min(100, G.sim.energy + 28);
                 G.sim.mood = Math.min(100, G.sim.mood + 8);

@@ -402,7 +402,7 @@ export function initMealsAndInteractions(G) {
         hit: built.hit,
         slotIdx
       });
-      if (!silent) G.showToast('Nasi Padang Rendang tersaji hangat di Meja Makan Dapur! Dekati & tekan [E] untuk santap.');
+      if (!silent) G.showToast('Nasi Padang siap di meja dapur [E]');
     }
 
     function spawnTableTrash() { G.sim.cleanliness = 100; }
@@ -495,7 +495,7 @@ export function initMealsAndInteractions(G) {
       G.sim.mood = Math.min(100, G.sim.mood + Math.min(10, 3 + count * 2));
       G.updateSimHUD();
       if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
-      G.showToast(`${count} sampah dibuang ke tong pedal! Kebersihan 100%, Mood meningkat.`);
+      G.showToast(`${count} sampah dibuang · Bersih 100%`);
     }
 
     function initStarterMealsAndTrash() {
@@ -1256,7 +1256,7 @@ export function initMealsAndInteractions(G) {
             if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
             if (typeof G.renderStreetMap2DCanvas === 'function') G.renderStreetMap2DCanvas();
             G.updateSimHUD();
-            G.showToast(`Keluar dari IGD RS Melati (Zona 3) · Hari ke-${G.sim.day}. Jaga energi & makan rutin ya!`);
+            G.showToast(`Keluar IGD · Hari ke-${G.sim.day}`);
           });
         }
         const md = document.getElementById('modal-day');

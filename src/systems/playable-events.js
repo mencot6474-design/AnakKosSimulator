@@ -764,7 +764,7 @@ export function initPlayableEvents(G) {
           const meta = EVENT_META[evId];
           if (!meta) return;
           if (typeof G.streetMap2DState === 'undefined' || !G.streetMap2DState.open) {
-            if (typeof G.showToast === 'function') G.showToast(`Keluar ke Jalan Melati lalu datangi ${meta.locationText}!`);
+            if (typeof G.showToast === 'function') G.showToast(`Ke Jalan Melati → ${meta.locationText}`);
             return;
           }
           if (isNearLandmark(G.streetMap2DState, G.STREET_MAP_2D_LANDMARKS, meta.landmarkId)) {
@@ -776,7 +776,7 @@ export function initPlayableEvents(G) {
             G.navigateStreetMap2D(meta.landmarkId);
           }
           if (typeof G.showToast === 'function') {
-            G.showToast(`Menuju ${meta.locationText} — tekan [E] setibanya di lokasi!`);
+            G.showToast(`Menuju ${meta.locationText} [E]`);
           }
         }
 
@@ -820,7 +820,7 @@ export function initPlayableEvents(G) {
                   if (Math.abs(smState.worldX - SPEED_BUMPS[i]) < 24) {
                     liveRun.bumpCd = 1.25;
                     liveRun.integrity = Math.max(35, liveRun.integrity - 14);
-                    if (typeof G.showToast === 'function') G.showToast('Kuah bakso goyang! Pelanin saat lewat polisi tidur!');
+                    if (typeof G.showToast === 'function') G.showToast('Pelan! Kuah bakso hampir tumpah');
                     if (typeof G.playTone === 'function') G.playTone(150, 0.09, 'sawtooth', 0.05);
                     break;
                   }
@@ -830,7 +830,7 @@ export function initPlayableEvents(G) {
             if (liveRun.timer <= 0) {
               liveRun = null;
               clearActiveEvent();
-              if (typeof G.showToast === 'function') G.showToast('Waktu event jalanan habis! Coba lagi di event berikutnya.');
+              if (typeof G.showToast === 'function') G.showToast('Waktu event habis');
             }
           }
           syncLiveHud();

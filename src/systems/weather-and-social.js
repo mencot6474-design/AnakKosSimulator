@@ -86,9 +86,9 @@ export function initWeatherAndSocial(G) {
           syncWxHud();
           if (G.sfx && typeof G.sfx.syncEnvironment === 'function') G.sfx.syncEnvironment();
           if (!silent && prev !== wxState.kind) {
-            if (wxState.kind === 'hujan') G.showToast('Hujan deras turun di Jalan Melati! Tarif KosJek/KosCar naik +40%!');
-            else if (wxState.kind === 'gerimis') G.showToast('Gerimis mulai turun · Bonus tarif KosJek/KosCar +20%!');
-            else G.showToast('Hujan reda, langit Jalan Melati kembali cerah.');
+            if (wxState.kind === 'hujan') G.showToast('Hujan deras · Tarif KosJek +40%');
+            else if (wxState.kind === 'gerimis') G.showToast('Gerimis · Tarif KosJek +20%');
+            else G.showToast('Cuaca kembali cerah');
           }
         }
 
@@ -116,7 +116,7 @@ export function initWeatherAndSocial(G) {
                 wxState.coldWarned = true;
                 G.sim.mood = Math.max(0, (G.sim.mood || 0) - 8);
                 G.sim.energy = Math.max(5, (G.sim.energy || 0) - 10);
-                G.showToast('Kehujanan & agak masuk angin! Berteduh di kos, pakai Mobil KosCar, atau beli Vitamin RS Melati.');
+                G.showToast('Kehujanan! Berteduh atau minum vitamin');
               }
             } else {
               wxState.wetExposure = Math.max(0, wxState.wetExposure - dt * 2);
@@ -224,7 +224,7 @@ export function initWeatherAndSocial(G) {
               G.sim.money += 24000;
               G.sim.mood = Math.min(100, (G.sim.mood || 0) + 10);
               addAffinity('joko', 2);
-              G.showToast('Pesanan beres! Mas Joko kasih +Rp 24.000 & Akrab +2!');
+              G.showToast('Selesai · +Rp 24.000 · Akrab +2');
             }
           },
           {
@@ -237,7 +237,7 @@ export function initWeatherAndSocial(G) {
               G.sim.money += 20000;
               G.sim.mie = (G.sim.mie || 0) + 1;
               addAffinity('warung', 2);
-              G.showToast('Pak Warung senang! Dapat +Rp 20.000, +1 Mi Instan & Akrab +2!');
+              G.showToast('Selesai · +Rp 20.000 · +1 Mi · Akrab +2');
             }
           },
           {
@@ -252,7 +252,7 @@ export function initWeatherAndSocial(G) {
               G.sim.money += pay;
               G.sim.mood = Math.min(100, (G.sim.mood || 0) + 15);
               addAffinity('sari', 2);
-              G.showToast(`Penumpang selamat sampai rumah! Dapat +Rp ${pay.toLocaleString('id-ID')} & Mood +15!`);
+              G.showToast(`Selesai · +Rp ${pay.toLocaleString('id-ID')} · Mood +15`);
             }
           },
           {
@@ -268,7 +268,7 @@ export function initWeatherAndSocial(G) {
                 G._setStreetHeat(Math.max(0, (G.streetCrimeState.heat || 0) - 1));
               }
               addAffinity('hendra', 2);
-              G.showToast('Aiptu Hendra apresiasi bantuanmu! +Rp 22.000, Heat -1 & Akrab +2!');
+              G.showToast('Bantu Polisi · +Rp 22.000 · Heat -1');
             }
           }
         ];
@@ -307,7 +307,7 @@ export function initWeatherAndSocial(G) {
           saveSoc();
           if (nextLv > prevLv) {
             const npc = NPC_ROSTER.find((n) => n.id === npcId);
-            if (npc) G.showToast(`Kedekatan ${npc.name} naik ke Lv ${nextLv}: ${npc.perks[nextLv]}!`);
+            if (npc) G.showToast(`${npc.name} Lv ${nextLv} · ${npc.perks[nextLv]}`);
           }
         }
 

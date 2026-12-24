@@ -265,7 +265,7 @@ export function initSmartphoneOS(G) {
         const activePadang = G.mealTrashSystem.meals.filter((m) => m && m.type === 'warteg').length;
         if (activePadang >= 3) {
           G.playTone(220, 0.09, 'triangle', 0.05);
-          G.showToast('Meja penuh (maks. 3 Nasi Padang)! Santap dulu sebelum beli lagi.');
+          G.showToast('Meja penuh (maks. 3 Nasi Padang)');
           return;
         }
       }
@@ -1149,13 +1149,13 @@ export function initSmartphoneOS(G) {
     function useMie() {
       if (G.pcCutscene.active || G.sleepCutscene.active || G.kitchenCutscene.active) return;
       if (!G.isCharacterInKitchen()) {
-        G.showToast('Masuk ke dapur dulu untuk masak & makan Mi!');
+        G.showToast('Masuk dapur dulu untuk masak mi');
         G.playTone(230, 0.09, 'triangle', 0.05);
         return;
       }
       if (G.sim.mie <= 0) { G.showToast('Stok Mi Cup habis! Beli di Toko PC/HP'); return; }
       if (!G.state.stoveOn) {
-        G.showToast('Nyalakan kompor induksi dulu sebelum masak Mi! (Tekan E / klik kompor)');
+        G.showToast('Nyalakan kompor dulu [E]');
         G.playTone(230, 0.09, 'triangle', 0.05);
         return;
       }
@@ -1164,19 +1164,19 @@ export function initSmartphoneOS(G) {
         G.sim.mieWarnedToday = true;
         G.sim.mood = Math.max(0, G.sim.mood - 6);
         G.sim.energy = Math.max(0, G.sim.energy - 5);
-        G.showToast('Lambung Anak Kos protes! Kebanyakan makan mi instan nih (Mood -6%, Energi -5%). Besok coba Nasi Padang ya!');
+        G.showToast('Kebanyakan mi! Mood -6%, Energi -5%');
       }
       G.startKitchenCutscene('mie', true);
     }
     function useKopi() {
       if (G.pcCutscene.active || G.sleepCutscene.active || G.kitchenCutscene.active) return;
       if (!G.isCharacterInKitchen()) {
-        G.showToast('Masuk ke dapur dulu untuk seduh & minum Kopi!');
+        G.showToast('Masuk dapur dulu untuk seduh kopi');
         G.playTone(230, 0.09, 'triangle', 0.05);
         return;
       }
       if (G.sim.kopi <= 0) { G.showToast('Stok Kopi habis! Beli di Toko PC/HP'); return; }
-      if (G.sim.kwh <= 0) { G.showToast('Listrik mati! Beli token dulu untuk mesin espresso'); return; }
+      if (G.sim.kwh <= 0) { G.showToast('Listrik mati · Isi token PLN'); return; }
       G.startKitchenCutscene('coffee', true);
     }
     document.getElementById('slot-mie').addEventListener('click', useMie);

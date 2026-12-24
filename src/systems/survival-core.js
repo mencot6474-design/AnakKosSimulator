@@ -329,7 +329,7 @@ export function initSurvivalCore(G) {
             bimaChat.messages.push({ from: 'me', text: 'Nih gue transfer 100rb dulu ya, jangan lupa balikin!' });
             bimaChat.messages.push({ from: 'them', text: 'Mantap jiwa bro!! Berkah selalu, akhir bulan gue ganti ya 🙏' });
           }
-          G.showToast('Pinjemin Bima Rp 100.000 (+12% Mood, semoga beneran dibalikin!).');
+          G.showToast('Pinjami Bima Rp 100rb · Mood +12%');
         }
       } else {
         sim.mood = Math.max(0, sim.mood - 2);

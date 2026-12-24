@@ -545,7 +545,7 @@ export function initShowroomJaya(G) {
                   footerHint: 'Showroom Jaya Motor & Mobil'
                 });
               }
-              G.showToast(`Leasing: ${lv.name} dititip sementara di Showroom sampai cicilan dibayar.`);
+              G.showToast(`${lv.name} dititip Leasing · Bayar cicilan`);
             } else {
               if (typeof G.pushPhoneNotification === 'function') {
                 G.pushPhoneNotification({

@@ -176,7 +176,7 @@ export function initStreet2DRenderer(G) {
           G.sim.burnout = false;
           G.sim.mood = Math.min(100, (G.sim.mood || 0) + 8);
           if (typeof G.syncKosWorkRigBar === 'function') G.syncKosWorkRigBar();
-          if (typeof G.showToast === 'function') G.showToast('Angin luar bikin kepala plong lagi! Sumpek ilang (+8% Mood).');
+          if (typeof G.showToast === 'function') G.showToast('Udara segar · Sumpek hilang (+8% Mood)');
         }
       }
       G.updateStreetMap2DAvatar();

@@ -695,6 +695,12 @@ html body #street-map-2d #kj2d-offer-card #kj2d-btn-accept {
   border: 1px solid rgba(52, 211, 153, 0.65) !important;
   color: #ffffff !important; border-radius: 10px !important; box-shadow: none !important;
 }
+html body #street-map-2d #kj2d-offer-card #kj2d-btn-accept.is-locked {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border: 1px dashed rgba(251, 191, 36, 0.55) !important;
+  color: #fde68a !important;
+  cursor: not-allowed !important;
+}
 html body #street-map-2d #kj2d-active-bar,
 html body #street-map-2d #kj2d-radar-strip {
   background: rgba(24, 30, 38, 0.84) !important;

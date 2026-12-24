@@ -1014,7 +1014,8 @@ export function initRoomDecorAndCamera(G) {
       el.textContent = txt;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      const showMs = Math.min(3600, Math.max(2200, 1400 + txt.length * 30));
+      toastTimer = setTimeout(() => el.classList.remove('show'), showMs);
     }
 
     function toggleLamps() {

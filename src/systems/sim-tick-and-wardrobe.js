@@ -79,13 +79,13 @@ export function initSimTickAndWardrobe(G) {
       if (!G.sim.lowStatusWarned) G.sim.lowStatusWarned = { energy: false, hunger: false };
       if (G.sim.energy <= 15 && G.sim.energy > 0 && !G.sim.lowStatusWarned.energy) {
         G.sim.lowStatusWarned.energy = true;
-        G.showToast('Energi hampir habis! Jalan melambat — segera tidur atau minum kopi.');
+        G.showToast('Energi hampir habis · Segera istirahat');
       } else if (G.sim.energy > 25 && G.sim.lowStatusWarned.energy) {
         G.sim.lowStatusWarned.energy = false;
       }
       if (G.sim.hunger <= 10 && G.sim.hunger > 0 && !G.sim.lowStatusWarned.hunger) {
         G.sim.lowStatusWarned.hunger = true;
-        G.showToast('Perut keroncongan! Jalan melambat — segera makan di dapur.');
+        G.showToast('Lapar! Segera makan di dapur');
       } else if (G.sim.hunger > 20 && G.sim.lowStatusWarned.hunger) {
         G.sim.lowStatusWarned.hunger = false;
       }
@@ -108,7 +108,7 @@ export function initSimTickAndWardrobe(G) {
       G.sim.kwh = Math.max(0, G.sim.kwh - dt * kwhRate);
       if (G.sim.kwh <= 0 && pcRunning && typeof G.closePcModal === 'function') {
         G.closePcModal();
-        G.showToast('Token listrik 0 kWh! PC mati mendadak — beli token di HP [3]!');
+        G.showToast('Listrik 0 kWh! Isi token di HP [3]');
       }
       if (G.sim.kwh <= 0) {
         const prevFresh = G.sim.fridgeFreshness;
@@ -128,7 +128,7 @@ export function initSimTickAndWardrobe(G) {
           }
           if (spoiledAny) {
             if (typeof G.syncFridgeUI === 'function') G.syncFridgeUI();
-            G.showToast('Listrik mati terlalu lama! Bahan segar & makanan di kulkas basi!');
+            G.showToast('Listrik mati · Isi kulkas basi!');
           }
         }
       } else if (G.sim.fridgeFreshness < 100) {
@@ -140,7 +140,7 @@ export function initSimTickAndWardrobe(G) {
       if (G.sim.kwh > 0 && G.sim.kwh <= 2.0) {
         if (!G.sim.kwhLowWarned) {
           G.sim.kwhLowWarned = true;
-          G.showToast('Token listrik KRITIS (<= 2.0 kWh)! Meteran bunyi tit-tit-tit — segera beli token di HP [3]!');
+          G.showToast('Token kritis (≤2 kWh) · Beli di HP [3]');
         }
         G.sim.beepTimer += dt;
         const interval = G.sim.kwh <= 0.8 ? 1.75 : 2.85;
@@ -1555,9 +1555,9 @@ export function initSimTickAndWardrobe(G) {
         if (healthPill) {
           healthPill.addEventListener('click', () => {
             if (G.sim.gastritis) {
-              G.showToast('Kena Asam Lambung! Pergi ke Klinik & RS Melati di Zona 3 (Jalan Raya Melati).');
+              G.showToast('Asam Lambung! Berobat ke RS Melati (Zona 3)');
             } else {
-              G.showToast('Buff Imun Kuat aktif: drain energi hemat 35% & kebal Asam Lambung!');
+              G.showToast('Imun Kuat aktif · Energi hemat 35%');
             }
           });
         }
@@ -1759,7 +1759,7 @@ export function initSimTickAndWardrobe(G) {
           const modal = document.getElementById('polsek-melati-modal');
           if (!modal || !modal.classList.contains('open')) return;
           if (polsekState.patrolStopActive && !force) {
-            G.showToast('Selesaikan pemeriksaan patroli dulu (Bayar Denda atau Kerja Sosial 1 Hari).');
+            G.showToast('Selesaikan pemeriksaan patroli dulu');
             return;
           }
           polsekState.patrolStopActive = false;
@@ -1849,7 +1849,7 @@ export function initSimTickAndWardrobe(G) {
             G.updateSimHUD();
             if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
             setOfficerLine('Resmi diterbitkan! SKCK & Surat Jalan KosJek aktif permanen: setiap orderan KosJek sekarang dapat bonus tip +15%!');
-            G.showToast('SKCK & Surat Jalan aktif! Bonus tip KosJek +15% permanen!');
+            G.showToast('SKCK aktif · Bonus tip KosJek +15%');
             G.playTone(523.25, 0.07, 'triangle', 0.05);
             setTimeout(() => G.playTone(783.99, 0.12, 'triangle', 0.05), 85);
             return;
@@ -1881,7 +1881,7 @@ export function initSimTickAndWardrobe(G) {
             G.updateSimHUD();
             if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
             setOfficerLine('Denda ketertiban ' + fmtRp(fineAmt) + ' lunas! Catatan Heat kembali 0/3 (Aman). Hati-hati dan jaga ketertiban ya, Bang.');
-            G.showToast('Denda lunas! Status Heat kembali 0/3 (Aman).');
+            G.showToast('Denda lunas · Heat 0/3 (Aman)');
             G.playTone(587.33, 0.08, 'triangle', 0.05);
             return;
           }
@@ -1898,7 +1898,7 @@ export function initSimTickAndWardrobe(G) {
             closePolsekMelatiModal(true);
             // Advance cleanly to next morning with Heat 0 & Energy 80% (zero money lost, anti-softlock!)
             if (typeof G.finishNextDay === 'function') {
-              G.finishNextDay('Selesai kerja sosial 1 hari di Polsek Melati · Heat bersih 0/3!');
+              G.finishNextDay('Kerja sosial selesai · Heat 0/3');
               G.sim.energy = Math.max(80, G.sim.energy || 80);
               G.updateSimHUD();
             } else {
@@ -1906,7 +1906,7 @@ export function initSimTickAndWardrobe(G) {
               G.sim.minutes = 7 * 60 + 30;
               G.sim.energy = 80;
               G.updateSimHUD();
-              G.showToast('Selesai kerja sosial 1 hari di Polsek Melati · Heat bersih 0/3!');
+              G.showToast('Kerja sosial selesai · Heat 0/3');
             }
             return;
           }

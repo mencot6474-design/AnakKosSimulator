@@ -176,7 +176,7 @@ export function initKosWorkAndFridge(G) {
       if (engSavePct > 0) gearParts.push(`-${engSavePct}% energi`);
       if (timeSavePct > 0) gearParts.push(`-${timeSavePct}% durasi`);
       const gearSummary = gearParts.length ? `Bonus Gear: ${gearParts.join(' · ')}` : '';
-      G.showToast(`Hasil "${jobName}" terkirim! ${gearSummary ? gearSummary + ' · ' : ''}Menunggu transfer di HP...`);
+      G.showToast(`"${jobName}" terkirim · Tunggu transfer HP`);
       if (typeof G.queueFreelancePayout === 'function') {
         G.queueFreelancePayout(jobName, totalPay, earnedBonus, gearSummary);
       }
@@ -550,7 +550,7 @@ export function initKosWorkAndFridge(G) {
         G.sim.wifiOverdue = false;
         if (typeof G.logPhoneTx === 'function') G.logPhoneTx('Patungan Wi-Fi Kos', V17_WIFI_BILL_COST, 'out', { sender: 'Ibu Kos' });
         G.playTone(660, 0.08, 'triangle', 0.05);
-        G.showToast('Wi-Fi kos lunas! Koneksi nyala lagi, gas kerja.');
+        G.showToast('Wi-Fi lunas · Siap kerja!');
         syncKosWorkRigBar();
         G.updateSimHUD();
       });
@@ -558,26 +558,26 @@ export function initKosWorkAndFridge(G) {
     const _burnoutPill = document.getElementById('burnout-status-pill');
     if (_burnoutPill) {
       _burnoutPill.addEventListener('click', () => {
-        G.showToast('Kepala lagi sumpek gara-gara ngurung di kamar. Keluar kos dulu biar plong!');
+        G.showToast('Sumpek di kamar · Keluar kos dulu');
       });
     }
     document.querySelectorAll('[data-job]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const j = jobs[btn.dataset.job];
         if (!j) return;
-        if (G.sim.wifiOverdue) { G.showToast('Wi-Fi kos lagi diputus! Lunasin Rp 60rb dulu di atas.'); return; }
+        if (G.sim.wifiOverdue) { G.showToast('Wi-Fi putus · Bayar Rp 60rb dulu'); return; }
         if (typeof G.v17IsNightCurfew === 'function' && G.v17IsNightCurfew()) {
           const luckyId = G.v17GetNightFreelanceJob();
           if (luckyId !== j.id) {
-            G.showToast('Klien lagi pada tidur jam segini. Cek lagi besok pagi atau tunggu hoki lembur dadakan.');
+            G.showToast('Klien tidur · Cek besok pagi');
             return;
           }
         }
-        if ((G.sim.jobsToday || 0) >= V17_MAX_JOBS_PER_DAY) { G.showToast('Antrean klien hari ini penuh (3/3). Cari tambahan di jalanan atau lanjut besok.'); return; }
-        if (j.minDone && (G.sim.freelanceDone || 0) < j.minDone) { G.showToast(`Klien belum percaya! Beresin ${j.minDone - (G.sim.freelanceDone || 0)} job kecil dulu buat buka Fix Bug.`); return; }
-        if (G.sim.kwh < j.kwh) { G.showToast('Token listrik nggak cukup buat nyalain PC! Isi token PLN dulu.'); return; }
-        if (G.sim.energy < j.energy) { G.showToast('Energi kurang! Tidur atau minum kopi dulu.'); return; }
-        if (G.sim.hunger < 12) { G.showToast('Perut kosong banget, makan dulu biar bisa mikir.'); return; }
+        if ((G.sim.jobsToday || 0) >= V17_MAX_JOBS_PER_DAY) { G.showToast('Kuota job penuh (3/3) · Lanjut besok'); return; }
+        if (j.minDone && (G.sim.freelanceDone || 0) < j.minDone) { G.showToast(`Butuh ${j.minDone - (G.sim.freelanceDone || 0)} job lagi untuk Fix Bug`); return; }
+        if (G.sim.kwh < j.kwh) { G.showToast('Listrik kurang · Isi token PLN'); return; }
+        if (G.sim.energy < j.energy) { G.showToast('Energi kurang · Istirahat dulu'); return; }
+        if (G.sim.hunger < 12) { G.showToast('Lapar · Makan dulu'); return; }
         G.sim.activeJob = j;
         puzzleState.job = j;
         puzzleState.step = 0;
@@ -984,7 +984,7 @@ export function initKosWorkAndFridge(G) {
         G.sim.mood = Math.min(100, G.sim.mood + 5);
         G.playTone(640, 0.11, 'sine', 0.055);
         G.updateSimHUD();
-        G.showToast('Segar! Minum Air Dingin dari kulkas (+10% Energi, +5% Mood)');
+        G.showToast('Air Dingin · Energi +10%, Mood +5%');
       } else if (key === 'susu') {
         if (G.sim.fridgeFreshness <= 0) { G.showToast('Susu di kulkas basi karena listrik mati!'); return; }
         G.sim.susu = Math.max(0, G.sim.susu - 1);
@@ -993,7 +993,7 @@ export function initKosWorkAndFridge(G) {
         G.sim.mood = Math.min(100, G.sim.mood + 6);
         G.playTone(580, 0.12, 'sine', 0.055);
         G.updateSimHUD();
-        G.showToast('Mantap! Minum Susu UHT Dingin (+14% Energi, +10% Lapar, +6% Mood)');
+        G.showToast('Susu UHT · Energi +14%, Lapar +10%');
       } else if (key === 'snack') {
         if (G.sim.fridgeFreshness <= 0) { G.showToast('Camilan di kulkas basi karena listrik mati!'); return; }
         G.sim.snack = Math.max(0, G.sim.snack - 1);
@@ -1011,7 +1011,7 @@ export function initKosWorkAndFridge(G) {
           return;
         } else if (!G.state.stoveOn) {
           G.playTone(340, 0.09, 'sine', 0.05);
-          G.showToast('Nyalakan kompor induksi dulu lalu tekan [1] untuk masak Mi Spesial Telur');
+          G.showToast('Nyalakan kompor [E] lalu tekan [1]');
           putBackFridgeItem();
           return;
         } else {

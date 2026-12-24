@@ -29,6 +29,7 @@ export function initStreet3DAndMissions(G) {
   G.clearKosJekMeshes = clearKosJekMeshes;
   G._getPlayerKosJekDistMeters = _getPlayerKosJekDistMeters;
   G._generateKosJekOffer = _generateKosJekOffer;
+  G.isKosJekRidingVehicle = isKosJekRidingVehicle;
   G.acceptKosJekOffer = acceptKosJekOffer;
   G.skipKosJekOffer = skipKosJekOffer;
   G.cancelCourierMission = cancelCourierMission;
@@ -683,7 +684,7 @@ export function initStreet3DAndMissions(G) {
       G.updateSimHUD();
       G.updateBeatDragHud();
       G.playTone(580, 0.09, 'sine', 0.055);
-      G.showToast(`Isi bensin di ${sourceLabel}! BBM kini ${Math.round(vehicleState.fuel)}%`);
+      G.showToast(`Isi bensin selesai · BBM ${Math.round(vehicleState.fuel)}%`);
       return true;
     }
 
@@ -700,7 +701,7 @@ export function initStreet3DAndMissions(G) {
       } else if (G.sim.money >= 5000) {
         refuelBeatDrag(50, 5000, st.name);
       } else {
-        G.showToast('Saldo kurang untuk beli bensin (min. Rp 5.000). Mode dorong tetap aktif!');
+        G.showToast('Saldo kurang (min. Rp 5.000)');
       }
     }
 
@@ -1087,7 +1088,7 @@ export function initStreet3DAndMissions(G) {
       if (isNight && Math.random() > 0.33) {
         if (isManualPulse) {
           G.playTone(250, 0.08, 'sine', 0.035);
-          G.showToast('Orderan lagi sepi banget jam segini, belum ada yang nyangkut...');
+          G.showToast('Orderan lagi sepi jam segini');
         }
         return false;
       }
@@ -1180,9 +1181,25 @@ export function initStreet3DAndMissions(G) {
       return true;
     }
 
+    function isKosJekRidingVehicle() {
+      if (typeof streetWorld === 'undefined' || streetWorld.zone !== 'street' || streetWorld.shopOpen) return false;
+      const in2d = (typeof G.isStreetMap2DActive === 'function' && G.isStreetMap2DActive());
+      if (in2d) {
+        return Boolean(typeof G.streetMap2DState !== 'undefined' && G.streetMap2DState.mode === 'bike');
+      }
+      return Boolean(typeof vehicleState !== 'undefined' && vehicleState.riding);
+    }
+
     function acceptKosJekOffer() {
       const offer = kosjekState.pendingOffer;
       if (!offer || kosjekState.activeOrder) return false;
+      if (!isKosJekRidingVehicle()) {
+        G.playTone(230, 0.08, 'sine', 0.05);
+        G.showToast('Naik kendaraan dulu');
+        if (typeof G.syncKosJek2DOverlay === 'function') G.syncKosJek2DOverlay();
+        if (G.phoneState && G.phoneState.open && G.phoneState.activeApp === 'kosjek') G.renderPhoneApp('kosjek');
+        return false;
+      }
       kosjekState.pendingOffer = null;
       kosjekState.activeOrder = {
         id: offer.id,
@@ -1228,7 +1245,7 @@ export function initStreet3DAndMissions(G) {
       G.playTone(587.33, 0.09, 'triangle', 0.06);
       setTimeout(() => G.playTone(880, 0.12, 'triangle', 0.06), 80);
       const tTitle = offer.type === 'ride' ? offer.preset.name : offer.preset.item;
-      G.showToast(`Order diterima! Jemput ${tTitle} di ${offer.pickup.name}.`);
+      G.showToast(`Order diterima · Jemput di ${offer.pickup.name}`);
       updateCourierMissionHud();
       if (typeof G.syncKosJek2DOverlay === 'function') G.syncKosJek2DOverlay();
       if (typeof G.syncStreetMap2DZoneUI === 'function') G.syncStreetMap2DZoneUI();
@@ -1266,7 +1283,7 @@ export function initStreet3DAndMissions(G) {
       saveKosJekSave();
       if (!silent) {
         G.playTone(260, 0.1, 'sine', 0.05);
-        G.showToast('Order KosJek dibatalkan. Rating sedikit turun.');
+        G.showToast('Order dibatalkan · Rating turun');
       }
       updateCourierMissionHud();
       if (typeof G.syncKosJek2DOverlay === 'function') G.syncKosJek2DOverlay();

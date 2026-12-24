@@ -754,6 +754,7 @@
   #gta-phone-screen .km-chip { background: #FFFFFF !important; color: var(--light-ink) !important; border: 1px solid var(--light-border) !important; font-size: 11px !important; font-weight: 700 !important; border-radius: 999px !important; }
   #gta-phone-screen .km-chip.active { background: var(--light-blue) !important; color: #FFFFFF !important; border-color: transparent !important; }
   #gta-phone-screen .km-add, #gta-phone-screen .kj-btn-accept { background: var(--light-blue) !important; color: #FFFFFF !important; font-weight: 800 !important; border: none !important; border-radius: 8px !important; cursor: pointer !important; }
+  #gta-phone-screen .kj-btn-accept.is-locked { background: #FEF3C7 !important; color: #92400E !important; border: 1px dashed #D97706 !important; cursor: not-allowed !important; }
   #gta-phone-screen .gta-home-bar-zone { height: 24px !important; flex: 0 0 24px !important; background: #FFFFFF !important; border-top: 1px solid var(--light-border) !important; display: flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; }
   #gta-phone-screen .gta-home-bar { width: 96px !important; height: 4px !important; border-radius: 99px !important; background: #94A3B8 !important; }
 
@@ -2460,10 +2461,10 @@ body #modal-pln.modal-backdrop .pln-shell {
     line-height: 1.25 !important;
     text-shadow: none !important;
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14) !important;
-    white-space: nowrap !important;
-    max-width: min(88vw, 380px) !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    white-space: normal !important;
+    max-width: min(92vw, 420px) !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
   }
 
 /* --- Extracted style #22 (id="v1794-fullscreen-modals") --- */

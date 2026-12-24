@@ -393,7 +393,7 @@ export function initStreetBrawl(G) {
           if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
           if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
           closeNyopetMiniGame();
-          if (typeof G.showToast === 'function') G.showToast(`Kabur! -${fleeCost} Energi${G.streetMap2DState.mode === 'bike' ? ' (cepat naik BeAT Drag!)' : ''}.`);
+          if (typeof G.showToast === 'function') G.showToast(`Kabur! -${fleeCost} Energi`);
         });
         return { ok: false, gain: 0 };
       }

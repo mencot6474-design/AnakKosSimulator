@@ -46,7 +46,7 @@
       try { wk.call(el); return true; } catch (_) {}
     }
     if (typeof window.showToast === 'function') {
-      window.showToast('Browser ini belum dukung Fullscreen langsung. Pakai menu Tambah ke Layar Utama.');
+      window.showToast('Fullscreen tak didukung · Pakai Layar Utama');
     }
     return false;
   }

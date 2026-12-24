@@ -315,7 +315,7 @@ export function createStreetCombat2D(G, deps) {
       const bark = ANGRY_BARKS[Math.floor(Math.random() * ANGRY_BARKS.length)];
       if (typeof showNpcBubble === 'function') showNpcBubble(npcInfo.id, bark, 'alert', 2.6);
       if (typeof G.showToast === 'function' && !provokedByHit) {
-        G.showToast(`Gulet Jalanan vs ${cfg.label}! Pukul [J] / Tendang [K] langsung di jalan!`);
+        G.showToast(`Gulet vs ${cfg.label} · [J] Pukul [K] Tendang`);
       }
       G.playTone(215, 0.12, 'sawtooth', 0.055);
       syncHud();
@@ -326,12 +326,12 @@ export function createStreetCombat2D(G, deps) {
   function startFight(npcId) {
     if (!G.streetMap2DState || !G.streetMap2DState.open) return false;
     if (typeof G.v17IsNightCurfew === 'function' && G.v17IsNightCurfew()) {
-      if (typeof G.showToast === 'function') G.showToast('Jalanan lagi kosong malam-malam, nggak ada lawan.');
+      if (typeof G.showToast === 'function') G.showToast('Jalanan sepi · Belum ada lawan');
       return false;
     }
     const info = findNpcEntity(npcId || 'warga') || listZoneNpcs()[0];
     if (!info) {
-      if (typeof G.showToast === 'function') G.showToast('Tidak ada warga di sekitar sini untuk diajak ribut.');
+      if (typeof G.showToast === 'function') G.showToast('Tidak ada lawan di sekitar');
       return false;
     }
     // Pull player facing toward target
@@ -367,7 +367,7 @@ export function createStreetCombat2D(G, deps) {
         setTimeout(() => G.playTone(783.99, 0.16, 'triangle', 0.08), 85);
       }
       if (typeof G.showToast === 'function') {
-        G.showToast(`${en.label} tumbang! Loot +${G._formatMap2DRp(loot)}, Mood +6, Energi -8.`);
+        G.showToast(`Menang! +${G._formatMap2DRp(loot)} · Mood +6`);
       }
       en.state = 'ko';
       en.koTimer = 1.65;
@@ -410,7 +410,7 @@ export function createStreetCombat2D(G, deps) {
       }
       const feeNote = igdFee > 0 ? `Biaya IGD ${G._formatMap2DRp(igdFee)}` : 'Biaya IGD gratis (subsidi warga)';
       if (typeof G.showToast === 'function') {
-        G.showToast(`Babak belur! Warga antar ke IGD RS Melati (Zona 3). ${feeNote}.`);
+        G.showToast(`Pingsan · Masuk IGD Zona 3 (${feeNote})`);
       }
       syncHud();
       return;

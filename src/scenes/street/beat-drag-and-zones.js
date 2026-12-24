@@ -26,6 +26,7 @@ export function initBeatDragAndZones(G) {
       const st = G.kosjekState;
       const offer = st.pendingOffer;
       const ord = st.activeOrder;
+      const canAccept = (typeof G.isKosJekRidingVehicle === 'function') ? G.isKosJekRidingVehicle() : false;
 
       const statusCard = `
         <div class="kj-status-card ${st.online ? 'is-online' : ''}">
@@ -33,7 +34,7 @@ export function initBeatDragAndZones(G) {
             <span class="kj-dot ${st.online ? 'online' : ''}"></span>
             <div>
               <div class="kj-status-title">${st.online ? 'ONLINE · Siap Narik' : 'OFFLINE · Istirahat'}</div>
-              <div class="kj-status-sub">${ord ? 'Sedang menjalankan order aktif' : (st.online ? 'Siap menerima order di Peta Jalanan 2D' : 'Aktifkan untuk mulai terima order')}</div>
+              <div class="kj-status-sub">${ord ? 'Sedang menjalankan order aktif' : (st.online ? (canAccept ? 'Siap menerima order di Peta Jalanan 2D' : 'Naik kendaraan untuk terima order') : 'Aktifkan untuk mulai terima order')}</div>
             </div>
           </div>
           <button type="button" class="kj-toggle-btn ${st.online ? 'online' : ''}" id="kj-toggle-online">${st.online ? 'ONLINE' : 'OFFLINE'}</button>
@@ -155,7 +156,7 @@ export function initBeatDragAndZones(G) {
                 </div>
                 <div class="kj-actions">
                   <button type="button" class="kj-btn kj-btn-skip" id="kj-btn-skip">Tolak</button>
-                  <button type="button" class="kj-btn kj-btn-accept" id="kj-btn-accept">Terima Order</button>
+                  <button type="button" class="kj-btn kj-btn-accept ${canAccept ? '' : 'is-locked'}" id="kj-btn-accept" ${canAccept ? '' : 'aria-disabled="true" title="Naik kendaraan dulu"'}>${canAccept ? 'Terima Order' : 'Naik dulu'}</button>
                 </div>
               </div>
             </div>`;
@@ -619,8 +620,10 @@ export function initBeatDragAndZones(G) {
       }
       applyBeatDragRiderPose();
       updateBeatDragHud();
+      if (typeof G.syncKosJek2DOverlay === 'function') G.syncKosJek2DOverlay();
+      if (G.phoneState && G.phoneState.open && G.phoneState.activeApp === 'kosjek') G.renderPhoneApp('kosjek');
       G._ensureEngineAudioNodes();
-      G.showToast(G.vehicleState.fuel > 0 ? 'Naik BeAT Drag! WASD jalan · Shift gas · Space rem · [M] KosJek · [E] turun' : 'Bensin habis! Mode dorong (6 km/j) — isi di Warung Madura/Bengkel Jaya [F]');
+      G.showToast(G.vehicleState.fuel > 0 ? 'Naik BeAT · WASD gas · [E] turun' : 'Bensin habis · Mode dorong [F] isi');
     }
 
     function dismountBeatDrag(silent = false) {
@@ -659,6 +662,8 @@ export function initBeatDragAndZones(G) {
       G.clearExhaustSmoke();
       G.saveBeatDragState();
       updateBeatDragHud();
+      if (typeof G.syncKosJek2DOverlay === 'function') G.syncKosJek2DOverlay();
+      if (G.phoneState && G.phoneState.open && G.phoneState.activeApp === 'kosjek') G.renderPhoneApp('kosjek');
       if (!silent) {
         if (typeof G.playTone === 'function') G.playTone(260, 0.08, 'sine', 0.04);
         G.showToast('Turun dari BeAT Drag. Motor diparkir di sini.');
@@ -698,7 +703,7 @@ export function initBeatDragAndZones(G) {
         if (G.vehicleState.fuel <= 0 && !G.vehicleState.emptyWarned) {
           G.vehicleState.emptyWarned = true;
           G.stopBeatDragEngineAudio();
-          G.showToast('Bensin habis! Mode dorong (6 km/j) — isi di Warung Madura atau Bengkel Jaya [F].');
+          G.showToast('Bensin habis · Isi BBM dulu [F]');
         }
       }
       G.vehicleState._saveTimer = (G.vehicleState._saveTimer || 0) + dt;

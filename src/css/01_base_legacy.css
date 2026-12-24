@@ -8648,6 +8648,14 @@
     .kj-btn:active { transform: scale(0.96); }
     .kj-btn-accept { background: #00880F; color: #FFFFFF; box-shadow: 0 3px 10px rgba(0, 136, 15, 0.25); }
     .kj-card.is-send .kj-btn-accept { background: #C97A00; box-shadow: 0 3px 10px rgba(201, 122, 0, 0.25); }
+    .kj-btn-accept.is-locked,
+    .kj-card.is-send .kj-btn-accept.is-locked {
+      background: #E8EDE5;
+      color: #6B5320;
+      border: 1px dashed #C79A43;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
     .kj-btn-skip { background: #EDF1EA; color: #3D473D; border: 1px solid #D7DFD2; }
     .kj-btn-cancel { background: #FCECE8; color: #A63420; border: 1px solid #EDC2B8; width: 100%; }
 

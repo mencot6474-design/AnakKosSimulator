@@ -1199,7 +1199,7 @@ export function initCatalogAndUpgrades(G) {
       const tier = spec.tiers[nextLv];
       if (G.sim.money < tier.price) {
         G.playTone(220, 0.09, 'triangle', 0.05);
-        G.showToast(`Saldo tidak cukup! Butuh ${G.formatRp(tier.price)} untuk ${tier.title}.`);
+        G.showToast(`Saldo kurang (${G.formatRp(tier.price)})`);
         return;
       }
       G.sim.money -= tier.price;
@@ -1226,7 +1226,7 @@ export function initCatalogAndUpgrades(G) {
       if (!st.owned) {
         if (G.sim.money < spec.price) {
           G.playTone(220, 0.09, 'triangle', 0.05);
-          G.showToast(`Saldo tidak cukup! Butuh ${G.formatRp(spec.price)} untuk ${spec.name}.`);
+          G.showToast(`Saldo kurang (${G.formatRp(spec.price)})`);
           return;
         }
         G.sim.money -= spec.price;

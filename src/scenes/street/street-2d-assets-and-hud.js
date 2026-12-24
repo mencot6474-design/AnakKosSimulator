@@ -218,7 +218,7 @@ export function initStreet2DAssetsAndHud(G) {
               G.playTone(580, 0.08, 'triangle', 0.055);
               setTimeout(() => G.playTone(780, 0.12, 'sine', 0.06), 90);
               const np = G.getBeatDragPerfStats();
-              G.showToast(`${tu.name} terpasang! Top speed kini ${np.normalKmh} km/j (Boost ${np.boostKmh} km/j).`);
+              G.showToast(`${tu.name} terpasang · Top ${np.normalKmh} km/j`);
               G.updateSimHUD();
               renderStreetShopModal();
             });
@@ -733,13 +733,15 @@ export function initStreet2DAssetsAndHud(G) {
         const fuel = (typeof G.vehicleState !== 'undefined') ? (G.vehicleState.fuel || 0) : 100;
         if (fuel <= 0.1) {
           G.playTone(260, 0.09, 'sine', 0.05);
-          G.showToast('Bensin kosong! Mode dorong aktif — isi BBM di SPBU Melati (Zona 5).');
+          G.showToast('Bensin kosong · Isi di SPBU (Zona 5)');
         }
       } else {
         G.playTone(440, 0.06, 'sine', 0.04);
       }
       updateStreetMap2DAvatar();
       syncStreetMap2DHud();
+      syncKosJek2DOverlay();
+      if (G.phoneState && G.phoneState.open && G.phoneState.activeApp === 'kosjek') G.renderPhoneApp('kosjek');
     }
 
     function syncStreetMap2DZoneUI() {
@@ -924,7 +926,10 @@ export function initStreet2DAssetsAndHud(G) {
         } else {
           objEl.className = 'v19-obj-txt';
           if (typeof G.kosjekState !== 'undefined' && G.kosjekState.pendingOffer) {
-            objEl.textContent = 'Order KosJek masuk! Tekan [3] atau [M] untuk terima';
+            const canAcc = (typeof G.isKosJekRidingVehicle === 'function') ? G.isKosJekRidingVehicle() : false;
+            objEl.textContent = canAcc
+              ? 'Order KosJek masuk! Tekan [3] atau [M] untuk terima'
+              : 'Order KosJek masuk · Naik kendaraan dulu';
           } else if (typeof G.kosjekState !== 'undefined' && G.kosjekState.online) {
             objEl.textContent = G.v17IsNightCurfew()
               ? 'KosJek Malam · Sepi (hoki-hokian, +20% tarif malam)'
@@ -1019,7 +1024,7 @@ export function initStreet2DAssetsAndHud(G) {
         G.playTone(523.25, 0.08, 'triangle', 0.07);
         setTimeout(() => G.playTone(659.25, 0.08, 'triangle', 0.07), 85);
         setTimeout(() => G.playTone(783.99, 0.14, 'triangle', 0.08), 170);
-        G.showToast(`Order KosJek selesai! +${_formatMap2DRp(totalPay)} masuk ke saldo & KosPay (Rating ${G.kosjekState.rating.toFixed(2)}★).`);
+        G.showToast(`KosJek selesai · +${_formatMap2DRp(totalPay)} (${G.kosjekState.rating.toFixed(2)}★)`);
         syncStreetMap2DHud();
         if (typeof G.updateCourierMissionHud === 'function') G.updateCourierMissionHud();
         if (G.phoneState.open && G.phoneState.activeApp === 'kosjek') G.renderPhoneApp('kosjek');
@@ -1071,6 +1076,15 @@ export function initStreet2DAssetsAndHud(G) {
           }
           if (ttlEl) ttlEl.textContent = offer.type === 'ride' ? `${offer.preset.name} (${offer.preset.role})` : `${offer.preset.item}`;
           if (rtEl) rtEl.innerHTML = `Jemput: <b>${offer.pickup.name}</b><br>Antar: <b>${offer.dropoff.name}</b>`;
+          const bAcc = document.getElementById('kj2d-btn-accept');
+          if (bAcc) {
+            const canAcc = (typeof G.isKosJekRidingVehicle === 'function') ? G.isKosJekRidingVehicle() : false;
+            bAcc.classList.toggle('is-locked', !canAcc);
+            bAcc.setAttribute('aria-disabled', canAcc ? 'false' : 'true');
+            bAcc.title = canAcc ? 'Terima Order' : 'Naik kendaraan dulu';
+            const nextLbl = canAcc ? 'Terima Order' : 'Naik dulu';
+            if (bAcc.textContent !== nextLbl) bAcc.textContent = nextLbl;
+          }
         } else {
           offerCard.className = '';
         }
