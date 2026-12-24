@@ -884,9 +884,7 @@ export function initPovShopEngine(G) {
         const target = ord ? (ord.phase === 'pickup' ? ord.pickup : ord.dropoff) : null;
         if (ord && target && target.id === povShopState.active) {
           kjBtn.className = 'show' + (ord.phase === 'dropoff' ? ' dropoff' : '');
-          kjBtn.textContent = ord.phase === 'pickup'
-            ? `Jemput KosJek: ${ord.type === 'ride' ? ord.preset.name : ord.preset.item}`
-            : `Selesaikan Antar KosJek di ${cfg.title}`;
+          kjBtn.textContent = 'Keluar & naik dulu';
         } else {
           kjBtn.className = '';
         }

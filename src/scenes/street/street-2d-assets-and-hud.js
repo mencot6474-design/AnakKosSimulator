@@ -957,6 +957,11 @@ export function initStreet2DAssetsAndHud(G) {
       const ord = G.kosjekState.activeOrder;
       const targetObj = ord.phase === 'pickup' ? ord.pickup : ord.dropoff;
       if (!targetObj || targetObj.id !== landmarkId) return false;
+      if (typeof G.isKosJekRidingVehicle === 'function' && !G.isKosJekRidingVehicle()) {
+        G.playTone(230, 0.08, 'sine', 0.05);
+        G.showToast('Naik kendaraan dulu');
+        return false;
+      }
 
       if (ord.phase === 'pickup') {
         ord.phase = 'dropoff';
@@ -1116,8 +1121,11 @@ export function initStreet2DAssetsAndHud(G) {
           if (actionPill) {
             const near = lm && lm.zone === streetMap2DState.currentZone && Math.abs(streetMap2DState.worldX - lm.worldX) <= 165;
             if (near) {
-              actionPill.className = 'show ' + (isPickup ? 'pickup' : 'dropoff');
-              actionPill.textContent = isPickup ? `Ambil Orderan di ${target.name}` : `Selesaikan Antar · +${G.formatRp(ord.fare)}`;
+              const ridingNow = (typeof G.isKosJekRidingVehicle === 'function') ? G.isKosJekRidingVehicle() : (streetMap2DState.mode === 'bike');
+              actionPill.className = 'show ' + (isPickup ? 'pickup' : 'dropoff') + (ridingNow ? '' : ' is-locked');
+              actionPill.textContent = ridingNow
+                ? (isPickup ? `Ambil Orderan di ${target.name}` : `Selesaikan Antar · +${G.formatRp(ord.fare)}`)
+                : 'Naik kendaraan dulu';
               actionPill.dataset.targetId = target.id;
             } else {
               actionPill.className = '';

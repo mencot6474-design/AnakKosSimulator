@@ -1553,7 +1553,7 @@ export function initStreet2DRenderer(G) {
               && window.PlayableEventsSystem.tryKeyE(G.streetMap2DState, G.STREET_MAP_2D_LANDMARKS)) {
             return;
           }
-          // 1. If near active KosJek/KosCar pickup or dropoff target, E completes it (works on foot OR in vehicle!)
+          // 1. If near active KosJek/KosCar pickup or dropoff target, E triggers it (requires riding a vehicle)
           const ord = (typeof G.kosjekState !== 'undefined') ? G.kosjekState.activeOrder : null;
           if (ord) {
             const tgt = ord.phase === 'pickup' ? ord.pickup : ord.dropoff;

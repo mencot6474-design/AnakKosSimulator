@@ -315,7 +315,7 @@ export function initBeatDragAndZones(G) {
       const dist = Math.hypot(tp.x - px, tp.z - pz);
 
       if (ord.phase === 'pickup') {
-        const canPickupRide = ord.type !== 'ride' || (G.vehicleState.riding && Math.abs(G.vehicleState.speed) <= 4.6);
+        const canPickupRide = G.vehicleState.riding && (ord.type !== 'ride' || Math.abs(G.vehicleState.speed) <= 4.6);
         if (dist <= 3.5 && canPickupRide) {
           ord.phase = 'dropoff';
           if (ord.type === 'ride' && G.kosjekState.npcMesh && G.vehicleState.group) {
@@ -343,7 +343,7 @@ export function initBeatDragAndZones(G) {
           G.updateCourierMissionHud();
           if (G.phoneState.open && G.phoneState.activeApp === 'kosjek') G.renderPhoneApp('kosjek');
         }
-      } else if (ord.phase === 'dropoff' && dist <= 3.5 && !ord.completingLock) {
+      } else if (ord.phase === 'dropoff' && G.vehicleState.riding && dist <= 3.5 && !ord.completingLock) {
         ord.completingLock = true;
         // Mark inactive BEFORE awarding (anti-duplicate reward invariant)
         G.kosjekState.activeOrder = null;

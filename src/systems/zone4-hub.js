@@ -868,7 +868,7 @@ export function initZone4Hub(G) {
     const target = ord ? (ord.phase === 'pickup' ? ord.pickup : ord.dropoff) : null;
     if (ord && target && target.id === uiState.mode) {
       btn.style.display = 'inline-flex';
-      btn.textContent = ord.phase === 'pickup' ? 'Ambil Order KosJek' : 'Antar Order KosJek';
+      btn.textContent = 'Keluar & naik dulu';
     } else {
       btn.style.display = 'none';
     }

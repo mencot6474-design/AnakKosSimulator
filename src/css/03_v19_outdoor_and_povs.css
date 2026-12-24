@@ -737,6 +737,12 @@ html body #street-map-2d #kj2d-action-pill {
   color: #ffffff !important; border-radius: 999px !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32) !important;
 }
+html body #street-map-2d #kj2d-action-pill.is-locked {
+  background: rgba(245, 158, 11, 0.24) !important;
+  border: 1px dashed rgba(251, 191, 36, 0.68) !important;
+  color: #fef3c7 !important;
+  cursor: not-allowed !important;
+}
 
 @media (max-width: 920px), (max-height: 480px) {
   html body #daily-event-banner {
