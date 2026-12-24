@@ -950,16 +950,32 @@ export function initMealsAndInteractions(G) {
       G.showToast(msg);
     }
 
-    function onPassiveDayAdvance(daysPassed = 1) {
+    function onPassiveDayAdvance(daysPassed = 1, opts = {}) {
       const steps = Math.max(1, Math.min(30, Math.floor(Number(daysPassed) || 1)));
+      const skipHealthStreak = !!(opts && opts.skipHealthStreak);
       for (let d = 0; d < steps; d++) {
         G.sim.day += 1;
+        if (!skipHealthStreak) {
+          if (G.sim.wentOutsideToday) {
+            G.sim.indoorStreakDays = 0;
+            G.sim.burnout = false;
+          } else {
+            G.sim.indoorStreakDays = (G.sim.indoorStreakDays || 0) + 1;
+            if (G.sim.indoorStreakDays >= 1) G.sim.burnout = true;
+          }
+          G.sim.wentOutsideToday = false;
+          if ((G.sim.mieToday || 0) > 0) G.sim.mieStreakDays = (G.sim.mieStreakDays || 0) + 1;
+          else G.sim.mieStreakDays = 0;
+        }
         G.sim.earnedToday = 0;
         G.sim.spentToday = 0;
         G.sim.jobsToday = 0;
         G.sim.mieToday = 0;
         G.sim.mieWarnedToday = false;
         if ((G.sim.vitaminDays || 0) > 0) G.sim.vitaminDays = Math.max(0, G.sim.vitaminDays - 1);
+        if (!skipHealthStreak && G.sim.mieStreakDays >= 2 && !G.sim.gastritis) {
+          if ((G.sim.vitaminDays || 0) <= 0) G.sim.gastritis = true;
+        }
         if (typeof G.resetMbgFreeQuota === 'function') G.resetMbgFreeQuota();
         if (window.ShowroomSystem && typeof window.ShowroomSystem.onNextDay === 'function') window.ShowroomSystem.onNextDay();
         if (window.WeatherSystem && typeof window.WeatherSystem.onNextDay === 'function') window.WeatherSystem.onNextDay();
@@ -1033,10 +1049,22 @@ export function initMealsAndInteractions(G) {
         G.vehicleState.fuelOctane = 'pertalite';
         G.vehicleState.emptyWarned = false;
         G.vehicleState.riding = false;
-        G.vehicleState.parkedZone = 0;
-        G.vehicleState.parkedWorldX = 110;
         if (typeof G.saveBeatDragState === 'function') G.saveBeatDragState();
         if (typeof G.updateBeatDragHud === 'function') G.updateBeatDragHud();
+      }
+      if (G.streetMap2DState) {
+        G.streetMap2DState.currentZone = 0;
+        G.streetMap2DState.worldX = 300;
+        G.streetMap2DState.targetX = 300;
+        G.streetMap2DState.velX = 0;
+        G.streetMap2DState.moving = false;
+        G.streetMap2DState.facing = 1;
+        G.streetMap2DState.mode = 'walk';
+        G.streetMap2DState.pendingLandmarkId = null;
+        G.streetMap2DState.vehicleZone = 0;
+        G.streetMap2DState.vehicleWorldX = 370;
+        G.streetMap2DState.vehicleFacing = 1;
+        G.streetMap2DState.keys = { left: false, right: false, shift: false };
       }
       if (typeof G._setStreetHeat === 'function') G._setStreetHeat(0);
       if (typeof window.resetPolsekState === 'function') window.resetPolsekState();
@@ -1064,7 +1092,7 @@ export function initMealsAndInteractions(G) {
       if (typeof G.syncRoomUpgradeMeshes === 'function') G.syncRoomUpgradeMeshes(null);
       if (typeof G.renderPcUpgradePanel === 'function') G.renderPcUpgradePanel();
       G.sim.mie = 2; G.sim.kopi = 2; G.sim.susu = 2; G.sim.telur = 3; G.sim.snack = 2; G.sim.fridgeFreshness = 100; G.sim.acOn = false;
-      G.sim.earnedToday = 0; G.sim.spentToday = 0; G.sim.jobsToday = 0; G.sim.wentOutsideToday = false; G.sim.indoorStreakDays = 0; G.sim.burnout = false; G.sim.wifiOverdue = false; G.sim.day1HookShown = false; G.sim.paused = false; if (typeof G.syncKosWorkRigBar === 'function') G.syncKosWorkRigBar();
+      G.sim.earnedToday = 0; G.sim.spentToday = 0; G.sim.jobsToday = 0; G.sim.freelanceDone = 0; G.sim.nightJobDoneDay = 0; G.sim.nightJobId = null; G.sim.nightJobRollDay = 0; G.sim.wentOutsideToday = false; G.sim.indoorStreakDays = 0; G.sim.burnout = false; G.sim.wifiOverdue = false; G.sim.day1HookShown = false; G.sim.paused = false; if (typeof G.syncKosWorkRigBar === 'function') G.syncKosWorkRigBar();
       G.state.lampsOn = true; G.updateLampIntensities();
       document.getElementById('modal-day').classList.remove('open');
       G.setEyelidClose(0);
@@ -1131,6 +1159,9 @@ export function initMealsAndInteractions(G) {
       if (G.sfx && typeof G.sfx.stopLoop === 'function') {
         G.sfx.stopLoop('cook_boil', 120);
         G.sfx.stopLoop('spbu_pump', 120);
+        G.sfx.stopLoop('street_engine', 120);
+        G.sfx.stopLoop('angkot_engine', 120);
+        G.sfx.stopLoop('drag_engine', 120);
       }
       if (G.sfx && typeof G.sfx.play === 'function') {
         G.sfx.play('alert.heartbeat', { vol: 1.0 });
@@ -1167,7 +1198,7 @@ export function initMealsAndInteractions(G) {
             G.sim.wentOutsideToday = false;
             if (G.sim.mieToday > 0) G.sim.mieStreakDays = (G.sim.mieStreakDays || 0) + 1;
             else G.sim.mieStreakDays = 0;
-            onPassiveDayAdvance(1);
+            onPassiveDayAdvance(1, { skipHealthStreak: true });
             G.sim.lowStatusWarned = { energy: false, hunger: false };
 
             // Close any lingering POV shop / street modal cleanly
@@ -1239,7 +1270,7 @@ export function initMealsAndInteractions(G) {
         G.sim.wentOutsideToday = false;
         if (G.sim.mieToday > 0) G.sim.mieStreakDays = (G.sim.mieStreakDays || 0) + 1;
         else G.sim.mieStreakDays = 0;
-        onPassiveDayAdvance(1);
+        onPassiveDayAdvance(1, { skipHealthStreak: true });
         G.sim.lowStatusWarned = { energy: false, hunger: false };
         G.sim.isFainting = false;
         G.sim.faintCooldown = 2.5;

@@ -1166,6 +1166,21 @@ export function initSimTickAndWardrobe(G) {
     function openWardrobeModal() {
       const modal = document.getElementById('wardrobe-modal');
       if (!modal || wardrobeState.open) return;
+      const titleEl = document.getElementById('wd-modal-title');
+      if (titleEl) {
+        const hero = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Anak Kos');
+        const nextTxt = ` Lemari ${hero}`;
+        let updatedNode = false;
+        for (let i = 0; i < titleEl.childNodes.length; i++) {
+          const n = titleEl.childNodes[i];
+          if (n.nodeType === 3 && n.nodeValue && n.nodeValue.trim()) {
+            n.nodeValue = nextTxt;
+            updatedNode = true;
+            break;
+          }
+        }
+        if (!updatedNode) titleEl.appendChild(document.createTextNode(nextTxt));
+      }
       resetPlayerMovementInput();
       wardrobeState.open = true;
       renderWardrobeModal();
@@ -1328,6 +1343,10 @@ export function initSimTickAndWardrobe(G) {
           const txt = document.getElementById('health-pill-text');
           if (!pill || !txt) return;
           pill.classList.remove('show', 'is-sick', 'is-immune');
+          if (pill) {
+            const hero = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Anak Kos');
+            pill.title = `Status Kesehatan ${hero} — Kunjungi Klinik & RS Melati di Zona 3`;
+          }
           if (G.sim.gastritis) {
             pill.classList.add('show', 'is-sick');
             txt.textContent = 'Asam Lambung (-45% Stamina)';
@@ -1674,7 +1693,13 @@ export function initSimTickAndWardrobe(G) {
             skBtn.disabled = polsekState.skckOwned;
             skBtn.textContent = polsekState.skckOwned ? 'Terdaftar' : 'Urus';
           }
-          if (banner) banner.classList.toggle('show', !!polsekState.patrolStopActive);
+          if (banner) {
+            banner.classList.toggle('show', !!polsekState.patrolStopActive);
+            if (polsekState.patrolStopActive) {
+              const _hName = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Kamu');
+              banner.textContent = `PATROLI POLSEK MELATI: ${_hName} dihentikan karena status Heat tinggi. Selesaikan dengan denda ketertiban atau kerja sosial 1 hari agar catatan kembali bersih.`;
+            }
+          }
           if (closeBtn) closeBtn.style.display = polsekState.patrolStopActive ? 'none' : '';
           if (typeof window._v19SyncPolsekUi === 'function') window._v19SyncPolsekUi();
         }

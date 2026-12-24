@@ -316,8 +316,13 @@ export function initSurvivalCore(G) {
           }
           sim.mood = Math.max(0, sim.mood - 2);
         } else {
-          sim.money -= 100000;
-          sim.spentToday += 100000;
+          const borrowPay = (typeof G.pay === 'function')
+            ? G.pay(100000, { allowed: ['qris', 'cash'], preferred: 'qris', allowSplit: true, label: 'Pinjemin Bima (Seratus)', source: 'event_borrow' })
+            : ((sim.money -= 100000), (sim.spentToday += 100000), { ok: true });
+          if (!borrowPay.ok) {
+            G.showToast(borrowPay.reason || 'Saldo belum cukup buat minjemin Bima!');
+            return;
+          }
           sim.mood = Math.min(100, sim.mood + 12);
           G.logPhoneTx('Pinjemin Bima (Seratus)', 100000, 'out', { sender: 'Bima Kos' });
           if (bimaChat) {
@@ -349,8 +354,10 @@ export function initSurvivalCore(G) {
       if (roll === 4) {
         // Kuota HP habis mendadak (Rp 35.000)
         const fee = Math.min(sim.money, 35000);
-        sim.money = Math.max(0, sim.money - fee);
-        sim.spentToday += fee;
+        if (fee > 0) {
+          if (typeof G.pay === 'function') G.pay(fee, { allowed: ['qris', 'cash'], preferred: 'qris', allowSplit: true, label: 'Paket Kuota Darurat', source: 'event_quota' });
+          else { sim.money = Math.max(0, sim.money - fee); sim.spentToday += fee; }
+        }
         if (fee > 0) G.logPhoneTx('Paket Kuota Darurat', fee, 'out', { sender: 'KosSel' });
         const txt = fee > 0
           ? 'Kuota internet HP habis pas lagi butuh! Otomatis beli paket darurat Rp 35.000.'
@@ -361,8 +368,10 @@ export function initSurvivalCore(G) {
       } else if (roll === 3) {
         // Patungan kondangan temen kos (Rp 30.000)
         const fee = Math.min(sim.money, 30000);
-        sim.money = Math.max(0, sim.money - fee);
-        sim.spentToday += fee;
+        if (fee > 0) {
+          if (typeof G.pay === 'function') G.pay(fee, { allowed: ['qris', 'cash'], preferred: 'qris', allowSplit: true, label: 'Patungan Kado Kondangan', source: 'event_kondangan' });
+          else { sim.money = Math.max(0, sim.money - fee); sim.spentToday += fee; }
+        }
         if (fee > 0) G.logPhoneTx('Patungan Kado Kondangan', fee, 'out', { sender: 'Grup Kos' });
         const txt = fee > 0
           ? 'Anak kamar 02 nikahan! Udah ikut patungan kado Rp 30.000 biar nggak sungkan.'
@@ -392,8 +401,10 @@ export function initSurvivalCore(G) {
       } else if (roll === 0) {
         // Iuran sampah / keamanan mendadak dari RT/Ibu Kos
         const fee = Math.min(sim.money, 25000);
-        sim.money = Math.max(0, sim.money - fee);
-        sim.spentToday += fee;
+        if (fee > 0) {
+          if (typeof G.pay === 'function') G.pay(fee, { allowed: ['qris', 'cash'], preferred: 'qris', allowSplit: true, label: 'Iuran Sampah & Keamanan RT', source: 'event_rt' });
+          else { sim.money = Math.max(0, sim.money - fee); sim.spentToday += fee; }
+        }
         if (fee > 0) G.logPhoneTx('Iuran Sampah & Keamanan RT', fee, 'out', { sender: 'Ibu Kos' });
         const ibuChat = G.phoneState.chats.find(c => c.id === 'ibukos');
         const txt = fee > 0

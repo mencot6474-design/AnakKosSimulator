@@ -1077,7 +1077,7 @@ export function initSmartphoneOS(G) {
           <div class="chip-banner app-anim" style="background:${curWp.bg};">
             <div class="chip-banner-info">
               <span class="chip-banner-kicker">KOS OS 6.2 Pro</span>
-              <h4>Bang Udin · Kamar 04</h4>
+              <h4>${typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Anak Kos')} · Kamar 04</h4>
               <p>Tema Aktif: ${curWp.name} · Hari ${G.sim.day}</p>
             </div>
           </div>

@@ -101,11 +101,15 @@ function snapshotSim(G) {
     susu: Number(s.susu) || 0,
     telur: Number(s.telur) || 0,
     snack: Number(s.snack) || 0,
+    baksoBungkus: Number(s.baksoBungkus) || 0,
     fridgeFreshness: Number.isFinite(s.fridgeFreshness) ? s.fridgeFreshness : 100,
     earnedToday: Number(s.earnedToday) || 0,
     spentToday: Number(s.spentToday) || 0,
     jobsToday: Number(s.jobsToday) || 0,
     freelanceDone: Number(s.freelanceDone) || 0,
+    nightJobDoneDay: Number(s.nightJobDoneDay) || 0,
+    nightJobId: s.nightJobId || null,
+    nightJobRollDay: Number(s.nightJobRollDay) || 0,
     wentOutsideToday: !!s.wentOutsideToday,
     indoorStreakDays: Number(s.indoorStreakDays) || 0,
     burnout: !!s.burnout,
@@ -321,8 +325,8 @@ export function createSaveSlotManager(G) {
     const scalarKeys = [
       'day', 'minutes', 'money', 'energy', 'hunger', 'mood', 'kwh', 'acOn',
       'difficulty', 'rentCost', 'rentCycle', 'nextRentDay', 'mie', 'kopi', 'susu',
-      'telur', 'snack', 'fridgeFreshness', 'earnedToday', 'spentToday', 'jobsToday',
-      'freelanceDone', 'wentOutsideToday', 'indoorStreakDays', 'burnout', 'wifiOverdue',
+      'telur', 'snack', 'baksoBungkus', 'fridgeFreshness', 'earnedToday', 'spentToday', 'jobsToday',
+      'freelanceDone', 'nightJobDoneDay', 'nightJobId', 'nightJobRollDay', 'wentOutsideToday', 'indoorStreakDays', 'burnout', 'wifiOverdue',
       'day1HookShown', 'gastritis', 'vitaminDays', 'rsVisits', 'mieToday',
       'mieStreakDays', 'mieWarnedToday', 'lastEventDay', 'pendingBorrowRequest'
     ];

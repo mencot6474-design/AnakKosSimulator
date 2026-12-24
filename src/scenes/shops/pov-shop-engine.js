@@ -481,7 +481,7 @@ export function initPovShopEngine(G) {
           G.playTone(220, 0.12, 'sawtooth', 0.05);
           const hint = rules.allowed.includes('qris')
             ? `Uang kurang (${_povFmtRp(amount)})`
-            : 'Tunai kurang · Tarik di KosPay';
+            : 'Tunai kurang · Tarik di ATM/Bank Zona 4';
           G.showToast(hint);
           return { ok: false, method: null };
         }

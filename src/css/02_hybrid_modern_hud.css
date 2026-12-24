@@ -286,6 +286,7 @@
     background: #FFFFFF !important; border: 1.5px solid #2563EB !important;
     border-radius: 999px !important; color: #0F172A !important; font-size: 12px !important; font-weight: 800 !important;
     padding: 6px 14px !important; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22) !important;
+    white-space: nowrap !important; width: max-content !important; flex-shrink: 0 !important;
   }
   @media (pointer: coarse) { #world-prompt .keycap { display: none !important; } }
 
