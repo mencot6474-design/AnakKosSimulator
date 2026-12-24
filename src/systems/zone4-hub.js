@@ -26,7 +26,7 @@ const PASAR_ITEMS = [
 
 // Coordinates (% of 1280x720 16:9 POV frame) aligned 1:1 to pov_minimarket.webp
 const MINIMARKET_ITEMS = [
-  { id: 'mm_sandwich', name: 'Sandwich & Onigiri', price: 18000, stat: '+34% Lapar', icon: 'fork', x: 22.2, cardTop: 84.0, hit: { l: 17, t: 65, w: 15.5, h: 18 } },
+  { id: 'mm_sandwich', name: 'Sandwich & Onigiri', shortName: 'Sandwich', price: 18000, stat: '+34% Lapar', icon: 'fork', x: 22.2, cardTop: 84.0, hit: { l: 17, t: 65, w: 15.5, h: 18 } },
   { id: 'air', name: 'Air Mineral', price: 5000, stat: '+12% Energi', icon: 'bolt', x: 34.4, cardTop: 84.0, hit: { l: 33, t: 56, w: 6.5, h: 26 } },
   { id: 'mm_teh_botol', name: 'Teh Botol', price: 6000, stat: '+14% Energi', icon: 'bolt', x: 43.2, cardTop: 84.0, hit: { l: 40.5, t: 57, w: 7, h: 25 } },
   { id: 'mm_susu_cokelat', name: 'Susu Cokelat', price: 9000, stat: '+18% Energi', icon: 'bolt', x: 52.0, cardTop: 84.0, hit: { l: 48.5, t: 61, w: 5.5, h: 21 } },
@@ -254,11 +254,26 @@ export function initZone4Hub(G) {
         outline: none !important;
       }
 
+      /* Responsive bottom-anchored frosted glass card row (never clips off-screen or collides horizontally!) */
+      .z4-cards-row {
+        position: absolute;
+        left: 50%;
+        bottom: max(12px, env(safe-area-inset-bottom, 12px));
+        transform: translateX(-50%);
+        z-index: 15;
+        display: grid;
+        align-items: stretch;
+        gap: 10px;
+        width: min(1080px, calc(100vw - 24px));
+        pointer-events: none;
+      }
+      .z4-cards-row.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .z4-cards-row.cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; width: min(1160px, calc(100vw - 20px)); }
+
       /* Floating inZOI Frosted Glass Item Cards (--ig-* glassmorphism) */
       .z4-item-card {
-        position: absolute; z-index: 15;
-        transform: translateX(-50%);
-        width: clamp(134px, 13.2vw, 178px);
+        position: relative;
+        min-width: 0;
         padding: 9px 11px;
         border-radius: 15px;
         background: var(--ig-surface-panel, rgba(20, 24, 32, 0.62));
@@ -267,20 +282,22 @@ export function initZone4Hub(G) {
         border: 1px solid var(--ig-bd-card, rgba(255, 255, 255, 0.28));
         box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.26);
         color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
         transition: transform 0.16s ease, border-color 0.16s ease;
         pointer-events: auto;
       }
       .z4-item-card:hover, .z4-item-card.is-hot {
-        transform: translateX(-50%) translateY(-3px);
+        transform: translateY(-3px);
         border-color: rgba(167, 243, 208, 0.82);
       }
       .z4-item-card.is-blue:hover, .z4-item-card.is-blue.is-hot {
         border-color: rgba(196, 181, 253, 0.85);
       }
       .z4-item-card.mm-compact {
-        width: clamp(104px, 8.5vw, 128px);
-        padding: 6px 8px;
-        border-radius: 11px;
+        padding: 7px 8px;
+        border-radius: 12px;
       }
       .z4-card-title {
         font-size: 12px; font-weight: 800; line-height: 1.2;
@@ -461,15 +478,42 @@ export function initZone4Hub(G) {
       .z4-prog { height: 9px; border-radius: 999px; background: rgba(255,255,255,0.15); overflow: hidden; margin: 8px 0; }
       .z4-prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg,#34d399,#10b981); transition: width 0.2s ease; }
 
-      @media (max-width: 820px) {
+      @media (max-width: 960px), (max-height: 500px) {
+        .z4-tl { top: max(8px, env(safe-area-inset-top, 8px)); left: max(10px, env(safe-area-inset-left, 10px)); gap: 5px; }
+        .z4-tr { top: max(8px, env(safe-area-inset-top, 8px)); right: max(10px, env(safe-area-inset-right, 10px)); }
+        .z4-title-pill { padding: 6px 10px 6px 12px; font-size: 11.5px; gap: 7px; }
+        .z4-badge { font-size: 9px; padding: 2px 7px; }
+        .z4-tr-bar { gap: 7px; padding: 5px 7px 5px 10px; }
+        .z4-stat-item { font-size: 10.5px; gap: 4px; }
+        .z4-bar-col { min-width: 34px; }
+        .z4-track { width: 34px; }
+        .z4-close-btn { width: 26px; height: 26px; }
         .z4-speech-pill { display: none; }
-        .z4-item-card { width: 17.5vw; min-width: 96px; padding: 6px 7px; }
-        .z4-item-card.mm-compact { width: 13vw; min-width: 72px; padding: 4px 5px; }
-        .z4-card-title { font-size: 9.8px; }
+
+        .z4-cards-row {
+          bottom: max(8px, env(safe-area-inset-bottom, 8px));
+          width: calc(100vw - max(16px, env(safe-area-inset-left, 8px)) - max(16px, env(safe-area-inset-right, 8px)));
+          gap: 6px;
+        }
+        .z4-cards-row.cols-7 { gap: 5px; }
+        .z4-item-card { padding: 6px 7px; border-radius: 11px; }
+        .z4-item-card.mm-compact { padding: 5px 6px; border-radius: 10px; }
+        .z4-card-title { font-size: 10px; margin-bottom: 2px; }
+        .z4-item-card.mm-compact .z4-card-title { font-size: 9.2px; }
         .z4-card-bonus { font-size: 8.8px; margin-bottom: 4px; }
-        .z4-buy-btn { padding: 3px 7px; font-size: 9.2px; }
-        .z4-stem-up { height: 14px; }
+        .z4-item-card.mm-compact .z4-card-bonus { font-size: 8px; margin-bottom: 4px; gap: 2px; }
+        .z4-card-price { font-size: 10px; }
+        .z4-item-card.mm-compact .z4-card-price { font-size: 9.2px; }
+        .z4-buy-btn { padding: 3px 8px; font-size: 9.2px; white-space: nowrap; }
+        .z4-item-card.mm-compact .z4-buy-btn { padding: 2.5px 6px; font-size: 8.5px; }
+        .z4-stem-up { height: 12px; }
+        .z4-dot { width: 7px; height: 7px; top: -4px; }
         .z4-ak-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 720px) {
+        .z4-item-card.mm-compact .z4-card-bonus { display: none; }
+        .z4-item-card.mm-compact .z4-card-foot { flex-direction: column; align-items: stretch; gap: 3px; text-align: center; }
+        .z4-item-card.mm-compact .z4-buy-btn { width: 100%; padding: 3px 4px; }
       }
     `;
     document.head.appendChild(style);
@@ -846,19 +890,21 @@ export function initZone4Hub(G) {
   }
 
   function renderItemCards(items, isBlue, compact) {
-    return items.map((it) => `
+    const hits = items.map((it) => `
       <button type="button" class="z4-hit" data-z4-buy="${it.id}" aria-label="Beli ${it.name}"
-        style="left:${it.hit.l}%;top:${it.hit.t}%;width:${it.hit.w}%;height:${it.hit.h}%;"></button>
-      <div class="z4-item-card ${isBlue ? 'is-blue' : ''} ${compact ? 'mm-compact' : ''}" data-z4-card="${it.id}"
-        style="left:${it.x}%;top:${it.cardTop}%;">
+        style="left:${it.hit.l}%;top:${it.hit.t}%;width:${it.hit.w}%;height:${it.hit.h}%;"></button>`).join('');
+    const colsCls = items.length >= 7 ? 'cols-7' : 'cols-5';
+    const cards = items.map((it) => `
+      <div class="z4-item-card ${isBlue ? 'is-blue' : ''} ${compact ? 'mm-compact' : ''}" data-z4-card="${it.id}" title="${it.name}">
         <span class="z4-stem-up ${isBlue ? 'blue' : ''}" aria-hidden="true"><span class="z4-dot"></span></span>
-        <div class="z4-card-title">${it.name}</div>
+        <div class="z4-card-title">${it.shortName || it.name}</div>
         <div class="z4-card-bonus">${it.icon === 'bolt' ? ICON_BOLT : ICON_FORK}<span>${it.stat}</span></div>
         <div class="z4-card-foot">
           <strong class="z4-card-price">${fmtShort(it.price)}</strong>
           <button type="button" class="z4-buy-btn ${isBlue ? 'blue' : ''}" data-z4-buy="${it.id}">Beli</button>
         </div>
       </div>`).join('');
+    return `${hits}<div class="z4-cards-row ${colsCls}">${cards}</div>`;
   }
 
   function syncKosJekBtn() {

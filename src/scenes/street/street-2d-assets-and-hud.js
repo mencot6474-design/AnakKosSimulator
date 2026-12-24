@@ -640,10 +640,12 @@ export function initStreet2DAssetsAndHud(G) {
         { zone: 1, lane: 'near', kind: 'drag_beat',     variant: 'white',  x: 960,  dir: -1, speed: 240, wheelAngle: 0, cooldown: 0 },
         { zone: 2, lane: 'far',  kind: 'porsche_911',   variant: 'dark',   x: 340,  dir: 1,  speed: 275, wheelAngle: 0, cooldown: 0 },
         { zone: 2, lane: 'near', kind: 'drag_mxking',   variant: 'silver', x: 880,  dir: -1, speed: 265, wheelAngle: 0, cooldown: 0 },
-        { zone: 3, lane: 'far',  kind: 'angkot',        variant: 'white',  x: 260,  dir: 1,  speed: 190, wheelAngle: 0, cooldown: 0 },
-        { zone: 3, lane: 'near', kind: 'mpv',           variant: 'dark',   x: 940,  dir: -1, speed: 210, wheelAngle: 0, cooldown: 0 },
-        { zone: 4, lane: 'far',  kind: 'lambo_huracan', variant: 'silver', x: 200,  dir: 1,  speed: 295, wheelAngle: 0, cooldown: 0 },
-        { zone: 4, lane: 'near', kind: 'drag_ninjarr',  variant: 'white',  x: 1060, dir: -1, speed: 280, wheelAngle: 0, cooldown: 0 }
+        { zone: 3, lane: 'far',  kind: 'angkot',        variant: 'white',  x: 240,  dir: 1,  speed: 190, wheelAngle: 0, cooldown: 0 },
+        { zone: 3, lane: 'near', kind: 'pikap',         variant: 'silver', x: 640,  dir: -1, speed: 195, wheelAngle: 0, cooldown: 0 },
+        { zone: 3, lane: 'far',  kind: 'mpv',           variant: 'dark',   x: 960,  dir: 1,  speed: 205, wheelAngle: 0, cooldown: 0 },
+        { zone: 4, lane: 'far',  kind: 'lambo_huracan', variant: 'silver', x: 180,  dir: 1,  speed: 315, wheelAngle: 0, cooldown: 0 },
+        { zone: 4, lane: 'near', kind: 'drag_ninjarr',  variant: 'white',  x: 740,  dir: -1, speed: 295, wheelAngle: 0, cooldown: 0 },
+        { zone: 4, lane: 'far',  kind: 'bmw_m4',        variant: 'dark',   x: 1080, dir: 1,  speed: 305, wheelAngle: 0, cooldown: 0 }
       ],
       // v14.5 Living Pedestrian NPC (8-frame Warga Lokal strolling both zones)
       warga: {
@@ -654,11 +656,13 @@ export function initStreet2DAssetsAndHud(G) {
         frameIdx: 0,
         pauseTimer: 0
       },
-      // v14.8 Additional Photorealistic Strolling Pedestrians (varied zones, directions & paces)
+      // v14.8 -> v20.6 Additional Photorealistic Strolling Pedestrians (all 5 active zones!)
       extraPeds: [
         { key: 'npcKaryawanWalk', idleKey: 'npcKaryawanIdle', zone: 0, x: 960,  dir: -1, speed: 78, fps: 17.5, hBase: 95, shW: 15.0, pauseIdx: 0, frameTimer: 0, frameIdx: 1, pauseTimer: 0 },
         { key: 'npcPemulungWalk', idleKey: 'npcPemulungIdle', zone: 1, x: 380,  dir: 1,  speed: 62, fps: 16.5, hBase: 93, shW: 15.5, pauseIdx: 0, frameTimer: 0, frameIdx: 0, pauseTimer: 0 },
-        { key: 'npcKaryawanWalk', idleKey: 'npcKaryawanIdle', zone: 2, x: 520, dir: 1, speed: 74, fps: 16.0, hBase: 95, shW: 15.0, pauseIdx: 0, frameTimer: 0, frameIdx: 0, pauseTimer: 0 }
+        { key: 'npcKaryawanWalk', idleKey: 'npcKaryawanIdle', zone: 2, x: 520,  dir: 1,  speed: 74, fps: 16.0, hBase: 95, shW: 15.0, pauseIdx: 0, frameTimer: 0, frameIdx: 0, pauseTimer: 0 },
+        { key: 'npcPemulungWalk', idleKey: 'npcPemulungIdle', zone: 3, x: 250,  dir: 1,  speed: 60, fps: 16.0, hBase: 93, shW: 15.5, pauseIdx: 0, frameTimer: 0, frameIdx: 0, pauseTimer: 0 },
+        { key: 'npcKaryawanWalk', idleKey: 'npcKaryawanIdle', zone: 4, x: 430,  dir: 1,  speed: 76, fps: 16.5, hBase: 95, shW: 15.0, pauseIdx: 0, frameTimer: 0, frameIdx: 0, pauseTimer: 0 }
       ],
       keys: { left: false, right: false }
     }; G.streetMap2DState = streetMap2DState;
@@ -935,7 +939,7 @@ export function initStreet2DAssetsAndHud(G) {
               ? 'KosJek Malam · Sepi (hoki-hokian, +20% tarif malam)'
               : 'KosJek ONLINE · Menunggu order masuk...';
           } else if (G.v17IsNightCurfew()) {
-            objEl.textContent = 'Malam sunyi (21:00–05:00) · Cuma Kos, Warung Madura, RS & Polsek yang buka';
+            objEl.textContent = 'Malam sunyi (21:00–05:00) · Kos, Warung, RS, Polsek, Minimarket & SPBU buka';
           } else if (typeof G.getMbgFreeQuotaAvailable === 'function' && G.getMbgFreeQuotaAvailable() && G.v17IsLandmarkOpen('mbg')) {
             const mbgLm = STREET_MAP_2D_LANDMARKS.mbg;
             const mbgZone = mbgLm ? mbgLm.zone : 1;

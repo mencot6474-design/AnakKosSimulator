@@ -2,7 +2,7 @@
 // Module: src/scenes/street/street-2d-renderer.js
 // Part of Anak Kos Survival Simulator — Balanced Modular Architecture
 // ============================================================================
-import { getZoneBgImage, getZoneNightGlowXs, isStreetBlockingModalOpen } from '../../config/world-zones.js';
+import { getZoneBgImage, getZoneDef, getZoneNightGlowXs, isStreetBlockingModalOpen } from '../../config/world-zones.js';
 import { createStreetLightingController } from './street-lighting-engine.js';
 
 export function initStreet2DRenderer(G) {
@@ -196,6 +196,7 @@ export function initStreet2DRenderer(G) {
       G.streetMap2DState.keys.left = false;
       G.streetMap2DState.keys.right = false;
       G.streetMap2DState.keys.shift = false;
+      G.streetMap2DState.analogX = 0;
       if (G.streetCombat && typeof G.streetCombat.endFightQuietly === 'function') {
         G.streetCombat.endFightQuietly();
       }
@@ -846,9 +847,9 @@ export function initStreet2DRenderer(G) {
       if (window.PlayableEventsSystem && typeof window.PlayableEventsSystem.drawStreetLayer === 'function') {
         window.PlayableEventsSystem.drawStreetLayer(ctx, W, H, z, bikeRoadY, sidewalkBaseY, curbTopY, scaleFactor, timeSec, G.STREET_MAP_2D_LANDMARKS, G.streetMap2DState);
       }
-      // v16.89: Ambient Sidewalk Life Pack (Zona 2 & Zona 3)
+      // v16.89 -> v20.6: Ambient Sidewalk Life Pack (Zona 2, 3, 4 & 5)
       if (window.SidewalkLifeSystem && typeof window.SidewalkLifeSystem.draw === 'function') {
-        window.SidewalkLifeSystem.draw(ctx, W, H, z, sidewalkBaseY, curbTopY, scaleFactor, timeSec);
+        window.SidewalkLifeSystem.draw(ctx, W, H, z, sidewalkBaseY, curbTopY, scaleFactor, timeSec, curbBottomY);
       }
 
       // v14.5: Zone 1 — Bang Jaya (Bengkel Jaya mechanic) — only present 08:00-20:00
@@ -1166,12 +1167,17 @@ export function initStreet2DRenderer(G) {
             car.variant = _carVariants[Math.floor(Math.random() * _carVariants.length)];
             const nextKind = _tvSys ? _tvSys.resolveKind(car) : 'mpv';
             const nextFast = _tvSys && typeof _tvSys.isFastKind === 'function' ? _tvSys.isFastKind(nextKind) : (nextKind === 'motor');
+            const nextZDef = getZoneDef(nextZone);
+            const nextProf = nextZDef ? nextZDef.trafficProfile : null;
+            const profBoost = nextProf === 'highway' ? 36 : (nextProf === 'market_busy' ? -15 : 0);
             car.speed = nextFast
-              ? (nextLane === 'far' ? (235 + Math.random() * 50) : (260 + Math.random() * 55))
-              : (nextLane === 'far' ? (175 + Math.random() * 35) : (205 + Math.random() * 40));
+              ? (nextLane === 'far' ? (235 + profBoost + Math.random() * 50) : (260 + profBoost + Math.random() * 55))
+              : (nextLane === 'far' ? (175 + profBoost + Math.random() * 35) : (205 + profBoost + Math.random() * 40));
             car.cooldown = v17IsNightCurfew()
               ? (8.0 + Math.random() * 10.0)
-              : (v17IsDuskThinning() ? (2.2 + Math.random() * 3.0) : (0.6 + Math.random() * 1.6));
+              : (v17IsDuskThinning()
+                ? (2.2 + Math.random() * 3.0)
+                : ((nextProf === 'market_busy' || nextProf === 'highway') ? (0.3 + Math.random() * 0.9) : (0.6 + Math.random() * 1.6)));
           }
         }
         // v14.5 Living Pedestrian NPC strolling casually across flat concrete sidewalk (skip when fighting!)
@@ -1659,7 +1665,7 @@ export function initStreet2DRenderer(G) {
             setAxis(0);
           };
           pad.addEventListener('pointerdown', (e) => {
-            if (activePtr !== null) return;
+            if (activePtr !== null || e.isPrimary === false) return;
             e.preventDefault();
             e.stopPropagation();
             activePtr = e.pointerId;
@@ -1674,6 +1680,12 @@ export function initStreet2DRenderer(G) {
           pad.addEventListener('pointerup', release);
           pad.addEventListener('pointercancel', release);
           pad.addEventListener('lostpointercapture', release);
+          window.addEventListener('pointerup', (e) => {
+            if (activePtr !== null && e.pointerId === activePtr) release(e);
+          });
+          window.addEventListener('pointercancel', (e) => {
+            if (activePtr !== null && e.pointerId === activePtr) release(e);
+          });
           window.addEventListener('blur', () => {
             if (activePtr !== null || G.streetMap2DState.analogX) {
               activePtr = null;

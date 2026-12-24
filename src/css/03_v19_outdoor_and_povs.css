@@ -313,8 +313,12 @@ html body #street-map-2d #sm2d-analog-pad.sm2d-analog-pad {
   align-items: center !important;
   justify-content: center !important;
   overflow: hidden !important;
+  pointer-events: auto !important;
   touch-action: none !important;
   user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
   cursor: grab !important;
   transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
 }
@@ -453,6 +457,7 @@ html body #street-map-2d #sm2d-touch-left.v19-touch-left {
   left: max(16px, env(safe-area-inset-left, 16px)) !important;
   bottom: max(14px, env(safe-area-inset-bottom, 14px)) !important;
   display: flex !important; align-items: center !important; gap: 12px !important;
+  pointer-events: none !important;
   z-index: 35 !important;
 }
 html body #street-map-2d #sm2d-touch-right.v19-touch-right {
@@ -3531,20 +3536,71 @@ html body #modal-day.modal-backdrop #day-modal-actions button.is-danger {
   box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
 }
 
-@media (max-width: 900px) {
-  #v19-bengkel-ui .v19-bg-title-pill { font-size: 12px; padding: 7px 11px; gap: 7px; }
+@media (max-width: 960px), (max-height: 500px) {
+  #v19-bengkel-ui .v19-bg-tl {
+    top: max(8px, env(safe-area-inset-top, 8px));
+    left: max(10px, env(safe-area-inset-left, 10px));
+    gap: 5px;
+  }
+  #v19-bengkel-ui .v19-bg-tr-wrap {
+    top: max(8px, env(safe-area-inset-top, 8px));
+    right: max(10px, env(safe-area-inset-right, 10px));
+    gap: 5px;
+  }
+  #v19-bengkel-ui .v19-bg-title-pill { font-size: 11px; padding: 6px 10px; gap: 6px; }
+  #v19-bengkel-ui .v19-bg-tune { font-size: 9.5px; padding: 2px 7px; }
   #v19-bengkel-ui .v19-bg-speech-pill { display: none; }
-  #v19-bengkel-ui .v19-bg-tr-bar { gap: 8px; padding: 6px 8px 6px 10px; }
-  #v19-bengkel-ui .v19-bg-stat { font-size: 11px; }
-  #v19-bengkel-ui .v19-bg-card { width: 22vw; min-width: 122px; padding: 7px 9px; }
-  #v19-bengkel-ui .v19-bg-pic { width: 16px; height: 16px; }
-  #v19-bengkel-ui .v19-bg-card-title { font-size: 10.5px; }
-  #v19-bengkel-ui .v19-bg-card-sub { font-size: 9.5px; }
-  #v19-bengkel-ui .v19-bg-price { font-size: 10.5px; }
-  #v19-bengkel-ui .v19-bg-buy-btn { padding: 3px 8px; font-size: 10px; }
-  #v19-bengkel-ui .v19-bg-stem { height: 16px; }
-  #v19-bengkel-ui .v19-bg-dock { gap: 8px; padding: 7px 10px; overflow-x: auto; }
-  #v19-bengkel-ui .v19-bg-dock-bike, #v19-bengkel-ui .v19-bg-upg-wrap { font-size: 11px; }
+  #v19-bengkel-ui .v19-bg-tr-bar { gap: 7px; padding: 5px 7px 5px 9px; }
+  #v19-bengkel-ui .v19-bg-stat { font-size: 10.5px; gap: 4px; }
+  #v19-bengkel-ui .v19-bg-bar-col { min-width: 34px; }
+  #v19-bengkel-ui .v19-bg-track { width: 34px; }
+  #v19-bengkel-ui .v19-bg-close-btn { width: 26px; height: 26px; }
+
+  #v19-bengkel-ui .v19-bg-card {
+    width: clamp(118px, 18.5vw, 158px);
+    padding: 6px 8px;
+    border-radius: 11px;
+  }
+  #v19-bengkel-ui .v19-bg-card-head { gap: 6px; margin-bottom: 5px; }
+  #v19-bengkel-ui .v19-bg-pic { width: 15px; height: 15px; }
+  #v19-bengkel-ui .v19-bg-card-title { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #v19-bengkel-ui .v19-bg-card-sub { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  #v19-bengkel-ui .v19-bg-price { font-size: 10px; white-space: nowrap; }
+  #v19-bengkel-ui .v19-bg-buy-btn { padding: 3px 8px; font-size: 9.5px; white-space: nowrap; border-radius: 7px; }
+  #v19-bengkel-ui .v19-bg-stem { height: 12px; }
+
+  /* Non-overlapping explicit mobile landscape card map */
+  #v19-bengkel-ui .v19-bg-card[data-bg-card="injeksi"] { left: 12.5% !important; top: 37% !important; }
+  #v19-bengkel-ui .v19-bg-card[data-bg-card="ban"]     { left: 32.5% !important; top: 26% !important; }
+  #v19-bengkel-ui .v19-bg-card[data-bg-card="knalpot"] { left: 60%   !important; top: 41% !important; }
+  #v19-bengkel-ui .v19-bg-card[data-bg-card="boreup"]  { left: 83.5% !important; top: 18% !important; padding: 5px 8px; }
+  #v19-bengkel-ui .v19-bg-card[data-bg-card="cvt"]     { left: 83.5% !important; top: 53% !important; }
+
+  #v19-bengkel-ui .v19-bg-card-boreup .v19-bg-card-head { margin-bottom: 3px; }
+  #v19-bengkel-ui .v19-bg-card-boreup .v19-bg-card-sub { display: none; }
+  #v19-bengkel-ui .v19-bg-card-boreup .v19-bg-bu-pips { gap: 4px; margin: 2px 0 4px; }
+  #v19-bengkel-ui .v19-bg-card-boreup .v19-bg-bu-pip { width: 12px; height: 4px; }
+  #v19-bengkel-ui .v19-bg-card-boreup .v19-bg-bu-stage-lbl { font-size: 9px; white-space: nowrap; }
+  #v19-bengkel-ui .v19-bg-card-boreup .v19-bg-stem { display: none; }
+
+  #v19-bengkel-ui .v19-bg-dock {
+    left: 44%;
+    bottom: max(8px, env(safe-area-inset-bottom, 8px));
+    max-width: calc(100vw - 120px);
+    gap: 7px;
+    padding: 5px 10px;
+    border-radius: 12px !important;
+    overflow-x: auto;
+  }
+  #v19-bengkel-ui .v19-bg-dock-lbl { font-size: 9.5px; }
+  #v19-bengkel-ui .v19-bg-dock-bike, #v19-bengkel-ui .v19-bg-upg-wrap { font-size: 10px; gap: 5px; }
+  #v19-bengkel-ui .v19-bg-speed-track { width: 46px; }
+  #v19-bengkel-ui .v19-bg-speed-lbl { font-size: 9.5px; }
+}
+@media (max-width: 720px), (max-height: 350px) {
+  #v19-bengkel-ui .v19-bg-card[data-bg-card="boreup"] { left: 82% !important; top: 16% !important; }
+  #v19-bengkel-ui .v19-bg-card[data-bg-card="cvt"]    { left: 81.5% !important; top: 47% !important; }
+  #v19-bengkel-ui .v19-bg-card[data-bg-card="cvt"] .v19-bg-stem { display: none; }
 }
 
 /* --- Extracted style #37 (id="v19-7-rs-full-pov-css") --- */

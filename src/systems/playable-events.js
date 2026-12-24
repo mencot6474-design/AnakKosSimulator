@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { LEGACY_SAVE_KEYS } from '../core/save-manager.js';
+import { getZoneDef } from '../config/world-zones.js';
 
 export function initPlayableEvents(G) {
     (function initPlayableEventsBatch1() {
@@ -955,9 +956,28 @@ export function initPlayableEvents(G) {
       })();
       // === END v16.70 PLAYABLE EVENTS BATCH 1 ===
 
-      // === v16.89 SIDEWALK LIFE PACK (ZONA 2 & ZONA 3) ===
+      // === v16.89 -> v20.6 SIDEWALK LIFE PACK (ZONA 2, 3, 4 & 5) ===
       window.SidewalkLifeSystem = (() => {
-        const URIS = {"ojolZ2":"./game-assets/images/img_64488dbb1c1583.webp","ojolZ3":"./game-assets/images/img_158faebe65a949.webp","kucingZ2":"./game-assets/images/img_00167935592259.webp","starlingZ3":"./game-assets/images/img_d6864123915fe0.webp","polsekGuardZ3":"./game-assets/images/img_b095533a2aad77.webp"};
+        const URIS = {
+          ojolZ2: './game-assets/images/img_64488dbb1c1583.webp',
+          ojolZ3: './game-assets/images/img_158faebe65a949.webp',
+          kucingZ2: './game-assets/images/img_00167935592259.webp',
+          starlingZ3: './game-assets/images/img_d6864123915fe0.webp',
+          polsekGuardZ3: './game-assets/images/img_b095533a2aad77.webp',
+          // Zona 4/5 (id: 3 · Pasar & Bank)
+          pedagangPasarZ4: './game-assets/images/z4_pedagang_pasar.webp',
+          pembeliMmZ4: './game-assets/images/z4_pembeli_mm.webp',
+          satpamBankZ4: './game-assets/images/z4_satpam_bank.webp',
+          kucingZ4: './game-assets/images/img_00167935592259.webp',
+          paxIbuZ4: './game-assets/images/angkot_pax_ibu.webp',
+          paxPelajarZ4: './game-assets/images/angkot_pax_pelajar.webp',
+          paxKaryawanZ4: './game-assets/images/angkot_pax_karyawan.webp',
+          // Zona 5/5 (id: 4 · SPBU & Drag)
+          operatorSpbuZ5: './game-assets/images/z5_operator_spbu.webp',
+          ojolZ5: './game-assets/images/img_64488dbb1c1583.webp',
+          jokiDragZ5: './game-assets/images/z5_joki_drag.webp',
+          mekanikDragZ5: './game-assets/images/z5_mekanik_drag.webp'
+        };
         const IMGS = {};
         let preloaded = false;
         let lastCatPetDay = -1;
@@ -965,7 +985,7 @@ export function initPlayableEvents(G) {
         let quoteIdx = {};
 
         const SPOTS = [
-          // Zona 2 (index 1: Niaga & Bengkel) — tucked into rear sidewalk lane behind walking path
+          // Zona 2/5 (id: 1: Niaga & Bengkel)
           {
             id: 'kucingZ2', zone: 1, xNorm: 438 / 1280, targetH: 20, yShift: -12,
             shadowScale: 0.88, breathe: 0.025, breatheSpeed: 1.4, interactDist: 62,
@@ -974,7 +994,7 @@ export function initPlayableEvents(G) {
           {
             id: 'ojolZ2', zone: 1, xNorm: 842 / 1280, targetH: 81, yShift: -14,
             shadowScale: 0.82, breathe: 0.007, breatheSpeed: 1.9, interactDist: 72,
-            type: 'chat', isBike: true,
+            type: 'chat', isBike: true, hideAtNight: true,
             quotes: [
               'Ojol: "Sepi-sepi gini enak ngopi dulu, Bang."',
               'Ojol: "Tadi dapet orderan jauh sampai RS Melati nih."',
@@ -982,16 +1002,16 @@ export function initPlayableEvents(G) {
               'Ojol: "Semangat nariknya ya, Mas!"'
             ]
           },
-          // Zona 3 (index 2: Jalan Raya Melati)
+          // Zona 3/5 (id: 2: Jalan Raya Melati)
           {
             id: 'starlingZ3', zone: 2, xNorm: 445 / 1280, targetH: 72, yShift: -13,
             shadowScale: 0.80, breathe: 0.0, breatheSpeed: 0, interactDist: 70,
-            type: 'starling', isBike: true
+            type: 'starling', isBike: true, hideAtNight: true
           },
           {
             id: 'polsekGuardZ3', zone: 2, xNorm: 552 / 1280, targetH: 91, yShift: -6,
             shadowScale: 0.65, breathe: 0.008, breatheSpeed: 1.6, interactDist: 60,
-            type: 'guard',
+            type: 'guard', alwaysOpen: true,
             quotes: [
               'Petugas Polsek: "Situasi Jalan Raya Melati aman terkendali, Mas."',
               'Petugas Polsek: "Hati-hati di jalan, jangan lupa pakai helm ya."',
@@ -1008,8 +1028,127 @@ export function initPlayableEvents(G) {
               'Ojol: "Motor putih enaknya irit buat muter-muter zona."',
               'Ojol: "Kalau jalanan licin, pelan-pelan aja ya, Bang."'
             ]
+          },
+          // Zona 4/5 (id: 3: Pasar & Bank)
+          {
+            id: 'pedagangPasarZ4', zone: 3, xNorm: 0.165, targetH: 79, yShift: -18,
+            shadowScale: 0.64, breathe: 0.008, breatheSpeed: 1.7, interactDist: 76,
+            type: 'chat', landmark: 'pasar',
+            quotes: [
+              'Ibu Pasar: "Sayur segar, ayam, tahu tempe — siap dimasak di kos!"',
+              'Ibu Pasar: "Pasar cuma terima Tunai ya, Bang. Tarik dulu di Bank sebelah."',
+              'Ibu Pasar: "Buka dari subuh jam 05:00 sampai jam 14:00 aja."'
+            ]
+          },
+          {
+            id: 'pembeliMmZ4', zone: 3, xNorm: 0.340, targetH: 85, yShift: -11,
+            shadowScale: 0.62, breathe: 0.007, breatheSpeed: 1.85, interactDist: 68,
+            type: 'chat', hideAtNight: true,
+            quotes: [
+              'Pembeli: "Enak di Minimarket bisa QRIS, nggak repot cari kembalian."',
+              'Pembeli: "Tarik di ATM Minimarket kena admin Rp 3.500, di Bank gratis."',
+              'Pembeli: "Lagi butuh bekal cepet? Ambil sandwich atau kopi kaleng."'
+            ]
+          },
+          {
+            id: 'kucingZ4', zone: 3, xNorm: 0.520, targetH: 20, yShift: -9,
+            shadowScale: 0.88, breathe: 0.025, breatheSpeed: 1.35, interactDist: 60,
+            type: 'cat'
+          },
+          {
+            id: 'satpamBankZ4', zone: 3, xNorm: 0.590, targetH: 88, yShift: -11,
+            shadowScale: 0.64, breathe: 0.007, breatheSpeed: 1.55, interactDist: 68,
+            type: 'guard', landmark: 'bank',
+            quotes: [
+              'Satpam Bank: "Selamat datang di Bank Melati, buka 08:00–15:00."',
+              'Satpam Bank: "Tarik dan setor tunai di sini gratis admin Rp 0."',
+              'Satpam Bank: "Saldo di Bank & Deposito aman dari risiko jalanan."'
+            ]
+          },
+          {
+            id: 'paxIbuZ4', zone: 3, xNorm: 0.812, targetH: 80, yShift: -18,
+            shadowScale: 0.62, breathe: 0.008, breatheSpeed: 1.65, interactDist: 64,
+            type: 'chat', landmark: 'pangkalan_angkot',
+            quotes: [
+              'Ibu: "Nunggu Angkot 04 nih, belanjaan pasar lumayan berat."',
+              'Ibu: "Kalau Bang udah punya Angkot 04, ayo narik penumpang di sini!"'
+            ]
+          },
+          {
+            id: 'paxPelajarZ4', zone: 3, xNorm: 0.865, targetH: 81, yShift: -18,
+            shadowScale: 0.62, breathe: 0.008, breatheSpeed: 1.9, interactDist: 64,
+            type: 'chat', landmark: 'pangkalan_angkot',
+            quotes: [
+              'Pelajar: "Rute ke Kos Melati cepet banget naik Angkot 04."',
+              'Pelajar: "Ongkos angkot dibayar Tunai langsung ke supirnya, Bang."'
+            ]
+          },
+          {
+            id: 'paxKaryawanZ4', zone: 3, xNorm: 0.916, targetH: 82, yShift: -18,
+            shadowScale: 0.62, breathe: 0.007, breatheSpeed: 1.75, interactDist: 64,
+            type: 'chat', landmark: 'pangkalan_angkot',
+            quotes: [
+              'Karyawan: "Pagi-sore rute Terminal Kota paling rame penumpangnya."',
+              'Karyawan: "Hati-hati macet di depan pasar jam berangkat kerja."'
+            ]
+          },
+          // Zona 5/5 (id: 4: SPBU & Drag)
+          {
+            id: 'ojolZ5', zone: 4, xNorm: 0.145, targetH: 76, yShift: -20,
+            shadowScale: 0.82, breathe: 0.007, breatheSpeed: 1.85, interactDist: 72,
+            type: 'chat', isBike: true, hideAtNight: true,
+            quotes: [
+              'Ojol: "Mampir isi bensin dulu sebelum narik jauh ke Zona 1."',
+              'Ojol: "Pertamax lebih irit 2× dan bikin tarikan drag makin enteng."',
+              'Ojol: "SPBU Melati buka 24 jam, bisa Tunai atau QRIS."'
+            ]
+          },
+          {
+            id: 'operatorSpbuZ5', zone: 4, xNorm: 0.246, targetH: 77, yShift: -28,
+            shadowScale: 0.64, breathe: 0.007, breatheSpeed: 1.6, interactDist: 76,
+            type: 'guard', alwaysOpen: true,
+            quotes: [
+              'Operator SPBU: "Mulai dari nol ya, Bang. Pertalite atau Pertamax?"',
+              'Operator SPBU: "Pertalite 5%/map, Pertamax hemat 2,5%/map +6% Drag."',
+              'Operator SPBU: "Siap melayani 24 jam, Tunai atau Scan QRIS."'
+            ]
+          },
+          {
+            id: 'jokiDragZ5', zone: 4, xNorm: 0.625, targetH: 84, yShift: -17,
+            shadowScale: 0.64, breathe: 0.008, breatheSpeed: 1.7, interactDist: 72,
+            type: 'chat', landmark: 'drag_paddock',
+            quotes: [
+              'Joki Drag: "Arena Drag resmi bebas polisi (0 Heat), buka 10:00–22:00."',
+              'Joki Drag: "Kuota resmi 3×/hari. Shift pas di 78–89% RPM biar ngacir!"',
+              'Joki Drag: "Awas False Start kena penalti 0,85 detik."'
+            ]
+          },
+          {
+            id: 'mekanikDragZ5', zone: 4, xNorm: 0.820, targetH: 82, yShift: -21,
+            shadowScale: 0.64, breathe: 0.008, breatheSpeed: 1.8, interactDist: 72,
+            type: 'chat', landmark: 'drag_paddock',
+            quotes: [
+              'Mekanik Paddock: "Upgrade Bore Up & part di Bengkel Jaya tersimpan per motor."',
+              'Mekanik Paddock: "Lawan LV 4–6 wajib minimal Bore Up Stage 3–4 + Pertamax."',
+              'Mekanik Paddock: "Hadiah balap resmi langsung masuk saldo Bank."'
+            ]
           }
         ];
+
+        // Grounded parked vehicle props (strictly lights OFF per AGENTS.md #44)
+        const PARKED_PROPS = [
+          // Zona 4/5: Angkot 04 ngetem on road shoulder right in front of Pangkalan Angkot 04
+          { id: 'angkotParkZ4', kind: 'angkot', zone: 3, xNorm: 0.872, widthPx: 142, dir: -1, yAnchor: 'curb', yOffset: 6, landmark: 'pangkalan_angkot' }
+        ];
+
+        function isSpotVisible(sp, isNight) {
+          if (sp.landmark && typeof G.v17IsLandmarkOpen === 'function' && !G.v17IsLandmarkOpen(sp.landmark)) return false;
+          if (isNight && !sp.alwaysOpen) {
+            if (sp.hideAtNight || (!sp.landmark && sp.type !== 'cat')) return false;
+            if (sp.id === 'ojolZ2' || sp.id === 'starlingZ3') return false;
+          }
+          return true;
+        }
 
         function ensureLoaded() {
           if (preloaded) return;
@@ -1053,16 +1192,29 @@ export function initPlayableEvents(G) {
           ctx.restore();
         }
 
-        function draw(ctx, W, H, zone, sidewalkBaseY, curbTopY, scaleFactor, timeSec) {
+        function draw(ctx, W, H, zone, sidewalkBaseY, curbTopY, scaleFactor, timeSec, curbBottomY) {
           ensureLoaded();
-          if (zone !== 1 && zone !== 2) return;
+          if (zone < 1 || zone > 4) return;
           const baseGroundY = Math.min(curbTopY - 2, sidewalkBaseY);
 
           const _isNightSL = (typeof G.v17IsNightCurfew === 'function' && G.v17IsNightCurfew());
+          // 1. Parked paddock drag bikes (behind sidewalk NPCs)
+          const _tv = window.TrafficVarietySystem;
+          if (_tv && typeof _tv.draw === 'function') {
+            for (let p = 0; p < PARKED_PROPS.length; p++) {
+              const pr = PARKED_PROPS[p];
+              if (pr.zone !== zone || pr.yAnchor !== 'sidewalk') continue;
+              if (pr.landmark && typeof G.v17IsLandmarkOpen === 'function' && !G.v17IsLandmarkOpen(pr.landmark)) continue;
+              const px = pr.xNorm * W;
+              const py = baseGroundY + pr.yOffset * scaleFactor;
+              _tv.draw(ctx, pr.kind, px, py, pr.widthPx * scaleFactor, pr.dir, 0, 'siang', true);
+            }
+          }
+          // 2. Stationary sidewalk NPCs & cats
           for (let i = 0; i < SPOTS.length; i++) {
             const sp = SPOTS[i];
             if (sp.zone !== zone) continue;
-            if (_isNightSL && (sp.id === 'ojolZ2' || sp.id === 'starlingZ3')) continue;
+            if (!isSpotVisible(sp, _isNightSL)) continue;
             const im = IMGS[sp.id];
             if (!im || !im.complete || !im.naturalWidth) continue;
 
@@ -1084,12 +1236,24 @@ export function initPlayableEvents(G) {
             ctx.drawImage(im, -dw * 0.5, -dh, dw, dh);
             ctx.restore();
           }
+          // 3. Curbside parked Angkot 04 waiting at Pangkalan Angkot (lights strictly OFF!)
+          if (_tv && typeof _tv.draw === 'function') {
+            const curbBase = Number.isFinite(curbBottomY) ? curbBottomY : (curbTopY + 18 * scaleFactor);
+            for (let p = 0; p < PARKED_PROPS.length; p++) {
+              const pr = PARKED_PROPS[p];
+              if (pr.zone !== zone || pr.yAnchor !== 'curb') continue;
+              if (pr.landmark && typeof G.v17IsLandmarkOpen === 'function' && !G.v17IsLandmarkOpen(pr.landmark)) continue;
+              const px = pr.xNorm * W;
+              const py = curbBase + pr.yOffset * scaleFactor;
+              _tv.draw(ctx, pr.kind, px, py, pr.widthPx * scaleFactor, pr.dir, 0, 'siang', true);
+            }
+          }
         }
 
         function tryKeyE(smState) {
           if (!smState || smState.mode !== 'walk') return false;
           const z = smState.currentZone;
-          if (z !== 1 && z !== 2) return false;
+          if (z < 1 || z > 4) return false;
           const px = smState.worldX;
 
           let hit = null;
@@ -1098,7 +1262,7 @@ export function initPlayableEvents(G) {
           for (let i = 0; i < SPOTS.length; i++) {
             const sp = SPOTS[i];
             if (sp.zone !== z) continue;
-            if (_isNightSLKey && (sp.id === 'ojolZ2' || sp.id === 'starlingZ3')) continue;
+            if (!isSpotVisible(sp, _isNightSLKey)) continue;
             const sx = sp.xNorm * 1280;
             const d = Math.abs(px - sx);
             if (d < sp.interactDist && d < bestD) {
@@ -1197,6 +1361,18 @@ export function initPlayableEvents(G) {
           'brio', 'bmw_m4', 'porsche_911', 'lambo_huracan',
           'angkot', 'mpv'
         ];
+        const MARKET_BUSY_POOL = [
+          'angkot', 'angkot', 'angkot',
+          'motor', 'motor',
+          'pikap', 'pikap',
+          'brio', 'brio',
+          'mpv', 'drag_beat', 'drag_vario', 'sedan'
+        ];
+        const HIGHWAY_POOL = [
+          'drag_beat', 'drag_vario', 'drag_satria', 'drag_rxking', 'drag_mxking', 'drag_ninjarr',
+          'bmw_m4', 'porsche_911', 'lambo_huracan',
+          'brio', 'mpv', 'sedan'
+        ];
         const LAST_X = new WeakMap();
 
         function ensureLoaded() {
@@ -1219,7 +1395,13 @@ export function initPlayableEvents(G) {
         }
 
         function pickKind(prev, zoneId) {
-          const src = (zoneId === 4 || zoneId === 2) ? DRAG_ZONE_POOL : POOL;
+          const zDef = (typeof getZoneDef === 'function') ? getZoneDef(zoneId) : null;
+          const profile = zDef ? zDef.trafficProfile : null;
+          const src = profile === 'market_busy'
+            ? MARKET_BUSY_POOL
+            : (profile === 'highway'
+              ? HIGHWAY_POOL
+              : ((profile === 'arterial' || zoneId === 2) ? DRAG_ZONE_POOL : POOL));
           let k = src[Math.floor(Math.random() * src.length)];
           if (k === prev) k = src[Math.floor(Math.random() * src.length)];
           return k;
@@ -1247,7 +1429,7 @@ export function initPlayableEvents(G) {
           return (isFar ? 174 : 204) * scaleFactor;
         }
 
-        function draw(ctx, kind, x, footY, drawW, dir, wheelAngle, todKey) {
+        function draw(ctx, kind, x, footY, drawW, dir, wheelAngle, todKey, isParked = false) {
           ensureLoaded();
           const sp = SPECS[kind];
           const pair = IMGS[kind];
@@ -1329,8 +1511,8 @@ export function initPlayableEvents(G) {
           // 4. Photorealistic body sprite (with hollow wheel wells, zero static tire ghost!)
           ctx.drawImage(pair.body, leftX, topY, drawW, drawH);
 
-          // 5. Optical volumetric headlight & ruby taillight (deferred after foreground multiply grade!)
-          const headA = _ls ? _ls.head : (tod === 'malam' ? 1.0 : (tod === 'sore' ? 0.35 : 0));
+          // 5. Optical volumetric headlight & ruby taillight (deferred after foreground multiply grade; strictly OFF when parked!)
+          const headA = isParked ? 0 : (_ls ? _ls.head : (tod === 'malam' ? 1.0 : (tod === 'sore' ? 0.35 : 0)));
           if (headA > 0.025 && window.StreetLighting && typeof window.StreetLighting.drawVehicleLights === 'function') {
             window.StreetLighting.drawVehicleLights(ctx, {
               kind,
