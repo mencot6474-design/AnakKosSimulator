@@ -161,12 +161,12 @@ export default defineConfig({
         globIgnores: ['**/game-assets/**'],
         runtimeCaching: [
           {
-            urlPattern: /\/game-assets\/.*\.(?:glb|gltf|webp|png|jpg|jpeg|mp3|ogg|wav|json)$/i,
+            urlPattern: /\/game-assets\/.*\.(?:glb|gltf|webp|png|jpg|jpeg|mp3|ogg|wav|json)(?:\?.*)?$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'game-media-assets-v2',
               expiration: {
-                maxEntries: 800,
+                maxEntries: 1500,
                 maxAgeSeconds: 60 * 60 * 24 * 30
               }
             }

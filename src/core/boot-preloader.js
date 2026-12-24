@@ -201,7 +201,7 @@ export async function runBootPreloader(G) {
     if (ok) loadedBytes += entry.size || 0;
     else failed.push(entry.url);
     const frac = images.length ? imgDone.n / images.length : 1;
-    ui.update(2 + frac * 56, 'Mengunduh gambar...', imgMeta());
+    ui.update(2 + frac * 56, 'Memuat gambar...', imgMeta());
   });
   const phase1Ms = Math.round(performance.now() - phase1Start);
 
@@ -246,7 +246,7 @@ export async function runBootPreloader(G) {
     if (ok) loadedBytes += entry.size || 0;
     else failed.push(entry.url);
     const frac = audio.length ? audDone.n / audio.length : 1;
-    ui.update(58 + frac * 14, 'Mengunduh audio...', imgMeta());
+    ui.update(58 + frac * 14, 'Memuat audio...', imgMeta());
   });
   const phase2Ms = Math.round(performance.now() - phase2Start);
 
@@ -287,7 +287,7 @@ export async function runBootPreloader(G) {
     if (ok) loadedBytes += entry.size || 0;
     else failed.push(entry.url);
     const frac = targetModels.length ? mdlDone.n / targetModels.length : 1;
-    ui.update(72 + frac * 14, 'Mengunduh model 3D...', imgMeta());
+    ui.update(72 + frac * 14, 'Memuat model 3D...', imgMeta());
   });
   const phase3Ms = Math.round(performance.now() - phase3Start);
 
