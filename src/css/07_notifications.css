@@ -368,8 +368,8 @@ html body #toast {
 }
 
 /* Keep clear of 2D street objective pill at top-center */
-body.sm2d-active #toast {
-  top: calc(max(14px, env(safe-area-inset-top, 0px)) + 84px) !important;
+html body.sm2d-active #toast {
+  top: calc(max(14px, env(safe-area-inset-top, 0px)) + 96px) !important;
 }
 
 html body #toast::before {
@@ -594,8 +594,9 @@ html body #gta-phone-wrap #gta-phone-screen .v186-notif-pill.kj {
     padding: 7px 13px 7px 11px !important;
     border-radius: 14px !important;
   }
-  body.sm2d-active #toast {
-    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 54px) !important;
+  html body.sm2d-active #toast {
+    top: calc(max(10px, env(safe-area-inset-top, 0px)) + 94px) !important;
+    max-width: min(320px, calc(100vw - 24px)) !important;
   }
 }
 
