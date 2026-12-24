@@ -1,5 +1,88 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+function kosPreloadManifestPlugin() {
+  const VIRTUAL_ID = 'virtual:kos-preload-manifest';
+  const RESOLVED_ID = '\0' + VIRTUAL_ID;
+
+  function walkFiles(dir, out = []) {
+    if (!fs.existsSync(dir)) return out;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkFiles(full, out);
+      else out.push(full);
+    }
+    return out;
+  }
+
+  function buildManifest() {
+    const root = process.cwd();
+    const publicDir = path.join(root, 'public');
+    const srcFiles = walkFiles(path.join(root, 'src')).filter((f) => /\.(js|css)$/.test(f));
+    const indexHtml = path.join(root, 'index.html');
+    if (fs.existsSync(indexHtml)) srcFiles.push(indexHtml);
+
+    const allText = srcFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+
+    const toItem = (relPath) => {
+      const normalized = relPath.replace(/\\/g, '/').replace(/^\.?\//, '');
+      const full = path.join(publicDir, normalized);
+      if (!fs.existsSync(full)) return null;
+      return { url: './' + normalized, size: fs.statSync(full).size };
+    };
+
+    // 1. Active images referenced anywhere in src/ or index.html
+    const imgSet = new Set(
+      [...allText.matchAll(/game-assets\/images\/[a-zA-Z0-9_./-]+\.(?:webp|png|jpg|jpeg)/g)].map((m) => m[0])
+    );
+    const isPriorityImg = (u) =>
+      /(zone[0-9]_full_bg|pov_|drag_arena_pano|angkot_seamless_pano|img_83a4d5acd68bed|img_7fac94abf83b85|img_c5c6eeafb96271|img_f2b246821de103)/i.test(u);
+    const images = [...imgSet]
+      .map(toItem)
+      .filter(Boolean)
+      .sort((a, b) => (isPriorityImg(b.url) ? 1 : 0) - (isPriorityImg(a.url) ? 1 : 0));
+
+    // 2. Active audio bank entries from src/systems/audio-manager.js
+    const audioMgrPath = path.join(root, 'src', 'systems', 'audio-manager.js');
+    const audioText = fs.existsSync(audioMgrPath) ? fs.readFileSync(audioMgrPath, 'utf8') : '';
+    const audioSet = new Set(
+      [...audioText.matchAll(/file:\s*'([^']+\.(?:ogg|wav|mp3))'/g)].map((m) => 'game-assets/audio/' + m[1])
+    );
+    const audio = [...audioSet].map(toItem).filter(Boolean);
+
+    // 3. Only actively loaded GLB models (excludes unused legacy v17 building GLBs)
+    const activeModels = [
+      'game-assets/models/bang_udin.glb',
+      'game-assets/models/sawit_man.glb',
+      'game-assets/models/legenda_owi.glb',
+      'game-assets/models/beat_drag.glb'
+    ];
+    const models = activeModels.map(toItem).filter(Boolean);
+
+    const sumBytes = (arr) => arr.reduce((acc, x) => acc + x.size, 0);
+    return {
+      images,
+      audio,
+      models,
+      totalFiles: images.length + audio.length + models.length,
+      totalBytes: sumBytes(images) + sumBytes(audio) + sumBytes(models)
+    };
+  }
+
+  return {
+    name: 'kos-preload-manifest',
+    resolveId(id) {
+      if (id === VIRTUAL_ID) return RESOLVED_ID;
+    },
+    load(id) {
+      if (id === RESOLVED_ID) {
+        return `export default ${JSON.stringify(buildManifest())};`;
+      }
+    }
+  };
+}
 
 export default defineConfig({
   base: './',
@@ -32,6 +115,7 @@ export default defineConfig({
     }
   },
   plugins: [
+    kosPreloadManifestPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',

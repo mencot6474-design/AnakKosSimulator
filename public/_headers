@@ -1,0 +1,22 @@
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/registerSW.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/game-assets/*
+  Cache-Control: public, max-age=2592000
+
+/game-assets/models/*.glb
+  Content-Type: model/gltf-binary
+  Cache-Control: public, max-age=2592000

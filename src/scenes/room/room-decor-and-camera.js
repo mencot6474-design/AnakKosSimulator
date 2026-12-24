@@ -978,10 +978,22 @@ export function initRoomDecorAndCamera(G) {
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
+      if (!el) return;
+      const txt = String(msg || '');
+      const low = txt.toLowerCase();
+      let tone = 'info';
+      if (/kurang|gagal|habis|tidak |tutup|batal|error|mati|kosong|rusak|ditolak|kalah|sita/.test(low)) {
+        tone = 'err';
+      } else if (/berhasil|lunas|tersimpan|siap |masuk|bonus|menang|aktif|terpasang|selesai|\+rp|\+\d/.test(low)) {
+        tone = 'ok';
+      } else if (/peringatan|sewa|jatuh tempo|hari \d|menunggu|hemat|alarm|lapar|capek|panas/.test(low)) {
+        tone = 'warn';
+      }
+      el.dataset.tone = tone;
+      el.textContent = txt;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
     function toggleLamps() {
@@ -991,7 +1003,9 @@ export function initRoomDecorAndCamera(G) {
       btn.classList.toggle('active', state.lampsOn);
       updateLampIntensities();
       showToast(state.lampsOn ? 'Lampu kamar & dapur dinyalakan' : 'Lampu kamar & dapur dimatikan');
-      if (typeof G.playTone === 'function') G.playTone(state.lampsOn ? 920 : 620, 0.035, 'square', 0.04);
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play('room.switch_light', { rate: state.lampsOn ? 1.05 : 0.90, fallback: () => { if (typeof G.playTone === 'function') G.playTone(state.lampsOn ? 920 : 620, 0.035, 'square', 0.04); } });
+      } else if (typeof G.playTone === 'function') G.playTone(state.lampsOn ? 920 : 620, 0.035, 'square', 0.04);
     }
 
     function toggleWardrobe() {
@@ -1000,22 +1014,37 @@ export function initRoomDecorAndCamera(G) {
       btn.textContent = state.wardrobeOpen ? 'Lemari: Buka' : 'Lemari: Tutup';
       btn.classList.toggle('active', state.wardrobeOpen);
       showToast(state.wardrobeOpen ? 'Pintu lemari dibuka' : 'Pintu lemari ditutup');
+      if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('room.cloth', { vol: 0.75 });
     }
 
     function toggleKitchenDoor() {
       state.kitchenDoorOpen = !state.kitchenDoorOpen;
       showToast(state.kitchenDoorOpen ? 'Pintu dapur dibuka — silakan masuk!' : 'Pintu dapur ditutup');
-      if (typeof G.playTone === 'function') G.playTone(state.kitchenDoorOpen ? 360 : 260, 0.09, 'triangle', 0.05);
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play(state.kitchenDoorOpen ? 'room.door_open' : 'room.door_close', { vol: 0.85, fallback: () => { if (typeof G.playTone === 'function') G.playTone(state.kitchenDoorOpen ? 360 : 260, 0.09, 'triangle', 0.05); } });
+      } else if (typeof G.playTone === 'function') G.playTone(state.kitchenDoorOpen ? 360 : 260, 0.09, 'triangle', 0.05);
     }
 
-    function toggleStove() {
+    function toggleStove(forceToggleOnly = false) {
       if (!state.stoveOn && typeof G.sim !== 'undefined' && G.sim.kwh <= 0) {
         showToast('Listrik mati! Isi token PLN dulu buat nyalain kompor.');
         return;
       }
-      state.stoveOn = !state.stoveOn;
-      showToast(state.stoveOn ? 'Kompor induksi menyala — siap masak!' : 'Kompor induksi dimatikan');
-      if (typeof G.playTone === 'function') G.playTone(state.stoveOn ? 740 : 420, 0.07, 'sine', 0.05);
+      if (forceToggleOnly) {
+        state.stoveOn = !state.stoveOn;
+        showToast(state.stoveOn ? 'Kompor induksi menyala — siap masak!' : 'Kompor induksi dimatikan');
+        if (G.sfx && typeof G.sfx.play === 'function') {
+          G.sfx.play('room.switch_heavy', { rate: state.stoveOn ? 1.06 : 0.88, fallback: () => { if (typeof G.playTone === 'function') G.playTone(state.stoveOn ? 740 : 420, 0.07, 'sine', 0.05); } });
+        } else if (typeof G.playTone === 'function') G.playTone(state.stoveOn ? 740 : 420, 0.07, 'sine', 0.05);
+        return;
+      }
+      state.stoveOn = true;
+      if (typeof G.openCookingModal === 'function') {
+        G.openCookingModal();
+      } else {
+        showToast('Kompor induksi menyala — siap masak!');
+        if (typeof G.playTone === 'function') G.playTone(740, 0.07, 'sine', 0.05);
+      }
     }
 
     function brewCafeCoffee() {

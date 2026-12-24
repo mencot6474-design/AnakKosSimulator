@@ -18,7 +18,12 @@ export const LEGACY_SAVE_KEYS = Object.freeze([
   'anak_kos_bang_udin_skins_v1',
   'anak_kos_health_v1',
   'anak_kos_polsek_v1',
-  'anak_kos_buku_target_v1'
+  'anak_kos_buku_target_v1',
+  'anak_kos_wallet_v1',
+  'anak_kos_backpack_v1',
+  'anak_kos_fridge_items_v1',
+  'anak_kos_vehicle_mods_v1',
+  'anak_kos_drag_v1'
 ]);
 
 const LEGACY_KEY_SET = new Set(LEGACY_SAVE_KEYS);

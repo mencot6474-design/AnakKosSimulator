@@ -81,9 +81,10 @@ import { ScreenOrientation } from '@capacitor/screen-orientation';
       CapApp.addListener('appStateChange', ({ isActive }) => {
         if (!isActive) {
           window.dispatchEvent(new Event('blur'));
-          if (typeof window.audioCtx !== 'undefined' && window.audioCtx && window.audioCtx.state === 'running') {
+          const audioCtx = (window.KosState && window.KosState.audioCtx) || window.audioCtx;
+          if (audioCtx && audioCtx.state === 'running') {
             try {
-              window.audioCtx.suspend();
+              audioCtx.suspend();
             } catch (_) {}
           }
         } else {

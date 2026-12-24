@@ -2,6 +2,7 @@
 // Module: src/scenes/street/street-2d-assets-and-hud.js
 // Part of Anak Kos Survival Simulator — Balanced Modular Architecture
 // ============================================================================
+import { buildSm2dZonesFromWorld } from '../../config/world-zones.js';
 
 import { _extractStatChip, _resolveStreetItemKey, buildShopHeaderSVG, buildShopItemBannerSVG } from '../../ui/shop-banners.js';
 
@@ -138,8 +139,11 @@ export function initStreet2DAssetsAndHud(G) {
           if (freeNow) {
             G.consumeMbgFreeQuota();
           } else {
-            G.sim.money -= charge;
-            G.sim.spentToday = (G.sim.spentToday || 0) + charge;
+            const rules = (typeof G.getPaymentRules === 'function') ? G.getPaymentRules(activeKey) : { allowed: ['cash', 'qris'] };
+            const sPay = (typeof G.pay === 'function')
+              ? G.pay(charge, { allowed: rules.allowed, preferred: rules.allowed[0], label: `${activeKey}: ${it.name}`, source: activeKey })
+              : (G.sim.money >= charge ? ((G.sim.money -= charge), (G.sim.spentToday = (G.sim.spentToday || 0) + charge), { ok: true }) : { ok: false });
+            if (!sPay.ok) { G.showToast(sPay.reason || 'Uang kurang!'); return; }
             if ((activeKey === 'kopdes' || activeKey === 'mbg') && typeof G.logPhoneTx === 'function') {
               G.logPhoneTx(`${activeKey === 'kopdes' ? 'Kopdes' : 'MBG'}: ${it.name}`, charge, 'out');
             }
@@ -203,8 +207,10 @@ export function initStreet2DAssetsAndHud(G) {
             card.querySelector('.ss-buy-btn').addEventListener('click', () => {
               if (G.sim.money < tu.price) { G.showToast('Saldo kurang untuk tune-up ini!'); return; }
               if (!G.vehicleState.tuneUps) G.vehicleState.tuneUps = {};
-              G.sim.money -= tu.price;
-              G.sim.spentToday = (G.sim.spentToday || 0) + tu.price;
+              const tPay = (typeof G.pay === 'function')
+                ? G.pay(tu.price, { allowed: ['cash', 'qris'], preferred: 'qris', label: `Bengkel · ${tu.name}`, source: 'bengkel' })
+                : (G.sim.money >= tu.price ? ((G.sim.money -= tu.price), (G.sim.spentToday = (G.sim.spentToday || 0) + tu.price), { ok: true }) : { ok: false });
+              if (!tPay.ok) { G.showToast(tPay.reason || 'Saldo kurang!'); return; }
               G.vehicleState.tuneUps[tu.id] = true;
               if (typeof G.logPhoneTx === 'function') G.logPhoneTx(`Bengkel: ${tu.name}`, tu.price, 'out');
               G.saveBeatDragState();
@@ -253,9 +259,9 @@ export function initStreet2DAssetsAndHud(G) {
     const _modalSS = document.getElementById('modal-street-shop');
     if (_modalSS) _modalSS.addEventListener('click', (e) => { if (e.target === _modalSS) closeStreetShopModal(); });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && G.streetWorld && G.streetWorld.shopOpen) {
+      if (e.key === 'Escape' && _modalSS && _modalSS.classList.contains('open')) {
         e.preventDefault();
-        e.stopPropagation();
+        e.stopImmediatePropagation();
         closeStreetShopModal();
       }
     });
@@ -304,6 +310,12 @@ export function initStreet2DAssetsAndHud(G) {
       const loadOne = (obj) => new Promise((resolve) => {
         const srcUri = (typeof obj === 'string') ? obj : (obj && obj.uri);
         if (!srcUri) { resolve(null); return; }
+        const cached = window.KosAssets && window.KosAssets.getCachedImage && window.KosAssets.getCachedImage(srcUri);
+        if (cached) { resolve(cached); return; }
+        if (window.KosAssets && typeof window.KosAssets.loadImage === 'function') {
+          window.KosAssets.loadImage(srcUri, { decode: true, cache: true }).then(resolve, () => resolve(null));
+          return;
+        }
         const img = new Image();
         img.onload = () => resolve(img);
         img.onerror = () => resolve(null);
@@ -393,12 +405,19 @@ export function initStreet2DAssetsAndHud(G) {
       });
 
       const V189_SAWIT_2D_ASSETS = {"idle": "./game-assets/images/img_d6a9e8f696c63a.webp", "walk": ["./game-assets/images/img_1e09ae6e3695c1.webp", "./game-assets/images/img_afb4cecb6d32d8.webp", "./game-assets/images/img_d56dbb94153c84.webp", "./game-assets/images/img_7150e0bb70d8a8.webp", "./game-assets/images/img_c678ff6da20348.webp", "./game-assets/images/img_d9af9c6f08d902.webp", "./game-assets/images/img_c55a52e77036bd.webp", "./game-assets/images/img_4033ada2e74a7a.webp", "./game-assets/images/img_18853662a7aca6.webp", "./game-assets/images/img_96e29eede485c8.webp", "./game-assets/images/img_b9f19556db03ad.webp", "./game-assets/images/img_c65642812236ce.webp"], "seated": "./game-assets/images/img_9317c301a6b290.webp"};
-      const _loadSawitImg = (uri) => new Promise((resolve) => {
-        const im = new Image();
-        im.onload = () => resolve(im);
-        im.onerror = () => resolve(null);
-        im.src = uri;
-      });
+      const _loadSawitImg = (uri) => {
+        const cached = window.KosAssets && window.KosAssets.getCachedImage && window.KosAssets.getCachedImage(uri);
+        if (cached) return Promise.resolve(cached);
+        if (window.KosAssets && typeof window.KosAssets.loadImage === 'function') {
+          return window.KosAssets.loadImage(uri, { decode: true, cache: true }).catch(() => null);
+        }
+        return new Promise((resolve) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = () => resolve(null);
+          im.src = uri;
+        });
+      };
       Promise.all([
         _loadSawitImg(V189_SAWIT_2D_ASSETS.idle),
         _loadSawitImg(V189_SAWIT_2D_ASSETS.seated),
@@ -466,8 +485,6 @@ export function initStreet2DAssetsAndHud(G) {
             }
           }
         }
-        const _sbNmOwi = document.getElementById('sb-hero-name');
-        if (_sbNmOwi) _sbNmOwi.textContent = 'LEGENDA OWI';
       } else if (isSawit && sm2dImages._sawitSprites && sm2dImages._sawitSprites.idle) {
         const sw = sm2dImages._sawitSprites;
         sm2dImages.udinIdle = sw.idle;
@@ -501,8 +518,6 @@ export function initStreet2DAssetsAndHud(G) {
             }
           }
         }
-        const _sbNm = document.getElementById('sb-hero-name');
-        if (_sbNm) _sbNm.textContent = 'SAWIT MAN';
       } else if (!isSawit && !isOwi && sm2dImages._udinOrig) {
         const uo = sm2dImages._udinOrig;
         sm2dImages.udinIdle = uo.udinIdle;
@@ -522,8 +537,6 @@ export function initStreet2DAssetsAndHud(G) {
             if (G.STREET_BRAWL_ASSETS._udinOrigMmaKickMeta) G.STREET_BRAWL_ASSETS.mmaKickMeta = G.STREET_BRAWL_ASSETS._udinOrigMmaKickMeta;
           }
         }
-        const _sbNm2 = document.getElementById('sb-hero-name');
-        if (_sbNm2) _sbNm2.textContent = 'BANG UDIN';
       }
       if (G.streetCombat && typeof G.streetCombat.preloadHeroAttacks === 'function' && streetMap2DState && streetMap2DState.open) {
         G.streetCombat.preloadHeroAttacks();
@@ -555,11 +568,8 @@ export function initStreet2DAssetsAndHud(G) {
     const SM2D_PX_PER_METER = 54.0;
     const SM2D_WORLD_W = 1280; // per-zone logical width (full-framed diorama, camX locked at 0!)
 
-    const SM2D_ZONES = [
-      { id: 0, name: 'Kos & Warung',      badge: 'Zona 1/3 · Kos & Warung' },
-      { id: 1, name: 'Niaga & Bengkel',   badge: 'Zona 2/3 · Niaga & Bengkel' },
-      { id: 2, name: 'Jalan Raya Melati', badge: 'Zona 3/3 · Jalan Raya Melati' }
-    ]; G.SM2D_ZONES = SM2D_ZONES;
+    const SM2D_ZONES = buildSm2dZonesFromWorld();
+    G.SM2D_ZONES = SM2D_ZONES;
 
     // v15.6 Modular #00FF00 Chroma-Key Photorealistic Buildings (strictly grounded on sidewalkLineY)
     const SM2D_MODULAR_BUILDINGS = [
@@ -586,7 +596,15 @@ export function initStreet2DAssetsAndHud(G) {
       // Zone 2 — Jalan Raya Melati: Klinik & RS Melati, Polsek Melati, Showroom Jaya
       rs_melati:{ id: 'rs_melati',zone: 2, xNorm: 0.175, worldX: Math.round(0.175 * 1280), label: 'Klinik & RS Melati', pinYOffset: 242, action: 'rs_melati' },
       polsek:   { id: 'polsek',   zone: 2, xNorm: 0.495, worldX: Math.round(0.495 * 1280), label: 'Polsek Melati',      pinYOffset: 252, action: 'polsek' },
-      showroom: { id: 'showroom', zone: 2, xNorm: 0.840, worldX: Math.round(0.840 * 1280), label: 'Showroom Jaya',      pinYOffset: 234, action: 'showroom' }
+      showroom: { id: 'showroom', zone: 2, xNorm: 0.840, worldX: Math.round(0.840 * 1280), label: 'Showroom Jaya',      pinYOffset: 234, action: 'showroom' },
+      // Zone 3 (Layar: Zona 4/4) — Pasar Melati, Minimarket 24 Jam (+ATM), Bank Melati, Pangkalan Angkot
+      pasar:            { id: 'pasar',            zone: 3, xNorm: 0.165, worldX: Math.round(0.165 * 1280), label: 'Pasar Melati',      pinYOffset: 246, action: 'pasar' },
+      minimarket:       { id: 'minimarket',       zone: 3, xNorm: 0.395, worldX: Math.round(0.395 * 1280), label: 'Minimarket 24 Jam', pinYOffset: 234, action: 'minimarket' },
+      bank:             { id: 'bank',             zone: 3, xNorm: 0.635, worldX: Math.round(0.635 * 1280), label: 'Bank Melati',       pinYOffset: 268, action: 'bank' },
+      pangkalan_angkot: { id: 'pangkalan_angkot', zone: 3, xNorm: 0.875, worldX: Math.round(0.875 * 1280), label: 'Pangkalan Angkot',  pinYOffset: 196, action: 'pangkalan_angkot' },
+      // Zone 4 (Layar: Zona 5/5) — SPBU Melati & Arena Balap Drag Resmi
+      spbu:             { id: 'spbu',             zone: 4, xNorm: 0.255, worldX: Math.round(0.255 * 1280), label: 'SPBU Melati',       pinYOffset: 258, action: 'spbu' },
+      drag_paddock:     { id: 'drag_paddock',     zone: 4, xNorm: 0.745, worldX: Math.round(0.745 * 1280), label: 'Arena Drag 402M',   pinYOffset: 268, action: 'drag_paddock' }
     }; G.STREET_MAP_2D_LANDMARKS = STREET_MAP_2D_LANDMARKS;
 
     const streetMap2DState = {
@@ -615,9 +633,17 @@ export function initStreet2DAssetsAndHud(G) {
       steamTime: 0,
       wheelAngle: 0,
       cars: [
-        { zone: 0, lane: 'far',  variant: 'silver', x: 180,  dir: 1,  speed: 195, wheelAngle: 0, cooldown: 0 },
-        { zone: 1, lane: 'near', variant: 'white',  x: 980,  dir: -1, speed: 225, wheelAngle: 0, cooldown: 0 },
-        { zone: 2, lane: 'far',  variant: 'dark',   x: 340,  dir: 1,  speed: 210, wheelAngle: 0, cooldown: 0 }
+        { zone: 0, lane: 'far',  kind: 'drag_vario',    variant: 'silver', x: 160,  dir: 1,  speed: 245, wheelAngle: 0, cooldown: 0 },
+        { zone: 0, lane: 'near', kind: 'brio',          variant: 'white',  x: 1020, dir: -1, speed: 215, wheelAngle: 0, cooldown: 0 },
+        { zone: 0, lane: 'far',  kind: 'drag_satria',   variant: 'dark',   x: -210, dir: 1,  speed: 270, wheelAngle: 0, cooldown: 1.2 },
+        { zone: 1, lane: 'far',  kind: 'bmw_m4',        variant: 'silver', x: 240,  dir: 1,  speed: 265, wheelAngle: 0, cooldown: 0 },
+        { zone: 1, lane: 'near', kind: 'drag_beat',     variant: 'white',  x: 960,  dir: -1, speed: 240, wheelAngle: 0, cooldown: 0 },
+        { zone: 2, lane: 'far',  kind: 'porsche_911',   variant: 'dark',   x: 340,  dir: 1,  speed: 275, wheelAngle: 0, cooldown: 0 },
+        { zone: 2, lane: 'near', kind: 'drag_mxking',   variant: 'silver', x: 880,  dir: -1, speed: 265, wheelAngle: 0, cooldown: 0 },
+        { zone: 3, lane: 'far',  kind: 'angkot',        variant: 'white',  x: 260,  dir: 1,  speed: 190, wheelAngle: 0, cooldown: 0 },
+        { zone: 3, lane: 'near', kind: 'mpv',           variant: 'dark',   x: 940,  dir: -1, speed: 210, wheelAngle: 0, cooldown: 0 },
+        { zone: 4, lane: 'far',  kind: 'lambo_huracan', variant: 'silver', x: 200,  dir: 1,  speed: 295, wheelAngle: 0, cooldown: 0 },
+        { zone: 4, lane: 'near', kind: 'drag_ninjarr',  variant: 'white',  x: 1060, dir: -1, speed: 280, wheelAngle: 0, cooldown: 0 }
       ],
       // v14.5 Living Pedestrian NPC (8-frame Warga Lokal strolling both zones)
       warga: {
@@ -664,12 +690,38 @@ export function initStreet2DAssetsAndHud(G) {
       const mapEl = document.getElementById('street-map-2d');
       const isBike = streetMap2DState.mode === 'bike';
       if (walkBtn) walkBtn.classList.toggle('active', !isBike);
-      if (bikeBtn) bikeBtn.classList.toggle('active', isBike);
+      if (bikeBtn) {
+        bikeBtn.classList.toggle('active', isBike);
+        const sameZone = streetMap2DState.vehicleZone === streetMap2DState.currentZone;
+        const nearVeh = sameZone && Math.abs((streetMap2DState.worldX || 0) - (streetMap2DState.vehicleWorldX || 0)) <= 140;
+        const canMount = isBike || nearVeh;
+        bikeBtn.style.opacity = canMount ? '' : '0.45';
+        bikeBtn.title = canMount
+          ? 'Naik'
+          : (sameZone ? 'Dekati kendaraan' : `Di Zona ${(streetMap2DState.vehicleZone || 0) + 1}`);
+      }
       if (mapEl) mapEl.classList.toggle('sm2d-mode-bike', isBike);
     }
 
     function setStreetMap2DMode(mode) {
       if (mode !== 'walk' && mode !== 'bike') return;
+      if (mode === 'bike' && streetMap2DState.mode !== 'bike') {
+        const sameZone = streetMap2DState.vehicleZone === streetMap2DState.currentZone;
+        const distToVeh = Math.abs((streetMap2DState.worldX || 0) - (streetMap2DState.vehicleWorldX || 0));
+        if (!sameZone) {
+          G.playTone(230, 0.08, 'sine', 0.05);
+          const parkZone = (typeof streetMap2DState.vehicleZone === 'number') ? (streetMap2DState.vehicleZone + 1) : 1;
+          G.showToast(`Kendaraan di Zona ${parkZone}`);
+          return;
+        }
+        if (distToVeh > 140) {
+          G.playTone(230, 0.08, 'sine', 0.05);
+          G.showToast('Dekati kendaraan');
+          return;
+        }
+        // Snap gently beside vehicle spot on mount
+        streetMap2DState.worldX = Math.max(100, Math.min(SM2D_PANEL_W - 100, streetMap2DState.vehicleWorldX));
+      }
       if (mode === 'walk' && streetMap2DState.mode === 'bike') {
         // Park active vehicle cleanly in the player's current zone & facing!
         streetMap2DState.vehicleZone = streetMap2DState.currentZone;
@@ -679,11 +731,9 @@ export function initStreet2DAssetsAndHud(G) {
       streetMap2DState.mode = mode;
       if (mode === 'bike') {
         const fuel = (typeof G.vehicleState !== 'undefined') ? (G.vehicleState.fuel || 0) : 100;
-        if (fuel > 0.1 && typeof G.playBeatDragStarterSfx === 'function') {
-          try { G.playBeatDragStarterSfx(); } catch (_) {}
-        } else {
+        if (fuel <= 0.1) {
           G.playTone(260, 0.09, 'sine', 0.05);
-          G.showToast('Bensin kosong! Mode dorong motor aktif — isi BBM di Bengkel Jaya / Warung Madura.');
+          G.showToast('Bensin kosong! Mode dorong aktif — isi BBM di SPBU Melati (Zona 5).');
         }
       } else {
         G.playTone(440, 0.06, 'sine', 0.04);
@@ -734,7 +784,8 @@ export function initStreet2DAssetsAndHud(G) {
 
       const fadeEl = document.getElementById('sm2d-zone-fade');
       if (fadeEl) fadeEl.classList.add('active');
-      G.playTone(nextZone > streetMap2DState.currentZone ? 470 : 390, 0.08, 'sine', 0.045);
+      if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.swipe', { vol: 0.85, rate: nextZone > streetMap2DState.currentZone ? 1.06 : 0.94 });
+      else G.playTone(nextZone > streetMap2DState.currentZone ? 470 : 390, 0.08, 'sine', 0.045);
 
       const finishSwap = () => {
         streetMap2DState.currentZone = nextZone;
@@ -789,10 +840,20 @@ export function initStreet2DAssetsAndHud(G) {
 
       const moneyEl = document.getElementById('sm2d-money');
       if (moneyEl) {
-        const _mVal = Number(G.sim.money) || 0;
-        moneyEl.textContent = _mVal >= 1000000000
-          ? ('Rp ' + (_mVal / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-          : _formatMap2DRp(_mVal);
+        if (typeof G.formatWalletPillsHTML === 'function') {
+          if (typeof G.reconcileWalletWithSim === 'function') G.reconcileWalletWithSim();
+          const _sig = `${G.wallet.cash}|${G.wallet.bank}`;
+          if (moneyEl.dataset.walletSig !== _sig) {
+            moneyEl.dataset.walletSig = _sig;
+            moneyEl.innerHTML = G.formatWalletPillsHTML({ iconSize: 13, cashColor: '#4ade80', bankColor: '#38bdf8' });
+            moneyEl.title = `Tunai: ${_formatMap2DRp(G.wallet.cash)} · Bank/QRIS: ${_formatMap2DRp(G.wallet.bank)}`;
+          }
+        } else {
+          const _mVal = Number(G.sim.money) || 0;
+          moneyEl.textContent = _mVal >= 1000000000
+            ? ('Rp ' + (_mVal / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
+            : _formatMap2DRp(_mVal);
+        }
       }
       const clockEl = document.getElementById('sm2d-clock');
       if (clockEl) clockEl.textContent = _formatMap2DClock(G.sim.minutes);
@@ -816,13 +877,29 @@ export function initStreet2DAssetsAndHud(G) {
       if (_vm) _vm.textContent = Math.round(_mVal);
 
       const fuel = (typeof G.vehicleState !== 'undefined') ? Math.max(0, Math.min(100, G.vehicleState.fuel || 0)) : 100;
+      const isPertamax = Boolean(typeof G.vehicleState !== 'undefined' && G.vehicleState.fuelOctane === 'pertamax' && fuel > 0.1);
       const fBar = document.getElementById('sm2d-fuel-bar');
       const fTxt = document.getElementById('sm2d-fuel-text');
       if (fBar) {
-        fBar.style.width = `${fuel.toFixed(0)}%`;
-        fBar.style.background = fuel < 20 ? '#c53030' : (fuel < 45 ? '#d97706' : '#2f855a');
+        fBar.style.width = `${fuel.toFixed(2)}%`;
+        fBar.style.background = fuel < 20 ? '#c53030' : (fuel < 45 ? '#d97706' : (isPertamax ? '#38bdf8' : '#2f855a'));
       }
-      if (fTxt) fTxt.textContent = `${fuel.toFixed(0)}%`;
+      if (fTxt) {
+        fTxt.textContent = `${Math.ceil(fuel)}%`;
+        fTxt.title = isPertamax ? 'Pertamax RON 92 · 2,5%/map' : 'Pertalite RON 90 · 5%/map';
+      }
+
+      const _bikeBtnLive = document.getElementById('sm2d-mode-bike');
+      if (_bikeBtnLive) {
+        const _isBike = streetMap2DState.mode === 'bike';
+        const _sameZ = streetMap2DState.vehicleZone === streetMap2DState.currentZone;
+        const _nearV = _sameZ && Math.abs((streetMap2DState.worldX || 0) - (streetMap2DState.vehicleWorldX || 0)) <= 140;
+        const _canM = _isBike || _nearV;
+        _bikeBtnLive.style.opacity = _canM ? '' : '0.45';
+        _bikeBtnLive.title = _canM
+          ? 'Naik'
+          : (_sameZ ? 'Dekati kendaraan' : `Di Zona ${(streetMap2DState.vehicleZone || 0) + 1}`);
+      }
 
       const mbgBadge = document.getElementById('sm2d-mbg-badge');
       if (mbgBadge) {
@@ -839,13 +916,13 @@ export function initStreet2DAssetsAndHud(G) {
           const isPickup = ord.phase === 'pickup';
           const targetObj = isPickup ? ord.pickup : ord.dropoff;
           const tLm = targetObj && STREET_MAP_2D_LANDMARKS[targetObj.id];
-          const zoneHint = (tLm && tLm.zone !== streetMap2DState.currentZone)
+          const zoneHint = (tLm && tLm.zone !== streetMap2DState.currentZone && SM2D_ZONES[tLm.zone])
             ? ` (${SM2D_ZONES[tLm.zone].name})`
             : '';
-          objEl.className = 'sm2d-pill ' + (isPickup ? 'is-kosjek-pickup' : 'is-kosjek-dropoff');
+          objEl.className = 'v19-obj-txt ' + (isPickup ? 'is-kosjek-pickup' : 'is-kosjek-dropoff');
           objEl.textContent = `${isPickup ? 'JEMPUT' : 'ANTAR'}: ${ord.type === 'ride' ? ord.preset.name : ord.preset.item} → ${targetObj.name}${zoneHint}`;
         } else {
-          objEl.className = 'sm2d-pill';
+          objEl.className = 'v19-obj-txt';
           if (typeof G.kosjekState !== 'undefined' && G.kosjekState.pendingOffer) {
             objEl.textContent = 'Order KosJek masuk! Tekan [3] atau [M] untuk terima';
           } else if (typeof G.kosjekState !== 'undefined' && G.kosjekState.online) {
@@ -855,9 +932,14 @@ export function initStreet2DAssetsAndHud(G) {
           } else if (G.v17IsNightCurfew()) {
             objEl.textContent = 'Malam sunyi (21:00–05:00) · Cuma Kos, Warung Madura, RS & Polsek yang buka';
           } else if (typeof G.getMbgFreeQuotaAvailable === 'function' && G.getMbgFreeQuotaAvailable() && G.v17IsLandmarkOpen('mbg')) {
-            objEl.textContent = streetMap2DState.currentZone === 1
-              ? 'Dapur MBG ada jatah Gratis 1/1 hari ini!'
-              : 'Dapur MBG (Gratis 1/1) ada di Zona 2 · Niaga & Bengkel ▶';
+            const mbgLm = STREET_MAP_2D_LANDMARKS.mbg;
+            const mbgZone = mbgLm ? mbgLm.zone : 1;
+            if (streetMap2DState.currentZone === mbgZone) {
+              objEl.textContent = 'Dapur MBG ada jatah Gratis 1/1 hari ini!';
+            } else {
+              const dirArrow = mbgZone > streetMap2DState.currentZone ? '▶' : '◀';
+              objEl.textContent = `Dapur MBG (Gratis 1/1) ada di Zona ${mbgZone + 1} · Niaga & Bengkel ${dirArrow}`;
+            }
           } else {
             objEl.textContent = 'Klik bangunan atau A/D untuk jalan · Lewati tepi layar untuk ganti zona';
           }
@@ -915,8 +997,15 @@ export function initStreet2DAssetsAndHud(G) {
         G.kosjekState.waitTimer = 6.0 + Math.random() * 3.5;
         if (typeof G.saveKosJekSave === 'function') G.saveKosJekSave();
 
-        G.sim.money += totalPay;
-        G.sim.earnedToday = (G.sim.earnedToday || 0) + totalPay;
+        const tipPart = (gotBonus ? (ord.bonusPay || 0) : 0) + skckTip + socBonus;
+        const bankPart = Math.max(0, totalPay - tipPart);
+        if (typeof G.earn === 'function') {
+          if (bankPart > 0) G.earn(bankPart, { to: 'bank', label: `KosJek · ${ord.preset.name || ord.preset.item}`, source: 'kosjek' });
+          if (tipPart > 0) G.earn(tipPart, { to: 'cash', label: 'Tip KosJek', source: 'kosjek_tip' });
+        } else {
+          G.sim.money += totalPay;
+          G.sim.earnedToday = (G.sim.earnedToday || 0) + totalPay;
+        }
         if (typeof G.logPhoneTx === 'function') {
           G.logPhoneTx(
             ord.type === 'food' ? `KosFood · ${ord.preset.item}` : (ord.type === 'ride' ? `KosRide · ${ord.preset.name}` : `KosSend · ${ord.preset.item}`),

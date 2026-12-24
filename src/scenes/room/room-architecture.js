@@ -36,6 +36,19 @@ export function initRoomArchitecture(G) {
     renderer.physicallyCorrectLights = true;
     container.appendChild(renderer.domElement);
 
+    // Graceful WebGL context recovery for Android WebView / low-RAM backgrounding
+    renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      if (G.sim) G.sim.paused = true;
+    }, false);
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+      try {
+        if (typeof G.getCachedEnvMap === 'function') G.getCachedEnvMap('day');
+        if (G.renderer && G.scene && G.camera) G.renderer.render(G.scene, G.camera);
+        if (G.sim && !G.mainMenuOpen && !G.sim.isFainting) G.sim.paused = false;
+      } catch (_) {}
+    }, false);
+
     // Build shared PBR texture sets
     const floorWoodTex = createWoodTextures({ baseR: 162, baseG: 122, baseB: 82, grainContrast: 24, planks: 8, repeatX: 2.6, repeatY: 2.8, seed: 11 });
     const walnutTex = createWoodTextures({ baseR: 92, baseG: 62, baseB: 42, grainContrast: 22, planks: 0, repeatX: 1.5, repeatY: 1.5, seed: 33 });

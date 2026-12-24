@@ -78,6 +78,7 @@ html body #street-map-2d #sm2d-zone-pill,
 html body #street-map-2d #sm2d-clock,
 html body #street-map-2d #sm2d-money,
 html body #street-map-2d #sm2d-btn-room,
+html body #street-map-2d #sm2d-btn-bag,
 html body #street-map-2d #sm2d-btn-phone,
 html body #street-map-2d #sm2d-social-btn,
 html body #street-map-2d #sm2d-btn-fs {
@@ -120,6 +121,25 @@ html body #street-map-2d #sm2d-btn-room:hover,
 html body #street-map-2d .v19-icon-btn:hover {
   background: rgba(255, 255, 255, 0.16) !important;
 }
+html body #street-map-2d #sm2d-weather-pill:focus,
+html body #street-map-2d #sm2d-btn-room:focus,
+html body #street-map-2d .v19-icon-btn:focus,
+html body #street-map-2d #sm2d-btn-phone:focus,
+html body #street-map-2d #sm2d-btn-bag:focus,
+html body #street-map-2d #sm2d-social-btn:focus,
+html body #street-map-2d #sm2d-btn-fs:focus {
+  outline: none !important;
+}
+html body #street-map-2d #sm2d-weather-pill:focus-visible,
+html body #street-map-2d #sm2d-btn-room:focus-visible,
+html body #street-map-2d #sm2d-btn-phone:focus-visible,
+html body #street-map-2d #sm2d-btn-bag:focus-visible,
+html body #street-map-2d #sm2d-social-btn:focus-visible,
+html body #street-map-2d #sm2d-btn-fs:focus-visible {
+  outline: none !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.45) !important;
+}
 html body #street-map-2d #sm2d-wx-text,
 html body #street-map-2d #sm2d-zone-pill,
 html body #street-map-2d #sm2d-clock,
@@ -140,17 +160,25 @@ html body #street-map-2d .v19-heat-dots .sm2d-heat-dot {
   border: none !important; box-shadow: none !important;
   display: inline-block !important;
 }
-html body #street-map-2d .v19-heat-dots .sm2d-heat-dot.on {
-  background: #ffffff !important;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.75) !important;
+html body #street-map-2d .v19-heat-dots .sm2d-heat-dot.on,
+html body #street-map-2d .v19-heat-dots .sm2d-heat-dot.on-1 {
+  background: #fbbf24 !important;
+  box-shadow: 0 0 7px rgba(251, 191, 36, 0.85) !important;
 }
+html body #street-map-2d .v19-heat-dots .sm2d-heat-dot.on-2 {
+  background: #fb923c !important;
+  box-shadow: 0 0 8px rgba(251, 146, 60, 0.9) !important;
+}
+html body #street-map-2d .v19-heat-dots .sm2d-heat-dot.on-3,
+html body #street-map-2d #sm2d-heat-pill.is-hot .sm2d-heat-dot.on,
 html body #street-map-2d #sm2d-heat-pill.hot .sm2d-heat-dot.on,
 html body #street-map-2d #sm2d-heat-pill.danger .sm2d-heat-dot.on {
   background: #ff5c5c !important;
-  box-shadow: 0 0 8px rgba(255, 92, 92, 0.85) !important;
+  box-shadow: 0 0 9px rgba(255, 92, 92, 0.95) !important;
+  transform: scale(1.15);
 }
 html body #street-map-2d .v19-util-icons {
-  display: inline-flex !important; align-items: center !important; gap: 4px !important;
+  display: inline-flex !important; align-items: center !important; gap: 6px !important;
 }
 html body #street-map-2d .v19-icon-btn {
   position: relative !important;
@@ -171,19 +199,31 @@ html body #street-map-2d .v19-obj-wrap {
   top: calc(max(12px, env(safe-area-inset-top, 12px)) + 44px) !important;
   left: 50% !important; transform: translateX(-50%) !important;
   z-index: 25 !important; pointer-events: none !important;
-  max-width: min(56vw, 420px) !important;
+  max-width: min(68vw, 520px) !important;
 }
 html body #street-map-2d .v19-obj-pill {
   display: inline-flex !important; align-items: center !important; gap: 7px !important;
-  padding: 5px 14px !important; border-radius: 12px !important;
+  max-width: 100% !important;
+  padding: 5px 14px !important; border-radius: 999px !important;
   background: rgba(24, 30, 38, 0.72) !important;
 }
-html body #street-map-2d #sm2d-objective-chip {
+html body #street-map-2d #sm2d-objective-chip,
+html body #street-map-2d #sm2d-objective-chip.sm2d-pill,
+html body #street-map-2d #sm2d-objective-chip.is-kosjek-pickup,
+html body #street-map-2d #sm2d-objective-chip.is-kosjek-dropoff {
+  display: block !important;
   background: transparent !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: none !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
   margin: 0 !important;
+  pointer-events: none !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   color: rgba(255, 255, 255, 0.95) !important;
   font-size: 11.5px !important;
   font-weight: 500 !important;
@@ -191,6 +231,14 @@ html body #street-map-2d #sm2d-objective-chip {
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
+}
+html body #street-map-2d #sm2d-objective-chip.is-kosjek-pickup {
+  color: #6ee7b7 !important;
+  font-weight: 600 !important;
+}
+html body #street-map-2d #sm2d-objective-chip.is-kosjek-dropoff {
+  color: #fcd34d !important;
+  font-weight: 600 !important;
 }
 
 /* BOTTOM-LEFT: MODE WALK/MOTOR + FUEL PILL */
@@ -315,7 +363,7 @@ html body #street-map-2d #sm2d-btn-kick.pressed {
 html body #street-map-2d .sm2d-kcap {
   position: absolute !important; top: -4px !important; right: -4px !important;
   min-width: 18px !important; height: 18px !important; padding: 0 4px !important;
-  border-radius: 6px !important; background: rgba(15, 23, 42, 0.90) !important;
+  border-radius: 6px !important; background: var(--ig-surface-panel, rgba(20, 24, 32, 0.76)) !important;
   border: 1px solid rgba(255, 255, 255, 0.38) !important;
   color: #f8fafc !important; font-style: normal !important; font-size: 9px !important; font-weight: 800 !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
@@ -344,9 +392,9 @@ html body #street-map-2d #sm2d-combat-hud {
   display: flex !important; align-items: center !important; gap: 10px !important;
   padding: 6px 12px !important;
   border-radius: 16px !important;
-  background: rgba(15, 23, 42, 0.78) !important;
-  backdrop-filter: blur(14px) !important; -webkit-backdrop-filter: blur(14px) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.24) !important;
+  background: var(--ig-surface-panel, rgba(20, 24, 32, 0.72)) !important;
+  backdrop-filter: var(--ig-blur-panel, blur(18px) saturate(135%)) !important; -webkit-backdrop-filter: var(--ig-blur-panel, blur(18px) saturate(135%)) !important;
+  border: 1px solid var(--ig-bd-panel, rgba(255, 255, 255, 0.30)) !important;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42) !important;
   transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
   max-width: min(560px, calc(100vw - 32px)) !important;
@@ -360,7 +408,7 @@ html body #street-map-2d .sm2d-cb-side {
 }
 html body #street-map-2d .sm2d-cb-av {
   width: 34px !important; height: 34px !important; border-radius: 50% !important; overflow: hidden !important;
-  border: 2px solid rgba(255, 255, 255, 0.55) !important; background: #1e293b !important; flex: 0 0 auto !important;
+  border: 2px solid rgba(255, 255, 255, 0.55) !important; background: rgba(255, 255, 255, 0.14) !important; flex: 0 0 auto !important;
 }
 html body #street-map-2d .sm2d-cb-side.hero .sm2d-cb-av { border-color: #4ade80 !important; }
 html body #street-map-2d .sm2d-cb-side.enemy .sm2d-cb-av { border-color: #f87171 !important; }
@@ -390,7 +438,7 @@ html body #street-map-2d .sm2d-cb-badge.hot {
 }
 html body #street-map-2d .sm2d-cb-flee {
   border: 1px solid rgba(255, 255, 255, 0.28) !important;
-  background: rgba(30, 41, 59, 0.72) !important; color: #e2e8f0 !important;
+  background: rgba(255, 255, 255, 0.14) !important; color: #f8fafc !important;
   font-size: 9px !important; font-weight: 700 !important; padding: 2px 8px !important;
   border-radius: 999px !important; cursor: pointer !important;
 }
@@ -592,35 +640,89 @@ html body #street-map-2d #kj2d-offer-card {
   top: calc(max(12px, env(safe-area-inset-top, 12px)) + 52px) !important;
   right: max(14px, env(safe-area-inset-right, 14px)) !important;
   left: auto !important;
-  background: rgba(24, 30, 38, 0.82) !important;
-  backdrop-filter: blur(16px) !important; -webkit-backdrop-filter: blur(16px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  background: rgba(20, 26, 34, 0.88) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important; -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
   border-radius: 14px !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38) !important;
-  color: #ffffff !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  color: #f8fafc !important;
+  overflow: hidden !important;
 }
 html body #street-map-2d #kj2d-offer-card .kj2d-head,
 html body #street-map-2d #kj2d-offer-card .kj2d-body {
-  background: transparent !important; color: #ffffff !important;
+  background: transparent !important; color: #f8fafc !important;
+}
+html body #street-map-2d #kj2d-offer-card .kj2d-head {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+html body #street-map-2d #kj2d-offer-card .kj2d-timer-track {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+html body #street-map-2d #kj2d-offer-card .kj2d-fare {
+  color: #4ade80 !important;
+  text-shadow: 0 1px 8px rgba(74, 222, 128, 0.24) !important;
+}
+html body #street-map-2d #kj2d-offer-card .kj2d-zone-tag {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  color: #f1f5f9 !important;
+}
+html body #street-map-2d #kj2d-offer-card .kj2d-zone-tag.cross {
+  background: rgba(245, 158, 11, 0.22) !important;
+  border: 1px solid rgba(251, 191, 36, 0.50) !important;
+  color: #fde68a !important;
+}
+html body #street-map-2d #kj2d-offer-card .kj2d-title {
+  color: #f8fafc !important;
+  font-weight: 800 !important;
+}
+html body #street-map-2d #kj2d-offer-card .kj2d-route {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: rgba(226, 232, 240, 0.92) !important;
+}
+html body #street-map-2d #kj2d-offer-card .kj2d-route strong,
+html body #street-map-2d #kj2d-offer-card .kj2d-route b {
+  color: #ffffff !important;
 }
 html body #street-map-2d #kj2d-offer-card #kj2d-btn-reject {
-  background: rgba(255, 255, 255, 0.14) !important;
-  border: 1px solid rgba(255, 255, 255, 0.26) !important;
-  color: #ffffff !important; border-radius: 10px !important; box-shadow: none !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  color: #f8fafc !important; border-radius: 10px !important; box-shadow: none !important;
 }
 html body #street-map-2d #kj2d-offer-card #kj2d-btn-accept {
-  background: rgba(52, 211, 153, 0.28) !important;
-  border: 1px solid rgba(52, 211, 153, 0.60) !important;
+  background: rgba(16, 185, 129, 0.34) !important;
+  border: 1px solid rgba(52, 211, 153, 0.65) !important;
   color: #ffffff !important; border-radius: 10px !important; box-shadow: none !important;
 }
 html body #street-map-2d #kj2d-active-bar,
 html body #street-map-2d #kj2d-radar-strip {
-  background: rgba(24, 30, 38, 0.78) !important;
+  background: rgba(24, 30, 38, 0.84) !important;
   backdrop-filter: blur(14px) !important; -webkit-backdrop-filter: blur(14px) !important;
   border: 1px solid rgba(255, 255, 255, 0.24) !important;
   border-radius: 12px !important;
   color: #ffffff !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.30) !important;
+}
+html body #street-map-2d #kj2d-active-bar #kj2d-ab-text {
+  color: #f8fafc !important;
+}
+html body #street-map-2d #kj2d-radar-strip .kj-rad-dist {
+  color: #4ade80 !important;
+}
+html body #street-map-2d #kj2d-radar-strip .kj-rad-dist.dropoff {
+  color: #fbbf24 !important;
+}
+html body #street-map-2d #kj2d-radar-strip .kj-rad-seg {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+html body #street-map-2d #kj2d-radar-strip .kj-rad-seg.active-z {
+  background: rgba(52, 211, 153, 0.22) !important;
+  border-color: rgba(52, 211, 153, 0.60) !important;
+}
+html body #street-map-2d #kj2d-radar-strip .kj-rad-seg-lbl {
+  color: rgba(241, 245, 249, 0.88) !important;
 }
 html body #street-map-2d #kj2d-action-pill {
   background: rgba(52, 211, 153, 0.28) !important;
@@ -1880,12 +1982,14 @@ html body #street-map-2d #sm2d-npc-pill #sm2d-btn-ribut .rbx-inline-icon {
 
 /* --- Extracted style #34 (id="v19-4-1-modal-day-ugd-css") --- */
 /* v19.4.1: Fix stretched blank white #modal-day / Tumbang UGD screen -> centered inZOI Frosted Glass card */
-#modal-day.modal-backdrop {
+html body #modal-day.modal-backdrop,
+html body #modal-day.modal-backdrop.open {
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
   height: 100dvh !important;
   padding: 20px !important;
+  margin: 0 !important;
   background: radial-gradient(circle at 50% 35%, rgba(28, 36, 52, 0.72), rgba(8, 11, 18, 0.88)) !important;
   backdrop-filter: blur(16px) saturate(135%) !important;
   -webkit-backdrop-filter: blur(16px) saturate(135%) !important;
@@ -1895,20 +1999,26 @@ html body #street-map-2d #sm2d-npc-pill #sm2d-btn-ribut .rbx-inline-icon {
   z-index: 99995 !important;
   box-sizing: border-box !important;
 }
-#modal-day.modal-backdrop.open,
-#modal-day.modal-backdrop[style*="display: flex"],
-#modal-day.modal-backdrop[style*="display:flex"] {
+html body #modal-day.modal-backdrop.open,
+html body #modal-day.modal-backdrop[style*="display: flex"],
+html body #modal-day.modal-backdrop[style*="display:flex"] {
   display: flex !important;
 }
-#modal-day > .modal-card {
+html body #modal-day.modal-backdrop > .modal-card {
   width: min(92vw, 490px) !important;
   max-width: 490px !important;
+  min-width: 0 !important;
   height: auto !important;
   max-height: min(88dvh, 560px) !important;
   min-height: 0 !important;
   margin: auto !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
   border-radius: 22px !important;
-  background: rgba(22, 28, 38, 0.88) !important;
+  background-image: none !important;
+  background: rgba(22, 28, 38, 0.90) !important;
   backdrop-filter: blur(20px) saturate(150%) !important;
   -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
   border: 1px solid rgba(255, 255, 255, 0.22) !important;
@@ -1919,22 +2029,28 @@ html body #street-map-2d #sm2d-npc-pill #sm2d-btn-ribut .rbx-inline-icon {
   flex-direction: column !important;
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif !important;
 }
-#modal-day .modal-head {
+html body #modal-day.modal-backdrop .modal-head,
+html body #modal-day.modal-backdrop.is-danger .modal-head {
   padding: 20px 24px 14px !important;
-  background: linear-gradient(180deg, rgba(239, 68, 68, 0.16) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+  margin: 0 !important;
+  flex-direction: row !important;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.20) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+  border: none !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
 }
-#modal-day #day-modal-title {
+html body #modal-day.modal-backdrop .modal-head h2,
+html body #modal-day.modal-backdrop #day-modal-title {
   margin: 0 !important;
   font-size: 20px !important;
   font-weight: 800 !important;
   letter-spacing: -0.2px !important;
   color: #ffffff !important;
 }
-#modal-day #day-modal-body {
+html body #modal-day.modal-backdrop #day-modal-body {
   padding: 18px 24px !important;
   font-size: 13.5px !important;
   line-height: 1.6 !important;
@@ -1942,14 +2058,14 @@ html body #street-map-2d #sm2d-npc-pill #sm2d-btn-ribut .rbx-inline-icon {
   background: transparent !important;
   overflow-y: auto !important;
 }
-#modal-day .v17-ugd-head {
+html body #modal-day.modal-backdrop .v17-ugd-head {
   display: flex !important;
   align-items: center !important;
   gap: 14px !important;
   margin-bottom: 14px !important;
   color: rgba(241, 245, 249, 0.94) !important;
 }
-#modal-day .v17-ugd-ico {
+html body #modal-day.modal-backdrop .v17-ugd-ico {
   width: 52px !important;
   height: 52px !important;
   object-fit: contain !important;
@@ -1959,29 +2075,32 @@ html body #street-map-2d #sm2d-npc-pill #sm2d-btn-ribut .rbx-inline-icon {
   background: rgba(255, 255, 255, 0.1) !important;
   border: 1px solid rgba(255, 255, 255, 0.18) !important;
 }
-#modal-day .v17-ugd-box {
+html body #modal-day.modal-backdrop .v17-ugd-box {
   padding: 14px 16px !important;
   border-radius: 14px !important;
-  background: rgba(239, 68, 68, 0.14) !important;
-  border: 1px solid rgba(248, 113, 113, 0.36) !important;
+  background: rgba(239, 68, 68, 0.16) !important;
+  border: 1px solid rgba(248, 113, 113, 0.38) !important;
   color: rgba(248, 250, 252, 0.94) !important;
   line-height: 1.75 !important;
 }
-#modal-day .v17-ugd-box strong { color: #ffffff !important; }
-#modal-day .v17-ugd-box strong[style*="#B42318"] { color: #fca5a5 !important; }
-#modal-day .v17-ugd-box strong[style*="#B45309"] { color: #fcd34d !important; }
-#modal-day #day-modal-actions {
+html body #modal-day.modal-backdrop .v17-ugd-box strong { color: #ffffff !important; }
+html body #modal-day.modal-backdrop .v17-ugd-box strong[style*="#B42318"] { color: #fca5a5 !important; }
+html body #modal-day.modal-backdrop .v17-ugd-box strong[style*="#B45309"] { color: #fcd34d !important; }
+html body #modal-day.modal-backdrop #day-modal-actions {
   padding: 14px 24px 20px !important;
+  border: none !important;
   border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
   background: rgba(255, 255, 255, 0.03) !important;
   display: flex !important;
   justify-content: flex-end !important;
   gap: 10px !important;
 }
-#modal-day #day-modal-actions button,
-#modal-day #day-modal-actions .act-pill,
-#modal-day #btn-faint-recover,
-#modal-day #btn-day-continue {
+html body #modal-day.modal-backdrop #day-modal-actions button,
+html body #modal-day.modal-backdrop #day-modal-actions .act-pill,
+html body #modal-day.modal-backdrop #btn-faint-recover,
+html body #modal-day.modal-backdrop #btn-day-continue {
+  width: auto !important;
+  min-height: 0 !important;
   padding: 11px 22px !important;
   border-radius: 12px !important;
   border: 1px solid rgba(110, 231, 183, 0.55) !important;
@@ -1995,12 +2114,12 @@ html body #street-map-2d #sm2d-npc-pill #sm2d-btn-ribut .rbx-inline-icon {
   text-shadow: none !important;
   transition: transform 0.12s ease, filter 0.15s ease !important;
 }
-#modal-day #day-modal-actions button:hover,
-#modal-day #btn-faint-recover:hover {
+html body #modal-day.modal-backdrop #day-modal-actions button:hover,
+html body #modal-day.modal-backdrop #btn-faint-recover:hover {
   filter: brightness(1.08) !important;
 }
-#modal-day #day-modal-actions button:active,
-#modal-day #btn-faint-recover:active {
+html body #modal-day.modal-backdrop #day-modal-actions button:active,
+html body #modal-day.modal-backdrop #btn-faint-recover:active {
   transform: scale(0.96) !important;
 }
 
@@ -2640,6 +2759,61 @@ html body #street-map-2d #sm2d-npc-pill #sm2d-btn-ribut .rbx-inline-icon {
   box-shadow: none;
   cursor: default;
 }
+#v19-bengkel-ui .v19-bg-card-boreup {
+  border-color: rgba(251, 191, 36, 0.48) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(254, 240, 138, 0.25) !important;
+}
+#v19-bengkel-ui .v19-bg-card-boreup .v19-bg-pic {
+  color: #fde68a;
+}
+#v19-bengkel-ui .v19-bg-bu-pips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 6px;
+}
+#v19-bengkel-ui .v19-bg-bu-pip {
+  width: 18px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+#v19-bengkel-ui .v19-bg-bu-pip.on {
+  background: linear-gradient(90deg, #fbbf24, #f97316);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+}
+#v19-bengkel-ui .v19-bg-bu-stage-lbl {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fde68a;
+  letter-spacing: 0.2px;
+}
+#v19-bengkel-ui .v19-bg-bu-btn:not(.owned) {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  border-color: rgba(254, 240, 138, 0.58);
+  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.42);
+}
+#v19-bengkel-ui .v19-bg-veh-nav {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  outline: none;
+}
+#v19-bengkel-ui .v19-bg-veh-nav:hover { background: rgba(255, 255, 255, 0.24); }
+#v19-bengkel-ui .v19-bg-veh-nav:focus { outline: none; }
 
 /* DASHED POINTER STEM + GLOWING DOT */
 #v19-bengkel-ui .v19-bg-stem {

@@ -25,13 +25,14 @@
     setTimeout(() => r.remove(), 450);
   }, { passive: true });
 
-  // Low-stat pulse (< 20%)
+  // Low-stat pulse (< 20%) — skip cleanly when hidden or on title screen
   setInterval(() => {
+    if (document.hidden || document.body.classList.contains('kos-menu-open')) return;
     ['bar-energy', 'bar-hunger', 'bar-mood'].forEach(id => {
       const bar = document.getElementById(id);
       if (!bar) return;
       const pct = parseFloat(bar.style.width || '100');
       bar.classList.toggle('fg-is-low', !isNaN(pct) && pct < 20);
     });
-  }, 500);
+  }, 750);
 })();

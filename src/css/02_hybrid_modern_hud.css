@@ -617,7 +617,9 @@
     left: 50% !important;
     bottom: max(64px, calc(env(safe-area-inset-bottom, 0px) + 60px)) !important;
     transform: translateX(-50%) !important;
-    background: rgba(15, 23, 42, 0.94) !important;
+    background: rgba(20, 24, 32, 0.78) !important;
+    backdrop-filter: blur(16px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(135%) !important;
     color: #F8FAFC !important;
     border: 1px solid rgba(255, 255, 255, 0.18) !important;
     border-radius: 999px !important;
@@ -1012,7 +1014,7 @@
     font-weight: 800 !important;
     line-height: 1.1 !important;
     border-radius: 999px !important;
-    background: rgba(15, 23, 42, 0.84) !important;
+    background: rgba(20, 24, 32, 0.76) !important;
     color: #FFFFFF !important;
     border: none !important;
     max-width: calc(100% - 8px) !important;

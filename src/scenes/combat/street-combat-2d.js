@@ -5,6 +5,7 @@
 // Hitting any NPC immediately transitions that NPC into live street combat
 // with zero separate arena popup.
 // ============================================================================
+import { isStreetBlockingModalOpen } from '../../config/world-zones.js';
 
 const ENEMY_ASSET_KEYS = {
   warga: 'wargaEnemy',
@@ -30,6 +31,20 @@ function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+function traceRoundRect(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  const rad = Math.min(r, w * 0.5, h * 0.5);
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
 export function createStreetCombat2D(G, deps) {
   const {
     NPC_INTERACT_CONFIG,
@@ -45,6 +60,13 @@ export function createStreetCombat2D(G, deps) {
   function getImg(url) {
     if (!url) return null;
     let im = imgCache.get(url);
+    if (!im && window.KosAssets && typeof window.KosAssets.getCachedImage === 'function') {
+      const preloaded = window.KosAssets.getCachedImage(url);
+      if (preloaded) {
+        imgCache.set(url, preloaded);
+        return preloaded;
+      }
+    }
     if (!im) {
       im = new Image();
       im.decoding = 'async';
@@ -170,8 +192,6 @@ export function createStreetCombat2D(G, deps) {
     enemy: null, // { id, label, entity, hBase, hp, maxHp, dmg, loot, state, timer, dur, atkKind, atkFrame, cdAtk, telegraph, hitDealt, flash, walkIdx, walkTimer, vx, koTimer }
 
     // Visual juice right on the 2D street canvas
-    sparks: [],
-    slashes: [],
     floats: [],
     hudDirty: true,
 
@@ -180,38 +200,6 @@ export function createStreetCombat2D(G, deps) {
     camZoom: 1.0,
     camFocusX: 640
   };
-
-  function spawnSparks(worldX, offsetY, color, count, dir, isHeavy) {
-    for (let i = 0; i < count; i++) {
-      const spread = (Math.random() - 0.5) * 1.9;
-      const base = dir >= 0 ? spread : Math.PI + spread;
-      const ang = Math.random() < 0.35 ? Math.random() * Math.PI * 2 : base;
-      const spd = (isHeavy ? 150 : 105) + Math.random() * (isHeavy ? 210 : 140);
-      const life = 0.16 + Math.random() * 0.18;
-      state.sparks.push({
-        x: worldX,
-        y: offsetY,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 35,
-        r: (isHeavy ? 2.6 : 1.9) + Math.random() * 2.2,
-        color,
-        life,
-        maxLife: life
-      });
-    }
-  }
-
-  function spawnSlash(worldX, offsetY, dir, isKick) {
-    const life = isKick ? 0.22 : 0.16;
-    state.slashes.push({
-      x: worldX,
-      y: offsetY,
-      dir,
-      isKick,
-      life,
-      maxLife: life
-    });
-  }
 
   function spawnFloat(worldX, offsetY, text, color, scale = 1) {
     state.floats.push({
@@ -357,8 +345,12 @@ export function createStreetCombat2D(G, deps) {
 
     if (outcome === 'win') {
       const loot = en.loot || 15000;
-      G.sim.money = (G.sim.money || 0) + loot;
-      G.sim.earnedToday = (G.sim.earnedToday || 0) + loot;
+      if (typeof G.earn === 'function') {
+        G.earn(loot, { to: 'cash', label: `Loot Gulet · ${en.label}`, source: 'brawl' });
+      } else {
+        G.sim.money = (G.sim.money || 0) + loot;
+        G.sim.earnedToday = (G.sim.earnedToday || 0) + loot;
+      }
       G.sim.energy = Math.max(5, (G.sim.energy || 50) - 8);
       G.sim.mood = Math.min(100, (G.sim.mood || 60) + 6);
       if (typeof setStreetHeat === 'function') setStreetHeat((streetCrimeState.heat || 0) + 1);
@@ -367,8 +359,13 @@ export function createStreetCombat2D(G, deps) {
       if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
 
       spawnFloat(en.entity.x, -118, `MENANG! +${G._formatMap2DRp(loot)}`, '#4ade80', 1.15);
-      G.playTone(523.25, 0.08, 'triangle', 0.08);
-      setTimeout(() => G.playTone(783.99, 0.16, 'triangle', 0.08), 85);
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play('combat.body_fall', { vol: 0.9 });
+        setTimeout(() => G.sfx.play('alert.victory', { vol: 0.85 }), 120);
+      } else {
+        G.playTone(523.25, 0.08, 'triangle', 0.08);
+        setTimeout(() => G.playTone(783.99, 0.16, 'triangle', 0.08), 85);
+      }
       if (typeof G.showToast === 'function') {
         G.showToast(`${en.label} tumbang! Loot +${G._formatMap2DRp(loot)}, Mood +6, Energi -8.`);
       }
@@ -380,8 +377,12 @@ export function createStreetCombat2D(G, deps) {
     }
 
     if (outcome === 'loss') {
-      const igdFee = Math.min(18000, Math.max(0, G.sim.money || 0));
-      G.sim.money = Math.max(0, (G.sim.money || 0) - igdFee);
+      const igdFee = (G.walletAPI && typeof G.walletAPI.loseCashOnly === 'function')
+        ? G.walletAPI.loseCashOnly(18000, { label: 'Biaya IGD (Kalah Gulet)', source: 'brawl_loss' }).lost
+        : Math.min(18000, Math.max(0, G.sim.money || 0));
+      if (!G.walletAPI || typeof G.walletAPI.loseCashOnly !== 'function') {
+        G.sim.money = Math.max(0, (G.sim.money || 0) - igdFee);
+      }
       G.sim.energy = Math.max(45, (G.sim.energy || 30));
       G.sim.rsVisits = (G.sim.rsVisits || 0) + 1;
       if (typeof setStreetHeat === 'function') setStreetHeat(Math.max(0, (streetCrimeState.heat || 0) - 1));
@@ -401,7 +402,12 @@ export function createStreetCombat2D(G, deps) {
       if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
       if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
 
-      G.playTone(180, 0.25, 'sawtooth', 0.06);
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play('combat.body_fall', { vol: 1.0 });
+        setTimeout(() => G.sfx.play('alert.heartbeat', { vol: 0.9 }), 180);
+      } else {
+        G.playTone(180, 0.25, 'sawtooth', 0.06);
+      }
       const feeNote = igdFee > 0 ? `Biaya IGD ${G._formatMap2DRp(igdFee)}` : 'Biaya IGD gratis (subsidi warga)';
       if (typeof G.showToast === 'function') {
         G.showToast(`Babak belur! Warga antar ke IGD RS Melati (Zona 3). ${feeNote}.`);
@@ -442,7 +448,7 @@ export function createStreetCombat2D(G, deps) {
     if (G.phoneState && G.phoneState.open) return false;
     if (G.nyopetState && G.nyopetState.open) return false;
     if (G.povShopState && G.povShopState.active) return false;
-    if (document.querySelector('#rs-melati-modal.open, #polsek-melati-modal.open, #showroom-modal.open, #social-modal.open, #buku-target-modal.open, #playable-event-modal.open')) return false;
+    if (isStreetBlockingModalOpen()) return false;
     return true;
   }
 
@@ -469,8 +475,11 @@ export function createStreetCombat2D(G, deps) {
     const f = G.streetMap2DState.facing || 1;
     h.knockVx = meta.aerialSlide ? (f * (isKick ? 92 : 115)) : (f * (isKick ? 145 : 105));
 
-    spawnSlash(G.streetMap2DState.worldX + f * (isKick ? 38 : 30), isKick ? -54 : -70, f, isKick);
-    G.playTone(isKick ? 195 : 290, isKick ? 0.09 : 0.06, 'triangle', 0.055);
+    if (G.sfx && typeof G.sfx.play === 'function') {
+      G.sfx.play('combat.swing', { rate: isKick ? 0.82 : 1.08, fallback: () => G.playTone(isKick ? 195 : 290, isKick ? 0.09 : 0.06, 'triangle', 0.055) });
+    } else {
+      G.playTone(isKick ? 195 : 290, isKick ? 0.09 : 0.06, 'triangle', 0.055);
+    }
     return true;
   }
 
@@ -536,12 +545,14 @@ export function createStreetCombat2D(G, deps) {
     state.hitstop = crit ? 0.075 : (isKick ? 0.055 : 0.038);
     state.shake = crit ? 9.5 : (isKick ? 7.0 : 4.2);
 
-    const hitX = (px + en.entity.x) * 0.5 + f * 8;
-    const hitY = isKick ? -46 : -64;
-    spawnSparks(hitX, hitY, crit ? '#fde047' : '#fb923c', crit ? 18 : 12, f, isKick || crit);
     spawnFloat(en.entity.x, -96, crit ? `CRIT ${dmg}!` : `-${dmg}`, crit ? '#fde047' : '#fff7ed', crit ? 1.18 : 0.96);
 
-    G.playTone(crit ? 155 : (isKick ? 115 : 135), 0.09, 'square', 0.07);
+    if (G.sfx && typeof G.sfx.play === 'function') {
+      const hitKey = crit ? 'combat.crit' : (isKick ? 'combat.kick' : 'combat.punch_heavy');
+      G.sfx.play(hitKey, { fallback: () => G.playTone(crit ? 155 : (isKick ? 115 : 135), 0.09, 'square', 0.07) });
+    } else {
+      G.playTone(crit ? 155 : (isKick ? 115 : 135), 0.09, 'square', 0.07);
+    }
     syncHud();
 
     if (en.hp <= 0) {
@@ -554,19 +565,7 @@ export function createStreetCombat2D(G, deps) {
     state.time += dt;
     state.shake = Math.max(0, state.shake - dt * 36);
 
-    // Update particles/floats even during hitstop for silky feedback
-    for (let i = state.sparks.length - 1; i >= 0; i--) {
-      const sp = state.sparks[i];
-      sp.life -= dt;
-      sp.x += sp.vx * dt;
-      sp.y += sp.vy * dt;
-      sp.vy += 460 * dt;
-      if (sp.life <= 0) state.sparks.splice(i, 1);
-    }
-    for (let i = state.slashes.length - 1; i >= 0; i--) {
-      state.slashes[i].life -= dt;
-      if (state.slashes[i].life <= 0) state.slashes.splice(i, 1);
-    }
+    // Update floating damage/loot numbers even during hitstop for silky feedback
     for (let i = state.floats.length - 1; i >= 0; i--) {
       const fl = state.floats[i];
       fl.life -= dt;
@@ -734,9 +733,13 @@ export function createStreetCombat2D(G, deps) {
           state.hitstop = isK ? 0.055 : 0.038;
           state.shake = isK ? 7.5 : 5.0;
 
-          spawnSparks(sm.worldX - ent.dir * 8, isK ? -44 : -62, '#f87171', 12, ent.dir, isK);
           spawnFloat(sm.worldX, -98, `-${dmg}`, '#fca5a5', 1.0);
-          G.playTone(isK ? 95 : 115, 0.09, 'sawtooth', 0.065);
+          if (G.sfx && typeof G.sfx.play === 'function') {
+            G.sfx.play('combat.punch_light', { vol: 0.9 });
+            G.sfx.play('combat.hurt', { vol: 0.72 });
+          } else {
+            G.playTone(isK ? 95 : 115, 0.09, 'sawtooth', 0.065);
+          }
           syncHud();
 
           if (h.hp <= 0) {
@@ -990,55 +993,19 @@ export function createStreetCombat2D(G, deps) {
       ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
       ctx.beginPath();
-      ctx.roundRect(bx - 1.5, byTop - 1.5, barW + 3, barH + 3, 4);
+      traceRoundRect(ctx, bx - 1.5, byTop - 1.5, barW + 3, barH + 3, 4);
       ctx.fill();
 
       ctx.fillStyle = pct > 0.4 ? '#ef4444' : '#f97316';
       ctx.beginPath();
-      ctx.roundRect(bx, byTop, barW * pct, barH, 3);
+      traceRoundRect(ctx, bx, byTop, barW * pct, barH, 3);
       ctx.fill();
       ctx.restore();
     }
   }
 
   function drawVFX(ctx, W, groundY, scaleFactor) {
-    // 1. Punch / Kick kinetic slash arcs
-    for (let i = 0; i < state.slashes.length; i++) {
-      const sl = state.slashes[i];
-      const alpha = clamp(sl.life / sl.maxLife, 0, 1);
-      const sx = (sl.x / G.SM2D_PANEL_W) * W;
-      const sy = groundY + sl.y * scaleFactor;
-      const rad = (sl.isKick ? 34 : 24) * scaleFactor;
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.scale(sl.dir, 1);
-      ctx.strokeStyle = sl.isKick
-        ? `rgba(251, 113, 133, ${(alpha * 0.85).toFixed(2)})`
-        : `rgba(253, 224, 71, ${(alpha * 0.85).toFixed(2)})`;
-      ctx.lineWidth = (sl.isKick ? 5.5 : 4.0) * scaleFactor * alpha;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(-rad * 0.25, 0, rad, -0.9, 0.85);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 2. Crisp impact sparks
-    for (let i = 0; i < state.sparks.length; i++) {
-      const sp = state.sparks[i];
-      const alpha = clamp(sp.life / sp.maxLife, 0, 1);
-      const sx = (sp.x / G.SM2D_PANEL_W) * W;
-      const sy = groundY + sp.y * scaleFactor;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = sp.color;
-      ctx.beginPath();
-      ctx.arc(sx, sy, sp.r * scaleFactor, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 3. Floating damage & loot numbers
+    // Floating damage & loot numbers (kinetic slash arcs & spark dots removed for clean photorealistic look)
     for (let i = 0; i < state.floats.length; i++) {
       const fl = state.floats[i];
       const alpha = clamp(fl.life / fl.maxLife, 0, 1);

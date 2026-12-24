@@ -5,10 +5,12 @@
 // ============================================================================
 
 import { createStreetCombat2D } from './street-combat-2d.js';
+import { getZoneBgImage } from '../../config/world-zones.js';
 
 export function initStreetBrawl(G) {
   // Register hoisted shared functions on G
   G._setStreetHeat = _setStreetHeat;
+  G.closeNyopetMiniGame = closeNyopetMiniGame;
   G.handleStreetMap2DNpcClick = handleStreetMap2DNpcClick;
   G.tickNyopet = tickNyopet;
   G.tickStreetBrawl = tickStreetBrawl;
@@ -109,7 +111,8 @@ export function initStreetBrawl(G) {
       const txt = document.getElementById('sm2d-heat-text');
       const h = streetCrimeState.heat;
       if (pill) {
-        pill.className = h >= 3 ? 'is-hot' : (h >= 1 ? 'is-warm' : '');
+        pill.className = 'v19-seg-item v19-heat-seg' + (h >= 3 ? ' is-hot danger' : (h >= 2 ? ' is-warm hot' : (h === 1 ? ' is-warm' : '')));
+        pill.title = h === 0 ? 'Heat: Aman' : `Heat ${h}/3`;
       }
       if (txt) {
         txt.textContent = h === 0 ? 'Aman' : (h === 1 ? 'Waspada 1/3' : (h === 2 ? 'Dicari 2/3' : 'Panas 3/3'));
@@ -117,7 +120,7 @@ export function initStreetBrawl(G) {
       for (let i = 1; i <= 3; i++) {
         const d = document.getElementById('sm2d-hd-' + i);
         if (!d) continue;
-        d.className = 'sm2d-heat-dot' + (i <= h ? (' on-' + h) : '');
+        d.className = 'sm2d-heat-dot' + (i <= h ? (` on on-${h}`) : '');
       }
     }
 
@@ -191,7 +194,7 @@ export function initStreetBrawl(G) {
       const W = window.innerWidth || 1280;
       const H = window.innerHeight || 720;
       const z = G.streetMap2DState.currentZone;
-      const activeFullBg = G.sm2dImages && (z === 0 ? G.sm2dImages.zone0FullBg : (z === 1 ? G.sm2dImages.zone1FullBg : G.sm2dImages.zone2FullBg));
+      const activeFullBg = getZoneBgImage(G, z);
       let sidewalkBaseY;
       if (activeFullBg && activeFullBg.width && activeFullBg.height) {
         const bgScale = Math.max(W / activeFullBg.width, H / activeFullBg.height);
@@ -343,14 +346,21 @@ export function initStreetBrawl(G) {
       if (inSweet) {
         nyopetState.phase = 'success';
         const gain = Math.round((cfg.pickMin + Math.random() * (cfg.pickMax - cfg.pickMin)) / 500) * 500;
-        G.sim.money = (G.sim.money || 0) + gain;
-        G.sim.earnedToday = (G.sim.earnedToday || 0) + gain;
+        if (typeof G.earn === 'function') {
+          G.earn(gain, { to: 'cash', label: `Hasil Copet · ${cfg.label}`, source: 'nyopet' });
+        } else {
+          G.sim.money = (G.sim.money || 0) + gain;
+          G.sim.earnedToday = (G.sim.earnedToday || 0) + gain;
+        }
         streetCrimeState.cooldowns[cfg.id] = 28;
         _setStreetHeat(streetCrimeState.heat + 1);
         if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
         if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-        G.playTone(659.25, 0.07, 'triangle', 0.07);
-        setTimeout(() => G.playTone(880, 0.11, 'triangle', 0.07), 70);
+        if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('money.coins', { vol: 0.95 });
+        else {
+          G.playTone(659.25, 0.07, 'triangle', 0.07);
+          setTimeout(() => G.playTone(880, 0.11, 'triangle', 0.07), 70);
+        }
         if (typeof G.showToast === 'function') G.showToast(`Mulus! +${G._formatMap2DRp(gain)} dari ${cfg.label}.`);
         if (bd) { bd.className = 'ny-result-badge ok'; bd.textContent = `BERHASIL! +${G._formatMap2DRp(gain)}`; }
         if (ds) ds.textContent = 'Tangan lihai tanpa ketahuan. Hati-hati, lingkungan mulai agak waspada (+1 Heat).';
@@ -363,8 +373,11 @@ export function initStreetBrawl(G) {
         streetCrimeState.cooldowns[cfg.id] = 22;
         _setStreetHeat(streetCrimeState.heat + 1);
         _showNpcBubble(cfg.id, 'MALING! WOY!', 'alert', 3.4);
-        G.playTone(300, 0.12, 'sawtooth', 0.06);
-        setTimeout(() => G.playTone(220, 0.16, 'sawtooth', 0.06), 110);
+        if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.error', { vol: 0.95 });
+        else {
+          G.playTone(300, 0.12, 'sawtooth', 0.06);
+          setTimeout(() => G.playTone(220, 0.16, 'sawtooth', 0.06), 110);
+        }
         if (bd) { bd.className = 'ny-result-badge fail'; bd.textContent = 'KETAHUAN! "MALING! WOY!"'; }
         if (ds) ds.textContent = `${cfg.label} sadar dan langsung marah! Hadapi atau kabur sekarang?`;
         const fleeCost = G.streetMap2DState.mode === 'bike' ? 6 : 14;

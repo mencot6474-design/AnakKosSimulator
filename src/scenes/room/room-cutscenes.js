@@ -19,7 +19,8 @@ export function initRoomCutscenes(G) {
     function startKitchenCutscene(mode = 'coffee', consumeStock = false, mealObj = null) {
       if (!G.charCtrl.root) return;
       if (G.pcCutscene.active || G.sleepCutscene.active || G.kitchenCutscene.active) return;
-      if (mode !== 'padang' && !G.isCharacterInKitchen()) {
+      const isCustomCook = !!(mealObj && mealObj.customRecipe);
+      if (mode !== 'padang' && !isCustomCook && !G.isCharacterInKitchen()) {
         G.showToast(mode === 'coffee'
           ? 'Masuk ke dapur dulu untuk seduh & minum Kopi!'
           : 'Masuk ke dapur dulu untuk masak & makan Mi!');
@@ -787,6 +788,18 @@ export function initRoomCutscenes(G) {
             setTimeout(() => G.playTone(783.99, 0.14, 'sine', 0.065), 95);
             if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
             G.showToast('Nasi Padang ludes! Lapar +55%, Mood +12%.');
+          } else if (kc.activeMeal && kc.activeMeal.customRecipe) {
+            const cr = kc.activeMeal.customRecipe;
+            const ef = cr.effect || {};
+            if (ef.hunger) G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + ef.hunger);
+            if (ef.energy) G.sim.energy = Math.min(100, (G.sim.energy || 0) + ef.energy);
+            if (ef.mood) G.sim.mood = Math.min(100, (G.sim.mood || 0) + ef.mood);
+            if (typeof G.playTone === 'function') {
+              G.playTone(587.33, 0.10, 'triangle', 0.06);
+              setTimeout(() => G.playTone(783.99, 0.14, 'sine', 0.065), 95);
+            }
+            if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
+            G.showToast(`${cr.name} · Lapar +${ef.hunger || 0}% · Energi +${ef.energy || 0}% · Mood +${ef.mood || 0}%`);
           } else {
             if (kc.consumeStock && G.sim.mie > 0) G.sim.mie -= 1;
             if (G.sim.telur > 0 && G.sim.fridgeFreshness > 0) {
@@ -911,6 +924,7 @@ export function initRoomCutscenes(G) {
 
     function playFabricSwishSfx() {
       if (!G.sim.soundOn) return;
+      if (G.sfx && typeof G.sfx.play === 'function' && G.sfx.play('room.cloth', { vol: 0.9 })) return;
       try {
         const ctx = G.getAudioCtx();
         const dur = 0.42;
@@ -939,6 +953,7 @@ export function initRoomCutscenes(G) {
 
     function playBedCreakSfx() {
       if (!G.sim.soundOn) return;
+      if (G.sfx && typeof G.sfx.play === 'function' && G.sfx.play('room.bed_creak', { vol: 0.85 })) return;
       try {
         const ctx = G.getAudioCtx();
         const now = ctx.currentTime;

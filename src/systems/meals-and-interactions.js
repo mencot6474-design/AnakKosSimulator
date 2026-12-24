@@ -561,7 +561,7 @@ export function initMealsAndInteractions(G) {
         ft.t += dt;
         if (ft.t < 0) continue;
         const k = Math.min(1, ft.t / 0.62);
-        const e = G.easeInOutCubic(k);
+        const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
         ft.mesh.position.set(
           THREE.MathUtils.lerp(ft.startPos.x, ft.targetPos.x, e),
           THREE.MathUtils.lerp(ft.startPos.y, ft.targetPos.y, e) + Math.sin(k * Math.PI) * 0.65,
@@ -631,7 +631,7 @@ export function initMealsAndInteractions(G) {
       for (let i = 0; i < activeList.length; i++) {
         const obj = activeList[i];
         if (!inStreet) {
-          if (obj.id === 'deliveryMat' && G.deliverySystem.parcels.length === 0) continue;
+          if (obj.id === 'deliveryMat') continue;
           if (obj.id === 'servedMeal' && mealTrashSystem.meals.length === 0) continue;
           if (obj.id === 'tableTrash' && (mealTrashSystem.trash.length === 0 || mealTrashSystem.meals.length > 0)) continue;
         }
@@ -669,10 +669,6 @@ export function initMealsAndInteractions(G) {
             worldPromptText.textContent = unred > 0
               ? `Input Token PLN (${unred} struk)`
               : `Meteran PLN (${G.sim.kwh.toFixed(1)} kWh)`;
-          } else if (best.id === 'deliveryMat' && G.deliverySystem.parcels.length > 0) {
-            const topP = G.deliverySystem.parcels[G.deliverySystem.parcels.length - 1];
-            const cnt = G.deliverySystem.parcels.length;
-            worldPromptText.textContent = `Buka Paket: ${topP.label}` + (cnt > 1 ? ` (${cnt} paket)` : '');
           } else {
             worldPromptText.textContent = best.label;
           }
@@ -686,10 +682,7 @@ export function initMealsAndInteractions(G) {
     }
 
     const WIN_APP_TITLES = {
-      work: 'KosWork Studio — Freelance Workspace',
-      shop: 'KosMart Web — Belanja & Token PLN',
-      fun:  'KosPlay Launcher — Hiburan & Game',
-      sys:  'This PC — KosRig Hardware & Performa'
+      work: 'KosWork Studio — Freelance Workspace'
     };
 
     function syncWin98Tray() {
@@ -701,10 +694,6 @@ export function initMealsAndInteractions(G) {
       const epEl = document.getElementById('kw-energy-pill');
       const ebEl = document.getElementById('kw-energy-bar');
       const smEl = document.getElementById('kw-side-money');
-      const kmW = document.getElementById('km-wallet-pill');
-      const kmK = document.getElementById('km-kwh-stat');
-      const kpV = document.getElementById('kp-mood-val');
-      const kpB = document.getElementById('kp-mood-bar');
       const safeMin = Number.isFinite(G.sim.minutes) ? ((Math.floor(G.sim.minutes) % 1440) + 1440) % 1440 : 480;
       const safeMoney = Number.isFinite(G.sim.money) ? Math.max(0, G.sim.money) : 0;
       const safeEarned = Number.isFinite(G.sim.earnedToday) ? Math.max(0, G.sim.earnedToday) : 0;
@@ -723,18 +712,7 @@ export function initMealsAndInteractions(G) {
       if (epEl) epEl.textContent = `${safeEnergy}%`;
       if (ebEl) ebEl.style.width = `${safeEnergy}%`;
       if (smEl) smEl.textContent = G.formatRp(safeMoney);
-      if (kmW) kmW.textContent = G.formatRp(safeMoney);
-      if (kmK) kmK.textContent = `Sisa ${safeKwh.toFixed(1)} kWh`;
-      if (kpV) kpV.textContent = `${safeMood}%`;
-      if (kpB) kpB.style.width = `${safeMood}%`;
-      const kpPrev = document.getElementById('kp-mood-preview');
-      if (kpPrev) kpPrev.style.width = `${safeMood}%`;
-      const stks = { mie: G.sim.mie || 0, kopi: G.sim.kopi || 0, susu: G.sim.susu || 0, telur: G.sim.telur || 0, snack: G.sim.snack || 0 };
-      Object.keys(stks).forEach((k) => {
-        const el = document.getElementById('km-stk-' + k);
-        if (el) el.textContent = 'Stok ' + stks[k];
-      });
-      // Live KosOS 11 Pro status tiles, PLN meter bar, and statusbars
+      // Live KosOS 11 Pro status tiles & PLN meter indicator
       if (kEl) {
         kEl.classList.toggle('kwh-ok', safeKwh >= 6);
         kEl.classList.toggle('kwh-warn', safeKwh > 0 && safeKwh < 6);
@@ -742,19 +720,6 @@ export function initMealsAndInteractions(G) {
       }
       const kwEarned = document.getElementById('kw-earned-today');
       if (kwEarned) kwEarned.textContent = G.formatRp(safeEarned);
-      const kmBar = document.getElementById('km-kwh-bar');
-      const kmBadge = document.getElementById('km-kwh-badge');
-      if (kmBar) {
-        const pct = Math.max(0, Math.min(100, (safeKwh / 20) * 100));
-        kmBar.style.width = pct.toFixed(0) + '%';
-        kmBar.style.background = safeKwh <= 0 ? '#ef4444' : (safeKwh < 5 ? '#f59e0b' : '#22c55e');
-      }
-      if (kmBadge) {
-        kmBadge.textContent = safeKwh <= 0 ? 'HABIS' : (safeKwh < 5 ? 'MENIPIS' : 'AMAN');
-        kmBadge.className = 'km-pln-badge ' + (safeKwh <= 0 ? 'crit' : (safeKwh < 5 ? 'warn' : 'ok'));
-      }
-      const kmFr = document.getElementById('km-sb-fridge');
-      if (kmFr) kmFr.textContent = `Kulkas: ${stks.susu + stks.telur + stks.snack} item`;
       const osSub = document.getElementById('os-start-sub');
       if (osSub) osSub.textContent = `Hari ke-${safeDay} • ${clockStr}`;
       const osM = document.getElementById('os-st-money');
@@ -831,23 +796,20 @@ export function initMealsAndInteractions(G) {
     }
 
     function selectPcTab(tabName) {
-      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+      const activeTab = 'work';
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === activeTab));
       const card = document.querySelector('#modal-pc .modal-card');
-      if (card) card.setAttribute('data-active-app', tabName);
-      ['work', 'shop', 'fun', 'sys'].forEach((t) => {
-        const el = document.getElementById('tab-' + t);
-        if (!el) return;
-        el.style.display = (t === tabName) ? 'flex' : 'none';
-      });
+      if (card) card.setAttribute('data-active-app', activeTab);
+      const workEl = document.getElementById('tab-work');
+      if (workEl) workEl.style.display = 'flex';
       const _pcTitleEl = document.getElementById('modal-pc-title');
-      if (_pcTitleEl) _pcTitleEl.textContent = WIN_APP_TITLES[tabName] || 'KosOS 11 Pro';
+      if (_pcTitleEl) _pcTitleEl.textContent = WIN_APP_TITLES.work;
       const tbBadge = document.getElementById('os-titlebar-badge');
-      if (tbBadge) tbBadge.className = 'os-tb-badge ' + tabName;
+      if (tbBadge) tbBadge.className = 'os-tb-badge work';
       const tbMeta = document.getElementById('os-titlebar-meta');
-      if (tbMeta) tbMeta.textContent = tabName === 'work' ? 'Studio' : (tabName === 'shop' ? 'Browser' : (tabName === 'sys' ? 'System' : 'Launcher'));
-      if (tabName === 'sys' && typeof G.renderThisPcApp === 'function') G.renderThisPcApp();
+      if (tbMeta) tbMeta.textContent = 'Studio';
       document.querySelectorAll('[data-tb-app]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.tbApp === tabName);
+        b.classList.toggle('active', b.dataset.tbApp === activeTab);
       });
     }
 
@@ -857,7 +819,8 @@ export function initMealsAndInteractions(G) {
       G.charCtrl.keys = {};
       G.playTone(360, 0.22, 'sine', 0.07);
 
-      const isRentDay = (G.sim.day % G.sim.rentCycle === 0);
+      const nextRentDay = G.sim.nextRentDay || G.sim.rentCycle || 7;
+      const isRentDay = G.sim.day >= nextRentDay;
       const titleEl = document.getElementById('day-modal-title');
       const bodyEl = document.getElementById('day-modal-body');
       const actEl = document.getElementById('day-modal-actions');
@@ -872,7 +835,10 @@ export function initMealsAndInteractions(G) {
         if (canPay) {
           actEl.innerHTML = '<button id="btn-pay-rent" class="act-pill">Bayar Sewa & Tidur</button>';
           document.getElementById('btn-pay-rent').addEventListener('click', () => {
-            G.sim.money -= G.sim.rentCost;
+            const rentRes = (typeof G.pay === 'function')
+              ? G.pay(G.sim.rentCost, { allowed: ['qris', 'cash'], preferred: 'qris', allowSplit: true, label: 'Sewa Kos Mingguan', source: 'rent' })
+              : (G.sim.money >= G.sim.rentCost ? ((G.sim.money -= G.sim.rentCost), { ok: true }) : { ok: false });
+            if (!rentRes.ok) { G.showToast('Saldo kurang untuk bayar sewa!'); return; }
             const _p = G.getActiveDifficulty();
             const _step = _p.rentStep || 50000;
             const _cap = _p.rentCost + 250000;
@@ -881,11 +847,12 @@ export function initMealsAndInteractions(G) {
               G.sim.rentCost = Math.min(_cap, G.sim.rentCost + _step);
               _rentMsg = `Sewa lunas! Minggu depan Ibu Kos naikin tarif jadi ${G.formatRp(G.sim.rentCost)}.`;
             }
+            G.sim.nextRentDay = G.sim.day + (G.sim.rentCycle || 7);
             finishNextDay(_rentMsg);
           });
         } else {
           actEl.innerHTML = '<button id="btn-restart-sim" class="act-pill">Uang Kurang — Mulai Ulang</button>';
-          document.getElementById('btn-restart-sim').addEventListener('click', restartSim);
+          document.getElementById('btn-restart-sim').addEventListener('click', () => restartSim(true));
         }
       } else {
         titleEl.textContent = 'Rekap Hari ke-' + G.sim.day;
@@ -952,6 +919,10 @@ export function initMealsAndInteractions(G) {
       if (window.ShowroomSystem && typeof window.ShowroomSystem.onNextDay === 'function') window.ShowroomSystem.onNextDay();
       if (window.WeatherSystem && typeof window.WeatherSystem.onNextDay === 'function') window.WeatherSystem.onNextDay();
       if (window.SocialSystem && typeof window.SocialSystem.onNextDay === 'function') window.SocialSystem.onNextDay();
+      if (typeof G.applyBankDepositDailyInterest === 'function') {
+        const depGain = G.applyBankDepositDailyInterest();
+        if (depGain > 0) msg += ` · Bunga deposito +${G.formatRp(depGain)}`;
+      }
       G.sim.mieToday = 0;
       G.sim.mieWarnedToday = false;
       if ((G.sim.vitaminDays || 0) > 0) {
@@ -966,8 +937,8 @@ export function initMealsAndInteractions(G) {
         }
       }
       if (typeof G.streetCrimeState !== 'undefined' && G.streetCrimeState.heat > 0 && typeof G._setStreetHeat === 'function') { G._setStreetHeat(G.streetCrimeState.heat - 1); }
-      if (typeof saveHealthState === 'function') saveHealthState();
-      if (typeof syncHealthStatusPill === 'function') syncHealthStatusPill();
+      if (typeof window.saveHealthState === 'function') window.saveHealthState();
+      if (typeof window.syncHealthStatusPill === 'function') window.syncHealthStatusPill();
       G.sim.earnedToday = 0;
       G.sim.spentToday = 0;
       G.sim.paused = false;
@@ -979,15 +950,107 @@ export function initMealsAndInteractions(G) {
       G.showToast(msg);
     }
 
+    function onPassiveDayAdvance(daysPassed = 1) {
+      const steps = Math.max(1, Math.min(30, Math.floor(Number(daysPassed) || 1)));
+      for (let d = 0; d < steps; d++) {
+        G.sim.day += 1;
+        G.sim.earnedToday = 0;
+        G.sim.spentToday = 0;
+        G.sim.jobsToday = 0;
+        G.sim.mieToday = 0;
+        G.sim.mieWarnedToday = false;
+        if ((G.sim.vitaminDays || 0) > 0) G.sim.vitaminDays = Math.max(0, G.sim.vitaminDays - 1);
+        if (typeof G.resetMbgFreeQuota === 'function') G.resetMbgFreeQuota();
+        if (window.ShowroomSystem && typeof window.ShowroomSystem.onNextDay === 'function') window.ShowroomSystem.onNextDay();
+        if (window.WeatherSystem && typeof window.WeatherSystem.onNextDay === 'function') window.WeatherSystem.onNextDay();
+        if (window.SocialSystem && typeof window.SocialSystem.onNextDay === 'function') window.SocialSystem.onNextDay();
+        if (typeof G.applyBankDepositDailyInterest === 'function') G.applyBankDepositDailyInterest();
+        if (typeof G.streetCrimeState !== 'undefined' && G.streetCrimeState.heat > 0 && typeof G._setStreetHeat === 'function') {
+          G._setStreetHeat(G.streetCrimeState.heat - 1);
+        }
+        if (G.sim.day >= 4 && ((G.sim.day - 4) % 7 === 0) && !G.sim.wifiOverdue) {
+          G.sim.wifiOverdue = true;
+          if (typeof G.pushPhoneNotification === 'function') {
+            G.pushPhoneNotification({
+              app: 'whatup',
+              title: 'Ibu Kos (Wi-Fi Kos)',
+              desc: 'Mas, patungan Wi-Fi kos Rp 60.000 jatuh tempo nih. Password Ibu ganti dulu sampai lunas ya.',
+              footerHint: 'Bayar langsung di menu KosWork PC',
+              chatId: 'ibukos'
+            });
+          }
+        }
+        const nextRent = G.sim.nextRentDay || G.sim.rentCycle || 7;
+        if (G.sim.day > nextRent && typeof G.pushPhoneNotification === 'function') {
+          G.pushPhoneNotification({
+            app: 'whatup',
+            title: 'Ibu Kos (Sewa Jatuh Tempo)',
+            desc: `Sewa kos ${G.formatRp(G.sim.rentCost)} sudah jatuh tempo! Pulang tidur untuk bayar sewa ya.`,
+            footerHint: 'Tidur di kasur untuk pelunasan',
+            chatId: 'ibukos'
+          });
+        }
+      }
+      if (typeof window.saveHealthState === 'function') window.saveHealthState();
+      if (typeof window.syncHealthStatusPill === 'function') window.syncHealthStatusPill();
+      if (typeof G.syncKosWorkRigBar === 'function') G.syncKosWorkRigBar();
+    }
+    G.onPassiveDayAdvance = onPassiveDayAdvance;
+
     function restartSim(openDiff = true) {
       const preset = G.getActiveDifficulty();
+      // Close any active overlays/modals & exit 2D street cleanly before resetting state
+      if (typeof G.closePaymentPicker === 'function') G.closePaymentPicker(true);
+      if (typeof G.closeBackpack === 'function') G.closeBackpack();
+      if (typeof G.closeCookingModal === 'function') G.closeCookingModal();
+      if (typeof G.closeGtaPhone === 'function' && G.phoneState && G.phoneState.open) G.closeGtaPhone();
+      if (typeof G.closePovShop === 'function') G.closePovShop();
+      if (typeof window.closeShowroomModal === 'function') window.closeShowroomModal();
+      if (typeof window.closeRsMelatiModal === 'function') window.closeRsMelatiModal();
+      if (typeof window.closePolsekMelatiModal === 'function') window.closePolsekMelatiModal(true);
+      if (window.SocialSystem && typeof window.SocialSystem.closeSocialModal === 'function') window.SocialSystem.closeSocialModal();
+      if (typeof G.closeWardrobeModal === 'function') G.closeWardrobeModal();
+      if (typeof window.closeBukuTargetModal === 'function') window.closeBukuTargetModal();
+      if (G.zone4Hub && typeof G.zone4Hub.closeModal === 'function') G.zone4Hub.closeModal();
+      if (G.zone5Hub && typeof G.zone5Hub.closeModal === 'function') G.zone5Hub.closeModal();
+      if (typeof G.closeFridgeModal === 'function' && G.fridgeInspect && G.fridgeInspect.active) G.closeFridgeModal();
+      if (G.streetCombat && typeof G.streetCombat.endFightQuietly === 'function') G.streetCombat.endFightQuietly();
+      if (G.streetMap2DState && G.streetMap2DState.open) {
+        if (typeof G.closeStreetMap2D === 'function') G.closeStreetMap2D();
+        if (typeof G.switchWorldZone === 'function') G.switchWorldZone('interior');
+      }
       G.sim.day = 1; G.sim.minutes = 8 * 60; G.sim.money = preset.startMoney;
+      G.sim.nextRentDay = G.sim.rentCycle || 7;
+      if (typeof G.resetWalletForDifficulty === 'function') G.resetWalletForDifficulty(preset.id, preset.startMoney);
+      if (typeof G.resetBackpack === 'function') G.resetBackpack();
+      if (window.ShowroomSystem && typeof window.ShowroomSystem.resetAll === 'function') window.ShowroomSystem.resetAll();
+      if (G.vehicleMods && typeof G.vehicleMods.resetAll === 'function') G.vehicleMods.resetAll();
+      if (G.vehicleState) {
+        G.vehicleState.fuel = 100;
+        G.vehicleState.fuelOctane = 'pertalite';
+        G.vehicleState.emptyWarned = false;
+        G.vehicleState.riding = false;
+        G.vehicleState.parkedZone = 0;
+        G.vehicleState.parkedWorldX = 110;
+        if (typeof G.saveBeatDragState === 'function') G.saveBeatDragState();
+        if (typeof G.updateBeatDragHud === 'function') G.updateBeatDragHud();
+      }
+      if (typeof G._setStreetHeat === 'function') G._setStreetHeat(0);
+      if (typeof window.resetPolsekState === 'function') window.resetPolsekState();
+      if (G.kosjekState) {
+        G.kosjekState.online = false;
+        G.kosjekState.activeOrder = null;
+        G.kosjekState.pendingOffer = null;
+      }
+      G.sim.activeJob = null;
+      if (typeof G.puzzleState !== 'undefined') G.puzzleState.job = null;
+      if (G.zone5Hub && typeof G.zone5Hub.resetDragStats === 'function') G.zone5Hub.resetDragStats();
       if (typeof G.resetMbgFreeQuota === 'function') G.resetMbgFreeQuota();
       G.sim.rentCost = preset.rentCost;
       G.sim.energy = 85; G.sim.hunger = 76; G.sim.mood = 80; G.sim.kwh = preset.startKwh;
       G.sim.tokenReceipts = []; G.sim.alarmMuteTimer = 0; G.sim.cleanliness = 100;
       G.sim.isFainting = false; G.sim.faintCooldown = 0; G.sim.lowStatusWarned = { energy: false, hunger: false };
-      G.sim.kwhLowWarned = false; G.sim.mieToday = 0; G.sim.mieStreakDays = 0; G.sim.mieWarnedToday = false; G.sim.gastritis = false; G.sim.vitaminDays = 0; G.sim.rsVisits = 0; if (typeof saveHealthState === 'function') saveHealthState();
+      G.sim.kwhLowWarned = false; G.sim.mieToday = 0; G.sim.mieStreakDays = 0; G.sim.mieWarnedToday = false; G.sim.gastritis = false; G.sim.vitaminDays = 0; G.sim.rsVisits = 0; if (typeof window.saveHealthState === 'function') window.saveHealthState();
       G.sim.lastEventDay = 0; G.sim.pendingBorrowRequest = false;
       G.sim.kasbon = { active: false, principal: 0, interest: 0, totalDue: 0, startDay: 0, dueDay: 0, overdueDays: 0, spamTimer: 0 };
       if (typeof clearMealsAndTrash === 'function') clearMealsAndTrash();
@@ -998,14 +1061,16 @@ export function initMealsAndInteractions(G) {
       if (typeof G.syncRoomUpgradeMeshes === 'function') G.syncRoomUpgradeMeshes(null);
       if (typeof G.renderPcUpgradePanel === 'function') G.renderPcUpgradePanel();
       G.sim.mie = 2; G.sim.kopi = 2; G.sim.susu = 2; G.sim.telur = 3; G.sim.snack = 2; G.sim.fridgeFreshness = 100; G.sim.acOn = false;
-      G.sim.earnedToday = 0; G.sim.spentToday = 0; G.sim.jobsToday = 0; G.sim.wentOutsideToday = false; G.sim.indoorStreakDays = 0; G.sim.burnout = false; G.sim.wifiOverdue = false; G.sim.paused = false; if (typeof G.syncKosWorkRigBar === 'function') G.syncKosWorkRigBar();
+      G.sim.earnedToday = 0; G.sim.spentToday = 0; G.sim.jobsToday = 0; G.sim.wentOutsideToday = false; G.sim.indoorStreakDays = 0; G.sim.burnout = false; G.sim.wifiOverdue = false; G.sim.day1HookShown = false; G.sim.paused = false; if (typeof G.syncKosWorkRigBar === 'function') G.syncKosWorkRigBar();
       G.state.lampsOn = true; G.updateLampIntensities();
       document.getElementById('modal-day').classList.remove('open');
       G.setEyelidClose(0);
       if (G.sleepCutscene.active) G.startMorningWakeBlink();
       G.syncLightingWithClock();
       G.updateSimHUD();
-      if (typeof G.clearAllDeliveries === 'function') G.clearAllDeliveries();
+      if (openDiff && typeof G.openDifficultyModal === 'function') {
+        G.openDifficultyModal();
+      }
       G.showToast('Mulai baru di Hari ke-1!');
     }
 
@@ -1025,17 +1090,34 @@ export function initMealsAndInteractions(G) {
         if (pcM && pcM.classList.contains('open')) closePcModal();
       }
       if (typeof G.closeGtaPhone === 'function' && typeof G.phoneState !== 'undefined' && G.phoneState.open) G.closeGtaPhone();
+      if (typeof G.closePaymentPicker === 'function') G.closePaymentPicker(true);
+      if (typeof G.closeBackpack === 'function') G.closeBackpack();
+      if (typeof G.closeCookingModal === 'function') G.closeCookingModal();
+      if (typeof G.closePovShop === 'function') G.closePovShop();
+      if (typeof window.closeShowroomModal === 'function') window.closeShowroomModal();
+      if (typeof window.closeRsMelatiModal === 'function') window.closeRsMelatiModal();
+      if (typeof window.closePolsekMelatiModal === 'function') window.closePolsekMelatiModal(true);
+      if (window.SocialSystem && typeof window.SocialSystem.closeSocialModal === 'function') window.SocialSystem.closeSocialModal();
+      if (typeof G.closeWardrobeModal === 'function') G.closeWardrobeModal();
+      if (typeof window.closeBukuTargetModal === 'function') window.closeBukuTargetModal();
+      if (G.zone4Hub && typeof G.zone4Hub.closeModal === 'function') G.zone4Hub.closeModal();
+      if (G.zone5Hub && typeof G.zone5Hub.closeModal === 'function') G.zone5Hub.closeModal();
       if (typeof G.closeFridgeModal === 'function' && typeof G.fridgeInspect !== 'undefined' && G.fridgeInspect.active) G.closeFridgeModal();
       if (typeof G.closePlnModal === 'function' && typeof G.plnState !== 'undefined' && G.plnState.open) G.closePlnModal();
-      if (typeof closeNyopetOverlay === 'function' && typeof G.nyopetState !== 'undefined' && G.nyopetState.open) closeNyopetOverlay();
-      if (typeof closeStreetBrawl === 'function' && typeof G.brawlState !== 'undefined' && G.brawlState.open) closeStreetBrawl();
+      if (typeof G.closeNyopetMiniGame === 'function' && typeof G.nyopetState !== 'undefined' && G.nyopetState.open) G.closeNyopetMiniGame();
+      if (G.streetCombat && typeof G.streetCombat.endFightQuietly === 'function') G.streetCombat.endFightQuietly();
+      else if (typeof window.closeStreetBrawl === 'function') window.closeStreetBrawl();
       G.sim.activeJob = null;
       if (typeof G.puzzleState !== 'undefined') G.puzzleState.job = null;
 
-      // Apply realistic UGD RS Melati emergency recovery penalty
+      // Apply realistic UGD RS Melati emergency recovery penalty (only pocket cash at risk — Bank stays safe!)
       const _ugdTariff = (typeof G.getActiveDifficulty === 'function' && G.getActiveDifficulty().ugdCost) ? G.getActiveDifficulty().ugdCost : 75000;
-      const emergencyCost = Math.min(G.sim.money, _ugdTariff);
-      G.sim.money = Math.max(0, G.sim.money - emergencyCost);
+      const emergencyCost = (G.walletAPI && typeof G.walletAPI.loseCashOnly === 'function')
+        ? G.walletAPI.loseCashOnly(_ugdTariff, { label: 'Biaya UGD RS Melati', source: 'faint' }).lost
+        : Math.min(G.sim.money, _ugdTariff);
+      if (!G.walletAPI || typeof G.walletAPI.loseCashOnly !== 'function') {
+        G.sim.money = Math.max(0, G.sim.money - emergencyCost);
+      }
       G.sim.spentToday = (G.sim.spentToday || 0) + emergencyCost;
       if (emergencyCost > 0 && typeof G.logPhoneTx === 'function') G.logPhoneTx('Biaya UGD RS Melati', emergencyCost, 'out', { sender: 'RS Melati' });
       const causeText = reason === 'both'
@@ -1043,8 +1125,17 @@ export function initMealsAndInteractions(G) {
         : (reason === 'hunger' ? 'kelaparan sampai drop' : 'kecapekan berat');
 
       if (typeof G.setEyelidClose === 'function') G.setEyelidClose(0.92);
-      G.playTone(170, 0.28, 'sawtooth', 0.06);
-      setTimeout(() => G.playTone(125, 0.34, 'triangle', 0.05), 180);
+      if (G.sfx && typeof G.sfx.stopLoop === 'function') {
+        G.sfx.stopLoop('cook_boil', 120);
+        G.sfx.stopLoop('spbu_pump', 120);
+      }
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play('alert.heartbeat', { vol: 1.0 });
+        setTimeout(() => G.sfx.play('alert.heartbeat', { vol: 0.72 }), 580);
+      } else {
+        G.playTone(170, 0.28, 'sawtooth', 0.06);
+        setTimeout(() => G.playTone(125, 0.34, 'triangle', 0.05), 180);
+      }
 
       const titleEl = document.getElementById('day-modal-title');
       const bodyEl = document.getElementById('day-modal-body');
@@ -1060,7 +1151,7 @@ export function initMealsAndInteractions(G) {
           `Mood: <strong style="color:#B45309">-20%</strong> · Sisa hari hangus, bangun pagi <strong>Hari ke-${nextDay} (07:30)</strong><br/>` +
           `Kondisi bangun: <strong>Energi 40%</strong> · <strong>Lapar 35%</strong>` +
           `</div>`;
-        actEl.innerHTML = `<button id="btn-faint-recover" class="act-pill">Bangun di Kasur (Hari ${nextDay})</button>`;
+        actEl.innerHTML = `<button id="btn-faint-recover" class="act-pill">Keluar dari RS Melati (Hari ${nextDay})</button>`;
         const recoverBtn = document.getElementById('btn-faint-recover');
         if (recoverBtn) {
           recoverBtn.addEventListener('click', () => {
@@ -1068,30 +1159,57 @@ export function initMealsAndInteractions(G) {
             G.sim.minutes = 7 * 60 + 30;
             G.sim.energy = Math.max(40, G.sim.energy);
             G.sim.hunger = Math.max(35, G.sim.hunger);
-            G.sim.mood = Math.max(0, G.sim.mood - 15);
+            G.sim.mood = Math.max(0, G.sim.mood - 20);
             G.sim.kwh = Math.max(0, G.sim.kwh - 0.6);
+            G.sim.rsVisits = (G.sim.rsVisits || 0) + 1;
+            if (typeof window.saveHealthState === 'function') window.saveHealthState();
+            if (typeof window.syncHealthStatusPill === 'function') window.syncHealthStatusPill();
             G.sim.earnedToday = 0;
             G.sim.spentToday = 0;
-            G.sim.lowStatusWarned = { energy: false, hunger: false };
-            // Place character safely back inside bedroom near the bed
-            if (typeof G.streetWorld !== 'undefined' && G.streetWorld.zone !== 'interior') {
-              G.streetWorld.zone = 'interior';
-              G.streetWorld.transitioning = false;
-              if (G.streetWorld.group) G.streetWorld.group.visible = false;
-              if (typeof G.closeStreetMap2D === 'function') G.closeStreetMap2D();
-              if (typeof closeDioramaInterior === 'function') closeDioramaInterior();
-              G.roomGroup.visible = true;
-              if (typeof G.sunLight !== 'undefined') G.sunLight.castShadow = true;
-              if (typeof G.renderer !== 'undefined' && G.renderer.shadowMap) {
-                G.renderer.shadowMap.autoUpdate = true;
-                G.renderer.shadowMap.needsUpdate = true;
-              }
-              if (typeof G.vehicleState !== 'undefined' && G.vehicleState.riding) {
-                G.dismountBeatDrag(true);
-              }
-              const pillEl = document.getElementById('street-zone-pill');
-              if (pillEl) pillEl.classList.remove('show');
+            G.sim.mieToday = 0;
+            G.sim.mieWarnedToday = false;
+            G.sim.jobsToday = 0;
+            G.sim.wentOutsideToday = false;
+            if ((G.sim.vitaminDays || 0) > 0) G.sim.vitaminDays = Math.max(0, G.sim.vitaminDays - 1);
+            if (typeof G.resetMbgFreeQuota === 'function') G.resetMbgFreeQuota();
+            if (window.ShowroomSystem && typeof window.ShowroomSystem.onNextDay === 'function') window.ShowroomSystem.onNextDay();
+            if (window.WeatherSystem && typeof window.WeatherSystem.onNextDay === 'function') window.WeatherSystem.onNextDay();
+            if (window.SocialSystem && typeof window.SocialSystem.onNextDay === 'function') window.SocialSystem.onNextDay();
+            if (typeof G.applyBankDepositDailyInterest === 'function') G.applyBankDepositDailyInterest();
+            if (G.sim.day >= 4 && ((G.sim.day - 4) % 7 === 0) && !G.sim.wifiOverdue) {
+              G.sim.wifiOverdue = true;
+              if (typeof G.syncKosWorkRigBar === 'function') G.syncKosWorkRigBar();
             }
+            if (typeof G.streetCrimeState !== 'undefined' && G.streetCrimeState.heat > 0 && typeof G._setStreetHeat === 'function') {
+              G._setStreetHeat(G.streetCrimeState.heat - 1);
+            }
+            G.sim.lowStatusWarned = { energy: false, hunger: false };
+
+            // Close any lingering POV shop / street modal cleanly
+            if (typeof G.closePovShop === 'function') G.closePovShop();
+            if (G.streetCombat && typeof G.streetCombat.endFightQuietly === 'function') G.streetCombat.endFightQuietly();
+            if (typeof G.vehicleState !== 'undefined' && G.vehicleState.riding) {
+              G.dismountBeatDrag(true);
+            }
+
+            // Spawn safely right in front of Klinik & RS Melati (Zona 3)
+            const rsWorldX = (typeof G.STREET_MAP_2D_LANDMARKS !== 'undefined' && G.STREET_MAP_2D_LANDMARKS.rs_melati)
+              ? G.STREET_MAP_2D_LANDMARKS.rs_melati.worldX
+              : 224;
+            if (typeof G.streetWorld !== 'undefined') {
+              G.streetWorld.zone = 'street';
+              G.streetWorld.transitioning = false;
+              G.streetWorld.shopOpen = false;
+              if (G.streetWorld.group) G.streetWorld.group.visible = false;
+            }
+            if (G.roomGroup) G.roomGroup.visible = false;
+            if (typeof G.sunLight !== 'undefined') G.sunLight.castShadow = false;
+            if (typeof G.renderer !== 'undefined' && G.renderer.shadowMap) {
+              G.renderer.shadowMap.autoUpdate = false;
+            }
+            const pillEl = document.getElementById('street-zone-pill');
+            if (pillEl) pillEl.classList.remove('show');
+
             if (G.charCtrl && G.charCtrl.pos && G.charCtrl.root) {
               G.charCtrl.pos.set(0.15, 0, 0.85);
               G.charCtrl.root.position.set(0.15, 0, 0.85);
@@ -1102,9 +1220,27 @@ export function initMealsAndInteractions(G) {
             G.sim.isFainting = false;
             G.sim.faintCooldown = 2.5;
             G.sim.paused = false;
+
+            if (typeof G.openStreetMap2D === 'function') {
+              G.openStreetMap2D({ zone: 2, worldX: rsWorldX });
+            }
+            if (G.streetMap2DState) {
+              G.streetMap2DState.currentZone = 2;
+              G.streetMap2DState.worldX = rsWorldX;
+              G.streetMap2DState.targetX = rsWorldX;
+              G.streetMap2DState.moving = false;
+              G.streetMap2DState.facing = 1;
+              if (G.streetMap2DState.mode === 'bike') {
+                G.streetMap2DState.mode = 'walk';
+                if (typeof G.updateStreetMap2DAvatar === 'function') G.updateStreetMap2DAvatar();
+              }
+            }
             G.syncLightingWithClock();
+            if (typeof G.syncStreetMap2DZoneUI === 'function') G.syncStreetMap2DZoneUI();
+            if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+            if (typeof G.renderStreetMap2DCanvas === 'function') G.renderStreetMap2DCanvas();
             G.updateSimHUD();
-            G.showToast(`Bangun di kasur Hari ke-${G.sim.day}. Jaga energi & makan rutin ya!`);
+            G.showToast(`Keluar dari IGD RS Melati (Zona 3) · Hari ke-${G.sim.day}. Jaga energi & makan rutin ya!`);
           });
         }
         const md = document.getElementById('modal-day');
@@ -1115,7 +1251,7 @@ export function initMealsAndInteractions(G) {
         G.sim.minutes = 7 * 60 + 30;
         G.sim.energy = Math.max(40, G.sim.energy);
         G.sim.hunger = Math.max(35, G.sim.hunger);
-        G.sim.mood = Math.max(0, G.sim.mood - 15);
+        G.sim.mood = Math.max(0, G.sim.mood - 20);
         G.sim.earnedToday = 0;
         G.sim.spentToday = 0;
         G.sim.isFainting = false;
@@ -1188,8 +1324,6 @@ export function initMealsAndInteractions(G) {
         }
       } else if (id === 'coffeeBar') {
         G.brewCafeCoffee();
-      } else if (id === 'deliveryMat') {
-        G.unboxNextParcel();
       } else if (id === 'plnMeter') {
         G.triggerRightArmAction('fridge', () => {
           G.openPlnModal();

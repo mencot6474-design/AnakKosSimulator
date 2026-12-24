@@ -4,6 +4,7 @@
 // ============================================================================
 
 import THREE from '../../engine/three-globals.js';
+import { getPovZoneAliases, getInteriorDef, setActiveBuildingId, disposeActive3DInterior } from '../../config/interior-registry.js';
 
 export function initBeatDragAndZones(G) {
   // Register hoisted shared functions on G
@@ -113,8 +114,8 @@ export function initBeatDragAndZones(G) {
                 </div>
                 <div class="kj-route">
                   <div class="kj-route-line"></div>
-                  <div class="kj-stop"><span class="kj-stop-dot pick"></span><div><small>Jemput (Zona ${ord.pickup.zone})</small>${ord.pickup.name}</div></div>
-                  <div class="kj-stop"><span class="kj-stop-dot drop"></span><div><small>Antar (Zona ${ord.dropoff.zone})</small>${ord.dropoff.name}</div></div>
+                  <div class="kj-stop"><span class="kj-stop-dot pick"></span><div><small>Jemput (Zona ${(ord.pickup.zone || 0) + 1})</small>${ord.pickup.name}</div></div>
+                  <div class="kj-stop"><span class="kj-stop-dot drop"></span><div><small>Antar (Zona ${(ord.dropoff.zone || 0) + 1})</small>${ord.dropoff.name}</div></div>
                 </div>
                 <button type="button" class="kj-btn-search" id="kj-btn-goto-target">${isPickup ? 'Menuju Jemput: ' + ord.pickup.name : 'Menuju Antar: ' + ord.dropoff.name}</button>
                 <button type="button" class="kj-btn kj-btn-cancel" id="kj-btn-cancel" style="margin-top:6px;">Batalkan Order</button>
@@ -149,8 +150,8 @@ export function initBeatDragAndZones(G) {
                 </div>
                 <div class="kj-route">
                   <div class="kj-route-line"></div>
-                  <div class="kj-stop"><span class="kj-stop-dot pick"></span><div><small>Jemput (Zona ${offer.pickup.zone})</small>${offer.pickup.name}</div></div>
-                  <div class="kj-stop"><span class="kj-stop-dot drop"></span><div><small>Antar (Zona ${offer.dropoff.zone})</small>${offer.dropoff.name}</div></div>
+                  <div class="kj-stop"><span class="kj-stop-dot pick"></span><div><small>Jemput (Zona ${(offer.pickup.zone || 0) + 1})</small>${offer.pickup.name}</div></div>
+                  <div class="kj-stop"><span class="kj-stop-dot drop"></span><div><small>Antar (Zona ${(offer.dropoff.zone || 0) + 1})</small>${offer.dropoff.name}</div></div>
                 </div>
                 <div class="kj-actions">
                   <button type="button" class="kj-btn kj-btn-skip" id="kj-btn-skip">Tolak</button>
@@ -202,7 +203,7 @@ export function initBeatDragAndZones(G) {
         const curOrd = G.kosjekState.activeOrder;
         if (!curOrd) return;
         const target = curOrd.phase === 'pickup' ? curOrd.pickup : curOrd.dropoff;
-        if (typeof closePhone === 'function') closePhone();
+        if (typeof G.closeGtaPhone === 'function') G.closeGtaPhone();
         if (G.streetWorld.zone !== 'street' && typeof switchWorldZone === 'function') {
           switchWorldZone('street');
           setTimeout(() => { if (typeof G.goToKosJekTarget2D === 'function') G.goToKosJekTarget2D(); }, 380);
@@ -372,8 +373,11 @@ export function initBeatDragAndZones(G) {
         const wxSurge = (window.WeatherSystem && typeof window.WeatherSystem.getKosJekSurge === 'function') ? window.WeatherSystem.getKosJekSurge(ord.fare || 0) : 0;
         const socBonus = (window.SocialSystem && typeof window.SocialSystem.getKosJekTipBonus === 'function') ? window.SocialSystem.getKosJekTipBonus(ord.fare || 0) : 0;
         if (srBonus.mood > 0) G.sim.mood = Math.min(100, (G.sim.mood || 0) + srBonus.mood);
+        const dropLm = (ord.dropoff && ord.dropoff.id && G.STREET_MAP_2D_LANDMARKS)
+          ? (G.STREET_MAP_2D_LANDMARKS[ord.dropoff.id] || ord.dropoff)
+          : ord.dropoff;
         const proBonusObj = (window.KosJekProSystem && typeof window.KosJekProSystem.onDropoff === 'function')
-          ? window.KosJekProSystem.onDropoff(ord, G.STREET_MAP_2D_LANDMARKS[landmarkId])
+          ? window.KosJekProSystem.onDropoff(ord, dropLm)
           : { bonus: 0, label: '' };
         const totalPay = ord.fare + (gotBonus ? ord.bonusPay : 0) + skckTip + (srBonus.bonus || 0) + wxSurge + socBonus + (proBonusObj.bonus || 0);
         const ratingDelta = gotBonus ? (ord.bumps === 0 ? 0.03 : 0.01) : (ord.bumps > 1 ? -0.02 : 0.0);
@@ -391,8 +395,15 @@ export function initBeatDragAndZones(G) {
         G.kosjekState.waitTimer = 6.0 + Math.random() * 3.5;
         G.saveKosJekSave();
 
-        G.sim.money += totalPay;
-        G.sim.earnedToday = (G.sim.earnedToday || 0) + totalPay;
+        const tipPart = (gotBonus ? (ord.bonusPay || 0) : 0) + skckTip + socBonus;
+        const bankPart = Math.max(0, totalPay - tipPart);
+        if (typeof G.earn === 'function') {
+          if (bankPart > 0) G.earn(bankPart, { to: 'bank', label: `KosJek · ${ord.preset.name || ord.preset.item}`, source: 'kosjek' });
+          if (tipPart > 0) G.earn(tipPart, { to: 'cash', label: 'Tip KosJek', source: 'kosjek_tip' });
+        } else {
+          G.sim.money += totalPay;
+          G.sim.earnedToday = (G.sim.earnedToday || 0) + totalPay;
+        }
         if (typeof G.logPhoneTx === 'function') {
           G.logPhoneTx(
             ord.type === 'food' ? `KosFood · ${ord.preset.item}` : (ord.type === 'ride' ? `KosRide · ${ord.preset.name}` : `KosSend · ${ord.preset.item}`),
@@ -608,7 +619,6 @@ export function initBeatDragAndZones(G) {
       }
       applyBeatDragRiderPose();
       updateBeatDragHud();
-      G.playBeatDragStarterSfx();
       G._ensureEngineAudioNodes();
       G.showToast(G.vehicleState.fuel > 0 ? 'Naik BeAT Drag! WASD jalan · Shift gas · Space rem · [M] KosJek · [E] turun' : 'Bensin habis! Mode dorong (6 km/j) — isi di Warung Madura/Bengkel Jaya [F]');
     }
@@ -878,7 +888,7 @@ export function initBeatDragAndZones(G) {
       G.charCtrl.keys = {};
 
       const prevZone = G.streetWorld.zone;
-      const _POV_ZONE_KEYS = ['kopdes','mbg','kopdes_pov','mbg_pov','warung_pov','bakso_pov','gorengan_pov','bengkel_pov'];
+      const _POV_ZONE_KEYS = getPovZoneAliases();
       const _isPovTarget = _POV_ZONE_KEYS.indexOf(targetZone) !== -1;
       const _isPovPrev = _POV_ZONE_KEYS.indexOf(prevZone) !== -1;
       const _isStreetModalSwap = (_isPovTarget && prevZone === 'street') || (targetZone === 'street' && _isPovPrev);
@@ -889,11 +899,18 @@ export function initBeatDragAndZones(G) {
           : document.getElementById('zone-fade-overlay'));
       const pillEl = document.getElementById('street-zone-pill');
       if (fadeEl) fadeEl.classList.add('active');
-      G.playTone(targetZone === 'street' ? 520 : 410, 0.10, 'sine', 0.05);
+      if (G.sfx && typeof G.sfx.play === 'function' && !_isStreetModalSwap) {
+        G.sfx.play(targetZone === 'street' ? 'room.door_open' : 'room.door_close', { vol: 0.85, fallback: () => G.playTone(targetZone === 'street' ? 520 : 410, 0.10, 'sine', 0.05) });
+      } else if (!_isStreetModalSwap) {
+        G.playTone(targetZone === 'street' ? 520 : 410, 0.10, 'sine', 0.05);
+      }
+      if (G.sfx && typeof G.sfx.syncEnvironment === 'function') setTimeout(() => G.sfx.syncEnvironment(), 320);
 
       setTimeout(() => {
         G.streetWorld.zone = targetZone;
         if (_isPovTarget) {
+          const _tDef = getInteriorDef(targetZone);
+          setActiveBuildingId(_tDef ? _tDef.id : String(targetZone).replace(/_pov$/, ''));
           G.roomGroup.visible = false;
           G.streetWorld.group.visible = false;
           G.sunLight.castShadow = false;
@@ -906,6 +923,8 @@ export function initBeatDragAndZones(G) {
           if (typeof G.openPovShop === 'function') G.openPovShop(String(targetZone).replace(/_pov$/, ''));
           if (pillEl) pillEl.classList.remove('show');
         } else if (targetZone === 'street') {
+          disposeActive3DInterior();
+          setActiveBuildingId(null);
           if (typeof G.closePovShop === 'function') G.closePovShop();
           G.streetWorld.shopOpen = false;
           G.roomGroup.visible = false;
@@ -941,6 +960,7 @@ export function initBeatDragAndZones(G) {
           if (pillEl) pillEl.classList.add('show');
           G.showToast('Tap tujuan atau naik motor');
         } else {
+          setActiveBuildingId('kos_owner_room');
           if (typeof G.closePovShop === 'function') G.closePovShop();
           if (typeof G.vehicleState !== 'undefined' && G.vehicleState.riding) {
             dismountBeatDrag(true);
@@ -1176,16 +1196,19 @@ export function initBeatDragAndZones(G) {
     function getMbgFreeQuotaAvailable() {
       const st = loadMbgQuotaState();
       if (st.day !== G.sim.day) {
-        saveMbgQuotaState({ day: G.sim.day, freeUsed: false }); if (typeof refreshMbgDioramaBoard === 'function') refreshMbgDioramaBoard();
+        saveMbgQuotaState({ day: G.sim.day, freeUsed: false });
+      if (typeof window._v19SyncMbgUi === 'function' && G.streetWorld && G.streetWorld.shopOpen) window._v19SyncMbgUi();
         return true;
       }
       return !st.freeUsed;
     }
     function consumeMbgFreeQuota() {
-      saveMbgQuotaState({ day: G.sim.day, freeUsed: true }); if (typeof refreshMbgDioramaBoard === 'function') refreshMbgDioramaBoard();
+      saveMbgQuotaState({ day: G.sim.day, freeUsed: true });
+      if (typeof window._v19SyncMbgUi === 'function' && G.streetWorld && G.streetWorld.shopOpen) window._v19SyncMbgUi();
     }
     function resetMbgFreeQuota() {
-      saveMbgQuotaState({ day: G.sim.day, freeUsed: false }); if (typeof refreshMbgDioramaBoard === 'function') refreshMbgDioramaBoard();
+      saveMbgQuotaState({ day: G.sim.day, freeUsed: false });
+      if (typeof window._v19SyncMbgUi === 'function' && G.streetWorld && G.streetWorld.shopOpen) window._v19SyncMbgUi();
     }
 
     // Street Economy Catalog (Warung Madura, Bengkel Jaya, Bakso, Gorengan, Kopdes, MBG)

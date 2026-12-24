@@ -65,6 +65,7 @@
   }
 
   function syncNotifCard() {
+    if (document.hidden) return;
     const list = document.getElementById('v186-notif-list');
     if (!list) return;
     const wu = readBadgeCount('badge-whatup');
@@ -72,16 +73,16 @@
     const kj = readBadgeCount('badge-kosjek');
     const rows = [];
     if (wu > 0) {
-      rows.push('<button type="button" class="v186-notif-row" data-jump-app="whatup"><span class="v186-notif-ico wu">' + MINI_SVGS.wu + '</span><span class="v186-notif-txt"><strong>WhatUp</strong> · ' + wu + ' pesan baru</span></button>');
+      rows.push('<button type="button" class="v186-notif-row" data-jump-app="whatup"><span class="v186-notif-ico wu">' + MINI_SVGS.wu + '</span><span class="v186-notif-txt"><strong>WhatUp</strong><span>Pesan baru masuk</span></span><span class="v186-notif-pill wu">' + wu + '</span></button>');
     }
     if (kp > 0) {
-      rows.push('<button type="button" class="v186-notif-row" data-jump-app="kospay"><span class="v186-notif-ico kp">' + MINI_SVGS.kp + '</span><span class="v186-notif-txt"><strong>KosPay</strong> · ' + kp + ' tagihan menunggu</span></button>');
+      rows.push('<button type="button" class="v186-notif-row" data-jump-app="kospay"><span class="v186-notif-ico kp">' + MINI_SVGS.kp + '</span><span class="v186-notif-txt"><strong>KosPay</strong><span>Tagihan menunggu</span></span><span class="v186-notif-pill kp">' + kp + '</span></button>');
     }
     if (kj > 0) {
-      rows.push('<button type="button" class="v186-notif-row" data-jump-app="kosjek"><span class="v186-notif-ico kj">' + MINI_SVGS.kj + '</span><span class="v186-notif-txt"><strong>KosJek</strong> · ' + kj + ' order masuk</span></button>');
+      rows.push('<button type="button" class="v186-notif-row" data-jump-app="kosjek"><span class="v186-notif-ico kj">' + MINI_SVGS.kj + '</span><span class="v186-notif-txt"><strong>KosJek</strong><span>Order siap diambil</span></span><span class="v186-notif-pill kj">' + kj + '</span></button>');
     }
     if (rows.length === 0) {
-      rows.push('<div class="v186-notif-row" style="cursor:default;"><span class="v186-notif-ico ok">✓</span><span class="v186-notif-txt"><strong>Semua aman</strong> · Belum ada notifikasi baru</span></div>');
+      rows.push('<div class="v186-notif-row" style="cursor:default;"><span class="v186-notif-ico ok">✓</span><span class="v186-notif-txt"><strong>Semua aman</strong><span>Belum ada notifikasi</span></span></div>');
     }
     const nextHtml = rows.join('');
     if (list.innerHTML !== nextHtml) list.innerHTML = nextHtml;

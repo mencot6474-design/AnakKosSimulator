@@ -21,7 +21,7 @@ export function initShowroomJaya(G) {
             price: 0, dp: 0, weekly: 0, weeks: 0,
             speedMult: 1.0, fareBonusPct: 0, moodBonus: 0, isCar: false,
             hudLabel: 'Motor',
-            desc: 'Motor andalan harian Bang Udin sejak hari pertama. Tetap jadi cadangan aman.'
+            desc: 'Motor andalan harian sejak hari pertama. Tetap jadi cadangan aman.'
           },
           {
             id: 'nmax', tier: 2, name: 'N-Max 155 Touring', category: 'Tier 2 · Skutik Maxi',
@@ -43,6 +43,13 @@ export function initShowroomJaya(G) {
             speedMult: 1.42, fareBonusPct: 0.42, moodBonus: 4, isCar: false,
             hudLabel: 'Aerox Drag',
             desc: 'Aerox ceper knalpot titanium! Ngebut +42%, tarif KosJek +42% & Mood +4.'
+          },
+          {
+            id: 'angkot', tier: 3, name: 'Angkot Mikrolet 04', category: 'Tier 3 · Angkot Trayek',
+            price: 950000, dp: 285000, weekly: 185000, weeks: 4,
+            speedMult: 1.28, fareBonusPct: 0.45, moodBonus: 3, isCar: true, isAngkot: true,
+            hudLabel: 'Angkot 04',
+            desc: 'Angkot biru trayek Melati–Pasar! Buka Mode KosCar (+45%), bagasi 12 slot, & syarat narik Pangkalan Angkot.'
           },
           {
             id: 'brio', tier: 3, name: 'Brio RS Hatchback', category: 'Tier 3 · Mode KosCar',
@@ -81,20 +88,81 @@ export function initShowroomJaya(G) {
           }
         ];
 
+        // Real photorealistic Angkot assets already bundled in public/game-assets/images/ (reused from TrafficVarietySystem)
+        const ANGKOT_SPEC = {
+          w: 500, h: 243,
+          rear: { cx: 123.0, cy: 207.0, r: 35.5 },
+          front: { cx: 390.0, cy: 207.0, r: 35.5 },
+          wheelSize: 76,
+          bodyUri: './game-assets/images/img_f2a8edf9ca470b.webp',
+          wheelUri: './game-assets/images/img_2ba094741f3e10.webp'
+        };
+        const compositeThumbs = {
+          angkot: ANGKOT_SPEC.bodyUri,
+          nmax: window.SHOWROOM_NMAX_BODY_URI,
+          brio: window.SHOWROOM_BRIO_BODY_URI
+        };
+
         const srSprites = {
-          nmaxBody: null, nmaxWheel: null, brioBody: null, brioWheel: null,
+          nmaxBody: null, nmaxWheel: null, nmaxOrigWheel: null,
+          brioBody: null, brioWheel: null, brioOrigWheel: null,
+          angkotBody: null, angkotWheel: null,
           wheelDragCyan: null, wheelDragGold: null, wheelSport: null,
           vario_dragBody: null, aerox_dragBody: null,
           bmw_m4Body: null, porsche_911Body: null, lambo_huracanBody: null
         };
-        function loadSrSprite(uri, key) {
+        function refreshShowroomIfOpen() {
+          const modalOpen = document.getElementById('showroom-modal');
+          if (modalOpen && modalOpen.classList.contains('open')) {
+            if (typeof window._v19SyncShowroomUi === 'function') window._v19SyncShowroomUi();
+            if (typeof renderShowroomModal === 'function') {
+              const listEl = document.getElementById('showroom-vehicle-list');
+              if (listEl && listEl.children.length) {
+                const imgTarget = listEl.querySelectorAll('.sr-thumb-box img');
+                if (imgTarget.length) renderShowroomModal();
+              }
+            }
+          }
+        }
+        function tryBuildCompositeThumb(id, bodyImg, wheelImg, spec, fixedWheelSize) {
+          if (!bodyImg || !wheelImg || !spec) return;
+          try {
+            const c = document.createElement('canvas');
+            c.width = spec.w;
+            c.height = spec.h;
+            const cx = c.getContext('2d');
+            [spec.rear, spec.front].forEach((ax) => {
+              const ws = fixedWheelSize || (ax.r * 2);
+              cx.drawImage(wheelImg, ax.cx - ws * 0.5, ax.cy - ws * 0.5, ws, ws);
+            });
+            cx.drawImage(bodyImg, 0, 0, spec.w, spec.h);
+            compositeThumbs[id] = c.toDataURL('image/webp', 0.92);
+            refreshShowroomIfOpen();
+          } catch (_) {}
+        }
+        function tryBuildAngkotThumb() {
+          tryBuildCompositeThumb('angkot', srSprites.angkotBody, srSprites.angkotWheel, ANGKOT_SPEC, ANGKOT_SPEC.wheelSize);
+        }
+        function tryBuildNmaxThumb() {
+          const spec = window.SHOWROOM_MODULAR_SPECS && window.SHOWROOM_MODULAR_SPECS.nmax;
+          tryBuildCompositeThumb('nmax', srSprites.nmaxBody, srSprites.nmaxOrigWheel || srSprites.nmaxWheel, spec, 0);
+        }
+        function tryBuildBrioThumb() {
+          const spec = window.SHOWROOM_MODULAR_SPECS && window.SHOWROOM_MODULAR_SPECS.brio;
+          tryBuildCompositeThumb('brio', srSprites.brioBody, srSprites.brioOrigWheel || srSprites.brioWheel, spec, 0);
+        }
+        function loadSrSprite(uri, key, onDone) {
           if (!uri) return;
           const im = new Image();
-          im.onload = () => { srSprites[key] = im; };
+          im.onload = () => { srSprites[key] = im; if (typeof onDone === 'function') onDone(); };
           im.src = uri;
         }
-        loadSrSprite(window.SHOWROOM_NMAX_BODY_URI, 'nmaxBody');
-        loadSrSprite(window.SHOWROOM_BRIO_BODY_URI, 'brioBody');
+        loadSrSprite(ANGKOT_SPEC.bodyUri, 'angkotBody', tryBuildAngkotThumb);
+        loadSrSprite(ANGKOT_SPEC.wheelUri, 'angkotWheel', tryBuildAngkotThumb);
+        loadSrSprite(window.SHOWROOM_NMAX_BODY_URI, 'nmaxBody', tryBuildNmaxThumb);
+        loadSrSprite(window.SHOWROOM_NMAX_WHEEL_URI, 'nmaxOrigWheel', tryBuildNmaxThumb);
+        loadSrSprite(window.SHOWROOM_BRIO_BODY_URI, 'brioBody', tryBuildBrioThumb);
+        loadSrSprite(window.SHOWROOM_BRIO_WHEEL_URI, 'brioOrigWheel', tryBuildBrioThumb);
         if (window.V17_VEHICLE_ASSETS && window.V17_VEHICLE_ASSETS.sprites) {
           const _vs = window.V17_VEHICLE_ASSETS.sprites;
           // Zero-glow centered wheels for ALL modular bikes & cars (including N-Max, Brio & BeAT)
@@ -155,6 +223,9 @@ export function initShowroomJaya(G) {
         }
 
         function syncHudBikeLabel() {
+          if (G.vehicleMods && typeof G.vehicleMods.syncLegacyMirror === 'function') {
+            G.vehicleMods.syncLegacyMirror();
+          }
           const btn = document.getElementById('sm2d-mode-bike');
           if (!btn) return;
           const sp = btn.querySelector('span');
@@ -217,7 +288,8 @@ export function initShowroomJaya(G) {
             card.id = 'sr-card-' + v.id;
             if (isActive) card.style.borderColor = '#1B7A4A';
 
-            const _thumbUri = window.V17_VEHICLE_ASSETS && window.V17_VEHICLE_ASSETS.sprites && window.V17_VEHICLE_ASSETS.sprites[v.id + 'Thumb'];
+            const _thumbUri = compositeThumbs[v.id]
+              || (window.V17_VEHICLE_ASSETS && window.V17_VEHICLE_ASSETS.sprites && window.V17_VEHICLE_ASSETS.sprites[v.id + 'Thumb']);
             if (_thumbUri) {
               const thumbWrap = document.createElement('div');
               thumbWrap.className = 'sr-thumb-box';
@@ -293,27 +365,67 @@ export function initShowroomJaya(G) {
           });
         }
 
+        function _srPayWithConfirm(amount, itemName, label, onSuccess) {
+          const execute = (method) => {
+            const payOpts = method === 'split'
+              ? { allowed: ['qris', 'cash'], preferred: 'qris', allowSplit: true, label, source: 'showroom' }
+              : (method
+                ? { allowed: [method], preferred: method, allowSplit: false, label, source: 'showroom' }
+                : { allowed: ['qris', 'cash'], preferred: 'qris', allowSplit: true, label, source: 'showroom' });
+            const payRes = (typeof G.pay === 'function')
+              ? G.pay(amount, payOpts)
+              : (G.sim.money >= amount ? ((G.sim.money -= amount), { ok: true }) : { ok: false });
+            if (!payRes.ok) {
+              G.showToast(`Saldo kurang (${fmtRp(amount)})`);
+              return false;
+            }
+            if (typeof G.logPhoneTx === 'function') {
+              G.logPhoneTx(label, amount, 'out', { sender: 'Showroom Jaya' });
+            }
+            onSuccess(payRes.method || method);
+            return true;
+          };
+          if (typeof G.openPaymentPicker === 'function') {
+            G.openPaymentPicker({
+              shopKey: 'showroom',
+              shopName: 'Showroom Jaya',
+              itemName,
+              amount,
+              allowed: ['cash', 'qris'],
+              allowSplit: true,
+              onPaid: (method) => execute(method)
+            });
+          } else {
+            execute(null);
+          }
+        }
+
         function buyCash(v) {
           if (G.sim.money < v.price) {
             setSalesLine(`Harga tunai ${v.name} ${fmtRp(v.price)}. Bisa pilih opsi Kredit DP 30% (${fmtRp(v.dp)}) kalau sudah punya SKCK Polsek!`);
-            G.showToast(`Uang belum cukup untuk tunai ${v.name} (${fmtRp(v.price)})`);
+            G.showToast(`Saldo kurang (${fmtRp(v.price)})`);
             return;
           }
-          G.sim.money -= v.price;
-          srState.owned[v.id] = true;
-          srState.activeId = v.id;
-          G.sim.mood = Math.min(100, (G.sim.mood || 0) + 18);
-          saveSr();
-          syncHudBikeLabel();
-          G.updateSimHUD();
-          if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          if (window.BukuTargetSystem && typeof window.BukuTargetSystem.refresh === 'function') window.BukuTargetSystem.refresh();
-          renderShowroomModal();
-          setSalesLine(`Sah! ${v.name} udah jadi milikmu. ${v.isCar ? 'Orderan KosCar udah kebuka!' : 'Langsung gas ke jalanan!'}`);
-          G.showToast(`Sah! ${v.name} dibeli tunai & langsung dipakai!`);
-          G.playTone(523.25, 0.08, 'triangle', 0.06);
-          setTimeout(() => G.playTone(659.25, 0.09, 'triangle', 0.06), 90);
-          setTimeout(() => G.playTone(783.99, 0.14, 'triangle', 0.07), 180);
+          _srPayWithConfirm(v.price, `Beli Tunai · ${v.name}`, `Showroom · ${v.name}`, () => {
+            srState.owned[v.id] = true;
+            srState.activeId = v.id;
+            G.sim.mood = Math.min(100, (G.sim.mood || 0) + 18);
+            saveSr();
+            syncHudBikeLabel();
+            G.updateSimHUD();
+            if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+            if (window.BukuTargetSystem && typeof window.BukuTargetSystem.refresh === 'function') window.BukuTargetSystem.refresh();
+            renderShowroomModal();
+            setSalesLine(`Sah! ${v.name} udah jadi milikmu. ${v.isCar ? 'Orderan KosCar udah kebuka!' : 'Langsung gas ke jalanan!'}`);
+            G.showToast(`Sah! ${v.name} dibeli tunai & langsung dipakai!`);
+            if (G.sfx && typeof G.sfx.play === 'function') {
+              G.sfx.play('alert.achievement', { vol: 0.92 });
+            } else {
+              G.playTone(523.25, 0.08, 'triangle', 0.06);
+              setTimeout(() => G.playTone(659.25, 0.09, 'triangle', 0.06), 90);
+              setTimeout(() => G.playTone(783.99, 0.14, 'triangle', 0.07), 180);
+            }
+          });
         }
 
         function buyCredit(v) {
@@ -331,72 +443,81 @@ export function initShowroomJaya(G) {
             return;
           }
           if (G.sim.money < v.dp) {
-            setSalesLine(`DP 30% untuk ${v.name} sebesar ${fmtRp(v.dp)}. Tabung sebentar lagi ya, Bang Udin!`);
-            G.showToast(`Uang belum cukup untuk DP 30% (${fmtRp(v.dp)})`);
+            setSalesLine(`DP 30% untuk ${v.name} sebesar ${fmtRp(v.dp)}. Tabung sebentar lagi ya!`);
+            G.showToast(`Saldo kurang untuk DP (${fmtRp(v.dp)})`);
             return;
           }
-          G.sim.money -= v.dp;
-          srState.owned[v.id] = true;
-          srState.activeId = v.id;
-          srState.activeLoan = {
-            vehicleId: v.id,
-            weekly: v.weekly,
-            remainingWeeks: v.weeks,
-            daysUntilDue: 7,
-            overdueDays: 0,
-            repoHeld: false
-          };
-          G.sim.mood = Math.min(100, (G.sim.mood || 0) + 14);
-          saveSr();
-          syncHudBikeLabel();
-          G.updateSimHUD();
-          if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          if (window.BukuTargetSystem && typeof window.BukuTargetSystem.refresh === 'function') window.BukuTargetSystem.refresh();
-          renderShowroomModal();
-          setSalesLine(`ACC Leasing! DP ${fmtRp(v.dp)} diterima. ${v.name} langsung bisa dibawa pulang! Cicilan ${fmtRp(v.weekly)} tiap 7 hari (${v.weeks}×) — nanti Mas Dani ingatkan lewat WhatUp.`);
-          G.showToast(`Kredit ${v.name} ACC! Cicilan ${fmtRp(v.weekly)}/minggu`);
-          G.playTone(523.25, 0.08, 'triangle', 0.06);
-          setTimeout(() => G.playTone(659.25, 0.12, 'triangle', 0.06), 100);
+          _srPayWithConfirm(v.dp, `DP 30% Kredit · ${v.name}`, `DP Kredit · ${v.name}`, () => {
+            srState.owned[v.id] = true;
+            srState.activeId = v.id;
+            srState.activeLoan = {
+              vehicleId: v.id,
+              weekly: v.weekly,
+              remainingWeeks: v.weeks,
+              daysUntilDue: 7,
+              overdueDays: 0,
+              repoHeld: false
+            };
+            G.sim.mood = Math.min(100, (G.sim.mood || 0) + 14);
+            saveSr();
+            syncHudBikeLabel();
+            G.updateSimHUD();
+            if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+            if (window.BukuTargetSystem && typeof window.BukuTargetSystem.refresh === 'function') window.BukuTargetSystem.refresh();
+            renderShowroomModal();
+            setSalesLine(`ACC Leasing! DP ${fmtRp(v.dp)} diterima. ${v.name} langsung bisa dibawa pulang! Cicilan ${fmtRp(v.weekly)} tiap 7 hari (${v.weeks}×) — nanti Mas Dani ingatkan lewat WhatUp.`);
+            G.showToast(`Kredit ${v.name} ACC! Cicilan ${fmtRp(v.weekly)}/minggu`);
+            if (G.sfx && typeof G.sfx.play === 'function') {
+              G.sfx.play('alert.achievement', { vol: 0.88 });
+            } else {
+              G.playTone(523.25, 0.08, 'triangle', 0.06);
+              setTimeout(() => G.playTone(659.25, 0.12, 'triangle', 0.06), 100);
+            }
+          });
         }
 
         function payInstallment() {
           const loan = srState.activeLoan;
           if (!loan) return;
+          const lv = getCatalogItem(loan.vehicleId);
           if (G.sim.money < loan.weekly) {
-            setSalesLine(`Setoran cicilan minggu ini ${fmtRp(loan.weekly)}. Uang Bang Udin belum cukup — cari tambahan dari KosJek dulu ya!`);
-            G.showToast(`Uang belum cukup untuk cicilan (${fmtRp(loan.weekly)})`);
+            setSalesLine(`Setoran cicilan minggu ini ${fmtRp(loan.weekly)}. Saldo belum cukup — cari tambahan dulu ya!`);
+            G.showToast(`Saldo kurang untuk cicilan (${fmtRp(loan.weekly)})`);
             return;
           }
-          const lv = getCatalogItem(loan.vehicleId);
-          G.sim.money -= loan.weekly;
-          loan.remainingWeeks -= 1;
-          loan.daysUntilDue = 7;
-          loan.overdueDays = 0;
-          const wasHeld = loan.repoHeld;
-          loan.repoHeld = false;
+          const _heroName = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Bang Udin');
+          _srPayWithConfirm(loan.weekly, `Cicilan Mingguan · ${lv.name}`, `Cicilan · ${lv.name}`, () => {
+            if (!srState.activeLoan) return;
+            srState.activeLoan.remainingWeeks -= 1;
+            srState.activeLoan.daysUntilDue = 7;
+            srState.activeLoan.overdueDays = 0;
+            const wasHeld = srState.activeLoan.repoHeld;
+            srState.activeLoan.repoHeld = false;
 
-          if (loan.remainingWeeks <= 0) {
-            srState.activeLoan = null;
-            G.sim.mood = Math.min(100, (G.sim.mood || 0) + 15);
-            setSalesLine(`LUNAS TOTAL! BPKB ${lv.name} resmi atas nama Bang Udin tanpa tanggungan lagi!`);
-            G.showToast(`Cicilan ${lv.name} LUNAS TOTAL! BPKB resmi milikmu!`);
-          } else {
-            if (wasHeld) srState.activeId = loan.vehicleId;
-            setSalesLine(`Cicilan ${fmtRp(loan.weekly)} masuk! Sisa ${loan.remainingWeeks}× cicilan lagi (jatuh tempo 7 hari ke depan).${wasHeld ? ' Unit sudah bisa dipakai lagi!' : ''}`);
-            G.showToast(`Cicilan ${lv.name} terbayar! Sisa ${loan.remainingWeeks}×`);
-          }
-          saveSr();
-          syncHudBikeLabel();
-          G.updateSimHUD();
-          if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          renderShowroomModal();
-          G.playTone(659.25, 0.09, 'triangle', 0.06);
+            if (srState.activeLoan.remainingWeeks <= 0) {
+              srState.activeLoan = null;
+              G.sim.mood = Math.min(100, (G.sim.mood || 0) + 15);
+              setSalesLine(`LUNAS TOTAL! BPKB ${lv.name} resmi atas nama ${_heroName} tanpa tanggungan lagi!`);
+              G.showToast(`Cicilan ${lv.name} LUNAS TOTAL! BPKB resmi milikmu!`);
+            } else {
+              if (wasHeld) srState.activeId = lv.id;
+              setSalesLine(`Cicilan ${fmtRp(lv.weekly)} masuk! Sisa ${srState.activeLoan.remainingWeeks}× cicilan lagi (jatuh tempo 7 hari ke depan).${wasHeld ? ' Unit sudah bisa dipakai lagi!' : ''}`);
+              G.showToast(`Cicilan ${lv.name} terbayar! Sisa ${srState.activeLoan.remainingWeeks}×`);
+            }
+            saveSr();
+            syncHudBikeLabel();
+            G.updateSimHUD();
+            if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+            renderShowroomModal();
+            G.playTone(659.25, 0.09, 'triangle', 0.06);
+          });
         }
 
         function onNextDay() {
           const loan = srState.activeLoan;
           if (!loan) return;
           const lv = getCatalogItem(loan.vehicleId);
+          const _heroName = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Bang Udin');
           loan.daysUntilDue -= 1;
 
           if (loan.daysUntilDue === 1) {
@@ -404,7 +525,7 @@ export function initShowroomJaya(G) {
               G.pushPhoneNotification({
                 app: 'whatup',
                 title: 'Mas Dani · Leasing Jaya',
-                desc: `Halo Bang Udin, besok jatuh tempo cicilan ${lv.name}. Mampir Showroom Jaya ya!`,
+                desc: `Halo ${_heroName}, besok jatuh tempo cicilan ${lv.name}. Mampir Showroom Jaya ya!`,
                 amountText: fmtRp(loan.weekly),
                 footerHint: 'Bayar di Showroom Jaya (Zona 3)'
               });
@@ -419,7 +540,7 @@ export function initShowroomJaya(G) {
                 G.pushPhoneNotification({
                   app: 'whatup',
                   title: 'Mas Dani · Kolektor Leasing',
-                  desc: `Bang Udin, ${lv.name} sementara dititip di Showroom karena telat 3 hari. Bayar 1× cicilan untuk langsung dipakai lagi (BeAT Drag tetap aman).`,
+                  desc: `${_heroName}, ${lv.name} sementara dititip di Showroom karena telat 3 hari. Bayar 1× cicilan untuk langsung dipakai lagi (BeAT Drag tetap aman).`,
                   amountText: fmtRp(loan.weekly),
                   footerHint: 'Showroom Jaya Motor & Mobil'
                 });
@@ -481,8 +602,9 @@ export function initShowroomJaya(G) {
           const v = getActiveVehicle();
           if (!v || v.id === 'beat') return false;
 
-          const isNight = (tod === 'malam' || tod === 'sore');
-          const nightAlpha = tod === 'malam' ? 0.55 : (tod === 'sore' ? 0.22 : 0);
+          const _ls = (window.StreetLighting && window.StreetLighting.current) || null;
+          const headA = _ls ? _ls.head : (tod === 'malam' ? 1.0 : (tod === 'sore' ? 0.40 : 0));
+          const isNight = headA > 0.025;
 
           if (v.id === 'nmax' || v.id === 'vario_drag' || v.id === 'aerox_drag') {
             const body = srSprites[v.id + 'Body'];
@@ -532,10 +654,10 @@ export function initShowroomJaya(G) {
               const _nrx = leftX + rSpec.rx * s, _nry = topY + rSpec.ry * s, _nrw = rSpec.rw * s, _nrh = rSpec.rh * s;
               if (window.V189_SELECTED_CHAR === 'sawit_man' || window.V189_SELECTED_CHAR === 'legenda_owi') {
                 const srw = _nrw * 1.12, srh = _nrh * 1.03;
-                const srx = _nrx + _nrw * 0.10, sry = _nry + _nrh * 0.085;
+                const srx = _nrx + _nrw * 0.04, sry = _nry - _nrh * 0.065;
                 ctx.save();
                 ctx.translate(srx + srw * 0.42, sry + srh * 0.64);
-                ctx.rotate(0.13);
+                ctx.rotate(0.06);
                 ctx.drawImage(activeRider, -srw * 0.42, -srh * 0.64, srw, srh);
                 ctx.restore();
               } else {
@@ -546,14 +668,16 @@ export function initShowroomJaya(G) {
               window.KosJekProSystem.drawBikeCargo(ctx, 'nmax', leftX, topY, drawW, drawH, s, speedRatio, performance.now() * 0.001);
             }
 
-            if (isNight) {
-              const hg = ctx.createRadialGradient(drawW * 0.36, -drawH * 0.56, 2, drawW * 0.78, -drawH * 0.38, drawW * 0.56);
-              hg.addColorStop(0, `rgba(255, 244, 195, ${nightAlpha})`);
-              hg.addColorStop(1, 'rgba(255, 244, 195, 0)');
-              ctx.fillStyle = hg;
-              ctx.beginPath();
-              ctx.ellipse(drawW * 0.65, -drawH * 0.42, drawW * 0.44, drawH * 0.24, 0.12, 0, Math.PI * 2);
-              ctx.fill();
+            if (isNight && withRider !== false && window.StreetLighting && typeof window.StreetLighting.drawVehicleLights === 'function') {
+              window.StreetLighting.drawVehicleLights(ctx, {
+                kind: v.id,
+                leftX,
+                topY,
+                drawW,
+                drawH,
+                groundY: -(vibY || 0),
+                intensity: headA
+              });
             }
             ctx.restore();
             ctx.restore();
@@ -610,20 +734,82 @@ export function initShowroomJaya(G) {
               window.KosJekProSystem.drawCarPassenger(ctx, v.id, leftX, topY, drawW, drawH, isNight);
             }
 
-            if (isNight && withRider !== false) {
-              const hg = ctx.createRadialGradient(drawW * 0.45, -drawH * 0.36, 3, drawW * 0.85, -drawH * 0.22, drawW * 0.48);
-              hg.addColorStop(0, `rgba(255, 246, 204, ${nightAlpha})`);
-              hg.addColorStop(1, 'rgba(255, 246, 204, 0)');
-              ctx.fillStyle = hg;
-              ctx.beginPath();
-              ctx.ellipse(drawW * 0.72, -drawH * 0.26, drawW * 0.36, drawH * 0.24, 0.08, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = `rgba(255, 42, 42, ${nightAlpha * 0.9})`;
-              ctx.beginPath();
-              ctx.arc(-drawW * 0.44, -drawH * 0.48, 4.5 * scaleFactor, 0, Math.PI * 2);
-              ctx.fill();
+            if (isNight && withRider !== false && window.StreetLighting && typeof window.StreetLighting.drawVehicleLights === 'function') {
+              window.StreetLighting.drawVehicleLights(ctx, {
+                kind: v.id,
+                leftX,
+                topY,
+                drawW,
+                drawH,
+                groundY: -((vibY || 0) * 0.5),
+                intensity: headA
+              });
             }
             ctx.restore();
+            ctx.restore();
+            return true;
+          }
+
+          if (v.id === 'angkot') {
+            const body = srSprites.angkotBody;
+            const wh = srSprites.angkotWheel;
+            if (!body) return false;
+            const drawW = 216 * scaleFactor;
+            const s = drawW / ANGKOT_SPEC.w;
+            const drawH = ANGKOT_SPEC.h * s;
+            const topY = -drawH;
+            const leftX = -drawW * 0.5;
+            const ang = Number.isFinite(wheelAngle) ? wheelAngle : 0;
+
+            ctx.save();
+            drawSoftVehicleShadow(
+              ctx, pSX, bikeRoadY + 2, drawW, scaleFactor, facing,
+              [leftX + ANGKOT_SPEC.rear.cx * s, leftX + ANGKOT_SPEC.front.cx * s],
+              true, tod
+            );
+            ctx.translate(pSX, bikeRoadY + 2 + vibY * 0.55);
+            ctx.scale(facing, 1);
+
+            if (wh) {
+              [ANGKOT_SPEC.rear, ANGKOT_SPEC.front].forEach((ax) => {
+                const wx = leftX + ax.cx * s;
+                const wy = topY + ax.cy * s;
+                const wSz = ANGKOT_SPEC.wheelSize * s;
+                ctx.save();
+                ctx.shadowBlur = 0;
+                ctx.shadowColor = 'transparent';
+                ctx.translate(wx, wy);
+                ctx.rotate(ang);
+                ctx.drawImage(wh, -wSz * 0.5, -wSz * 0.5, wSz, wSz);
+                ctx.restore();
+                // Fixed sky-locked wheel shading so lighting never rotates with the tire
+                ctx.save();
+                ctx.translate(wx, wy);
+                const wg = ctx.createLinearGradient(0, -wSz * 0.45, 0, wSz * 0.45);
+                wg.addColorStop(0, 'rgba(255,255,255,0.08)');
+                wg.addColorStop(0.5, 'rgba(0,0,0,0)');
+                wg.addColorStop(1, 'rgba(0,0,0,0.22)');
+                ctx.fillStyle = wg;
+                ctx.beginPath();
+                ctx.arc(0, 0, ax.r * s * 0.96, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+              });
+            }
+
+            ctx.drawImage(body, leftX, topY, drawW, drawH);
+
+            if (isNight && withRider !== false && window.StreetLighting && typeof window.StreetLighting.drawVehicleLights === 'function') {
+              window.StreetLighting.drawVehicleLights(ctx, {
+                kind: 'angkot',
+                leftX,
+                topY,
+                drawW,
+                drawH,
+                groundY: 0,
+                intensity: headA
+              });
+            }
             ctx.restore();
             return true;
           }
@@ -662,18 +848,16 @@ export function initShowroomJaya(G) {
             } else {
               ctx.drawImage(body, -drawW * 0.5, -drawH, drawW, drawH);
             }
-            if (isNight) {
-              const hg = ctx.createRadialGradient(drawW * 0.46, -drawH * 0.36, 3, drawW * 0.85, -drawH * 0.22, drawW * 0.46);
-              hg.addColorStop(0, `rgba(255, 246, 204, ${nightAlpha})`);
-              hg.addColorStop(1, 'rgba(255, 246, 204, 0)');
-              ctx.fillStyle = hg;
-              ctx.beginPath();
-              ctx.ellipse(drawW * 0.72, -drawH * 0.26, drawW * 0.36, drawH * 0.24, 0.08, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = `rgba(255, 42, 42, ${nightAlpha * 0.9})`;
-              ctx.beginPath();
-              ctx.arc(-drawW * 0.45, -drawH * 0.46, 4.5 * scaleFactor, 0, Math.PI * 2);
-              ctx.fill();
+            if (isNight && withRider !== false && window.StreetLighting && typeof window.StreetLighting.drawVehicleLights === 'function') {
+              window.StreetLighting.drawVehicleLights(ctx, {
+                kind: 'avanza',
+                leftX: -drawW * 0.5,
+                topY: -drawH,
+                drawW,
+                drawH,
+                groundY: 0,
+                intensity: headA
+              });
             }
             ctx.restore();
             return true;
@@ -749,6 +933,7 @@ export function initShowroomJaya(G) {
           function getThumbUri(v) {
             const s = window.V17_VEHICLE_ASSETS && window.V17_VEHICLE_ASSETS.sprites;
             if (s && s[v.id + 'Thumb']) return s[v.id + 'Thumb'];
+            if (compositeThumbs[v.id]) return compositeThumbs[v.id];
             if (v.id === 'nmax' && window.SHOWROOM_NMAX_BODY_URI) return window.SHOWROOM_NMAX_BODY_URI;
             if (v.id === 'brio' && window.SHOWROOM_BRIO_BODY_URI) return window.SHOWROOM_BRIO_BODY_URI;
             if (typeof G.SM2D_RASTER_ASSETS !== 'undefined') {
@@ -787,10 +972,14 @@ export function initShowroomJaya(G) {
             // Top-right telemetry
             const mn = document.getElementById('v19-sr-money');
             if (mn) {
-              const val = Number(G.sim.money) || 0;
-              mn.textContent = val >= 1000000000
-                ? ('Rp ' + (val / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-                : ('Rp ' + Math.round(val).toLocaleString('id-ID'));
+              if (typeof G.syncModalWalletPill === 'function') {
+                G.syncModalWalletPill(mn);
+              } else {
+                const val = Number(G.sim.money) || 0;
+                mn.textContent = val >= 1000000000
+                  ? ('Rp ' + (val / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
+                  : ('Rp ' + Math.round(val).toLocaleString('id-ID'));
+              }
             }
             const at = document.getElementById('v19-sr-active-top');
             if (at) at.textContent = 'Aktif: ' + (activeVeh.hudLabel || activeVeh.name);
@@ -932,20 +1121,42 @@ export function initShowroomJaya(G) {
           });
         }
         window.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
           if ((e.key === 'Escape' || e.code === 'KeyE') && modalEl && modalEl.classList.contains('open')) {
+            const qris = document.getElementById('qris-pay-backdrop');
+            if (qris && qris.classList.contains('open')) return;
+            const bag = document.getElementById('kos-bag-backdrop');
+            if (bag && bag.classList.contains('open')) return;
+            if (G.phoneState && G.phoneState.open) return;
             e.preventDefault();
             e.stopImmediatePropagation();
             closeShowroomModal();
           }
         });
 
+        function resetShowroomState() {
+          srState.owned = { beat: true };
+          srState.activeId = 'beat';
+          srState.activeLoan = null;
+          saveSr();
+          syncHudBikeLabel();
+        }
+
         window.openShowroomModal = openShowroomModal;
         window.closeShowroomModal = closeShowroomModal;
         window.ShowroomSystem = {
           state: srState,
+          resetAll: resetShowroomState,
           getActiveVehicleId: () => getActiveVehicle().id,
           getActiveVehicle,
-          getSpeedMultiplier: () => getActiveVehicle().speedMult || 1.0,
+          getSpeedMultiplier: () => {
+            const v = getActiveVehicle();
+            const base = v.speedMult || 1.0;
+            const modMult = (G.vehicleMods && typeof G.vehicleMods.getVehiclePerf === 'function')
+              ? G.vehicleMods.getVehiclePerf(v.id).streetSpeedMult : 1.0;
+            return Number((base * modMult).toFixed(3));
+          },
           getKosJekBonus: (fare) => {
             const v = getActiveVehicle();
             return {
@@ -955,6 +1166,9 @@ export function initShowroomJaya(G) {
             };
           },
           hasOwnedTier: (minTier) => SHOWROOM_CATALOG.some((v) => v.tier >= minTier && srState.owned[v.id]),
+          hasAngkot: () => !!srState.owned.angkot && !(srState.activeLoan && srState.activeLoan.repoHeld && srState.activeLoan.vehicleId === 'angkot'),
+          ownsAnyCar: () => SHOWROOM_CATALOG.some((v) => v.isCar && srState.owned[v.id]),
+          isActiveAngkot: () => getActiveVehicle().id === 'angkot',
           drawActiveVehicle2D,
           onNextDay,
           syncHudBikeLabel

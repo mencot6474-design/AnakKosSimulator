@@ -149,9 +149,13 @@ export function initKosWorkAndFridge(G) {
       const jobDaysCrossed = Math.floor(totalJobMins / (24 * 60));
       G.sim.minutes = totalJobMins % (24 * 60);
       if (jobDaysCrossed > 0) {
-        G.sim.day += jobDaysCrossed;
-        G.sim.earnedToday = 0;
-        G.sim.spentToday = 0;
+        if (typeof G.onPassiveDayAdvance === 'function') {
+          G.onPassiveDayAdvance(jobDaysCrossed);
+        } else {
+          G.sim.day += jobDaysCrossed;
+          G.sim.earnedToday = 0;
+          G.sim.spentToday = 0;
+        }
       }
       G.sim.activeJob = null;
       puzzleState.job = null;
@@ -222,12 +226,14 @@ export function initKosWorkAndFridge(G) {
             if (Number(btn.dataset.val) === ans) {
               const tc = document.getElementById('ks-tcell');
               if (tc) { tc.textContent = G.formatRp(ans); tc.className = 'ks-cell-fixed'; }
-              G.playTone(720, 0.08, 'triangle', 0.06);
+              if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.confirm', { vol: 0.72 });
+              else G.playTone(720, 0.08, 'triangle', 0.06);
               setPzFeedback('Benar! Rumus D2 terverifikasi.', 'ok');
               advancePuzzleStep();
             } else {
               puzzleState.mistakes++; updatePzHeader();
-              G.playTone(220, 0.1, 'sawtooth', 0.04);
+              if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.error', { vol: 0.8 });
+              else G.playTone(220, 0.1, 'sawtooth', 0.04);
               setPzFeedback('Hitungan belum pas, cek lagi Qty x Harga!', 'err');
             }
           });
@@ -534,12 +540,13 @@ export function initKosWorkAndFridge(G) {
     if (_wifiPayBtn) {
       _wifiPayBtn.addEventListener('click', () => {
         if (!G.sim.wifiOverdue) return;
-        if (G.sim.money < V17_WIFI_BILL_COST) {
-          G.showToast(`Saldo kurang! Butuh ${G.formatRp(V17_WIFI_BILL_COST)} buat lunasin Wi-Fi kos.`);
+        const payRes = (typeof G.pay === 'function')
+          ? G.pay(V17_WIFI_BILL_COST, { allowed: ['qris', 'cash'], preferred: 'qris', label: 'Patungan Wi-Fi Kos', source: 'wifi' })
+          : (G.sim.money >= V17_WIFI_BILL_COST ? ((G.sim.money -= V17_WIFI_BILL_COST), (G.sim.spentToday = (G.sim.spentToday || 0) + V17_WIFI_BILL_COST), { ok: true }) : { ok: false });
+        if (!payRes.ok) {
+          G.showToast(`Saldo kurang! Butuh ${G.formatRp(V17_WIFI_BILL_COST)}`);
           return;
         }
-        G.sim.money -= V17_WIFI_BILL_COST;
-        G.sim.spentToday = (G.sim.spentToday || 0) + V17_WIFI_BILL_COST;
         G.sim.wifiOverdue = false;
         if (typeof G.logPhoneTx === 'function') G.logPhoneTx('Patungan Wi-Fi Kos', V17_WIFI_BILL_COST, 'out', { sender: 'Ibu Kos' });
         G.playTone(660, 0.08, 'triangle', 0.05);
@@ -611,47 +618,6 @@ export function initKosWorkAndFridge(G) {
       });
     });
 
-    // KosMart Web Marketplace Category Filter (incl. Tahap 4 Dekor & Upgrade Panel)
-    document.querySelectorAll('[data-km-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const c = btn.dataset.kmCat;
-        document.querySelectorAll('[data-km-cat]').forEach((b) => b.classList.toggle('active', b === btn));
-        const upgPanel = document.getElementById('km-upgrade-panel');
-        const eqPanel = document.getElementById('km-eq-panel');
-        const prodGrid = document.querySelector('#tab-shop .km-prod-grid');
-        if (c === 'hardware' || c === 'furniture' || c === 'decor') {
-          if (prodGrid) prodGrid.style.display = 'none';
-          if (upgPanel) upgPanel.classList.remove('active');
-          if (eqPanel) {
-            eqPanel.classList.add('active');
-            G.renderPcEquipmentPanel(c);
-          }
-        } else if (c === 'upgrade') {
-          if (eqPanel) eqPanel.classList.remove('active');
-          if (prodGrid) prodGrid.style.display = 'none';
-          if (upgPanel) {
-            upgPanel.classList.add('active');
-            G.renderPcUpgradePanel();
-          }
-        } else {
-          if (upgPanel) upgPanel.classList.remove('active');
-          if (eqPanel) eqPanel.classList.remove('active');
-          if (prodGrid) prodGrid.style.display = 'grid';
-          document.querySelectorAll('[data-km-item-cat]').forEach((card) => {
-            card.style.display = (c === 'all' || card.dataset.kmItemCat === c) ? 'flex' : 'none';
-          });
-        }
-        G.playTone(520, 0.04, 'triangle', 0.03);
-        const kmUrl = document.getElementById('km-url-path');
-        if (kmUrl) kmUrl.textContent = c === 'all' ? 'kosmart.id/belanja-kilat-kosan' : `kosmart.id/kategori/${c}`;
-        const kmShown = document.getElementById('km-sb-shown');
-        if (kmShown) {
-          const vis = c === 'upgrade' ? document.querySelectorAll('#km-upgrade-panel .upg-card').length : Array.from(document.querySelectorAll('[data-km-item-cat]')).filter(el => el.style.display !== 'none').length;
-          kmShown.textContent = `${vis} item ditampilkan`;
-        }
-      });
-    });
-
     // KosOS 11 Pro Native Window Maximize/Restore Toggle
     const maxPcBtn = document.getElementById('btn-max-pc-app');
     if (maxPcBtn) {
@@ -682,141 +648,7 @@ export function initKosWorkAndFridge(G) {
       });
     }
 
-    // KosMart Live Search + Functional Back/Forward/Refresh Browser Controls
-    const kmSearchEl = document.getElementById('km-search-input');
-    function applyKosMartSearch() {
-      if (!kmSearchEl) return;
-      const q = kmSearchEl.value.trim().toLowerCase();
-      let shown = 0;
-      document.querySelectorAll('[data-km-item-cat]').forEach((card) => {
-        const txt = card.textContent.toLowerCase();
-        const match = !q || txt.includes(q);
-        card.style.display = match ? 'flex' : 'none';
-        if (match) shown++;
-      });
-      const emptyEl = document.getElementById('km-empty-search');
-      if (emptyEl) emptyEl.style.display = shown === 0 ? 'block' : 'none';
-      const kmShown = document.getElementById('km-sb-shown');
-      if (kmShown) kmShown.textContent = `${shown} produk ditampilkan`;
-    }
-    if (kmSearchEl) {
-      kmSearchEl.addEventListener('input', applyKosMartSearch);
-    }
-    const kmCats = ['all', 'pantry', 'fridge', 'hardware', 'furniture', 'decor', 'upgrade'];
-    let kmCatIdx = 0;
-    const kmPrevBtn = document.getElementById('km-nav-prev');
-    const kmNextBtn = document.getElementById('km-nav-next');
-    const kmRefBtn = document.getElementById('km-nav-refresh');
-    if (kmPrevBtn) kmPrevBtn.addEventListener('click', () => {
-      kmCatIdx = (kmCatIdx - 1 + kmCats.length) % kmCats.length;
-      const target = document.querySelector(`[data-km-cat="${kmCats[kmCatIdx]}"]`);
-      if (target) target.click();
-    });
-    if (kmNextBtn) kmNextBtn.addEventListener('click', () => {
-      kmCatIdx = (kmCatIdx + 1) % kmCats.length;
-      const target = document.querySelector(`[data-km-cat="${kmCats[kmCatIdx]}"]`);
-      if (target) target.click();
-    });
-    if (kmRefBtn) kmRefBtn.addEventListener('click', () => {
-      kmRefBtn.classList.add('spin');
-      setTimeout(() => kmRefBtn.classList.remove('spin'), 260);
-      G.syncWin98Tray();
-      if (kmSearchEl) kmSearchEl.value = '';
-      const upgPanel = document.getElementById('km-upgrade-panel');
-      if (upgPanel && upgPanel.classList.contains('active')) {
-        if (typeof G.renderPcUpgradePanel === 'function') G.renderPcUpgradePanel();
-        const emptyEl = document.getElementById('km-empty-search');
-        if (emptyEl) emptyEl.style.display = 'none';
-      } else {
-        applyKosMartSearch();
-      }
-      G.showToast('Katalog KosMart disinkronkan');
-      G.playTone(620, 0.04, 'sine', 0.025);
-    });
-
-    // KosPlay Hub Interactive Filter & Mood-Boost Preview
-    document.querySelectorAll('[data-kp-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const f = btn.dataset.kpFilter;
-        document.querySelectorAll('[data-kp-filter]').forEach((b) => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('[data-kp-cat]').forEach((card) => {
-          card.style.display = (f === 'all' || card.dataset.kpCat === f) ? 'flex' : 'none';
-        });
-        G.playTone(540, 0.04, 'triangle', 0.025);
-      });
-    });
-    const kpPreviewEl = document.getElementById('kp-mood-preview');
-    const kpHintEl = document.getElementById('kp-mood-hint');
-    document.querySelectorAll('[data-kp-boost]').forEach((card) => {
-      card.addEventListener('mouseenter', () => {
-        const baseMood = Number.isFinite(G.sim.mood) ? G.sim.mood : 0;
-        const boost = parseInt(card.dataset.kpBoost || '0', 10) || 0;
-        const projected = Math.max(0, Math.min(100, Math.round(baseMood + boost)));
-        if (kpPreviewEl) kpPreviewEl.style.width = projected + '%';
-        if (kpHintEl) kpHintEl.textContent = `Pratinjau: +${boost}% Mood (menjadi ${projected}%)`;
-      });
-      card.addEventListener('mouseleave', () => {
-        const baseMood = Number.isFinite(G.sim.mood) ? Math.max(0, Math.min(100, Math.round(G.sim.mood))) : 0;
-        if (kpPreviewEl) kpPreviewEl.style.width = baseMood + '%';
-        if (kpHintEl) kpHintEl.textContent = 'Arahkan kursor ke aktivitas untuk pratinjau mood';
-      });
-    });
-
     function advanceWorkTap() { /* Legacy keyboard hook retained safely */ }
-
-    // Shop & PPOB (Physical items route through KosExpress Courier & 3D Parcels!)
-    document.querySelectorAll('[data-buy]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const item = btn.dataset.buy;
-        const pcCatalog = {
-          token:  { cost: 25000, label: 'Token PLN +10 kWh' },
-          mie:    { cost: 14000, label: 'Mi Cup (x2)' },
-          kopi:   { cost: 12000, label: 'Kopi Sachet (x2)' },
-          warteg: { cost: 22000, label: 'Nasi Padang Rendang' },
-          susu:   { cost: 15000, label: 'Susu UHT (x2)' },
-          telur:  { cost: 16000, label: 'Telur Segar (x3)' },
-          snack:  { cost: 14000, label: 'Camilan Dingin (x2)' }
-        };
-        const entry = pcCatalog[item];
-        if (!entry) return;
-        if (G.sim.money < entry.cost) { G.showToast('Saldo Rp nggak cukup!'); return; }
-        G.sim.money -= entry.cost;
-        G.sim.spentToday += entry.cost;
-        if (typeof G.logPhoneTx === 'function') G.logPhoneTx(entry.label, entry.cost, 'out');
-        if (item === 'token') {
-          G.issuePlnTokenReceipt(10);
-        } else {
-          G.queueDeliveryOrder(item, entry.label);
-        }
-        G.playTone(720, 0.1, 'sine', 0.07);
-        G.updateSimHUD();
-      });
-    });
-
-    // Fun / Hiburan
-    document.querySelectorAll('[data-fun]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const f = btn.dataset.fun;
-        if (G.sim.kwh <= 0) { G.showToast('Listrik mati!'); return; }
-        if (f === 'watch') {
-          G.sim.mood = Math.min(100, G.sim.mood + 25);
-          G.sim.energy = Math.max(0, G.sim.energy - 8);
-          G.sim.kwh = Math.max(0, G.sim.kwh - 0.4);
-          G.sim.minutes = (G.sim.minutes + 60) % (24 * 60);
-          G.showToast('Nonton santai! Mood +25%');
-        } else {
-          G.sim.mood = Math.min(100, G.sim.mood + 38);
-          G.sim.energy = Math.max(0, G.sim.energy - 16);
-          G.sim.kwh = Math.max(0, G.sim.kwh - 0.8);
-          G.sim.minutes = (G.sim.minutes + 90) % (24 * 60);
-          G.showToast('Push rank seru! Mood +38%');
-        }
-        G.playTone(620, 0.12, 'triangle', 0.06);
-        G.syncLightingWithClock();
-        G.syncWin98Tray();
-        G.updateSimHUD();
-      });
-    });
 
     // Interactive 3D Fridge Zoom-In Inspection + Luxury 2-Node Camera-Aligned Studio Turntable Showcase
     const inspectShowcaseRoot = new THREE.Group(); G.inspectShowcaseRoot = inspectShowcaseRoot;
@@ -985,9 +817,12 @@ export function initKosWorkAndFridge(G) {
       const qS = document.getElementById('qty-susu');
       const qT = document.getElementById('qty-telur');
       const qSn = document.getElementById('qty-snack');
+      const qBk = document.getElementById('qty-bakso');
       if (qS) qS.textContent = G.sim.susu;
       if (qT) qT.textContent = G.sim.telur;
       if (qSn) qSn.textContent = G.sim.snack;
+      if (qBk) qBk.textContent = typeof G.getFridgeItemQty === 'function' ? G.getFridgeItemQty('bakso') : (G.sim.baksoBungkus || 0);
+      renderFridgeCatalogPanel();
 
       document.querySelectorAll('.fridge-item-chip').forEach((chip) => {
         const key = chip.dataset.fridgePick;
@@ -1338,6 +1173,188 @@ export function initKosWorkAndFridge(G) {
       }
     }
 
+    let _fridgeFilterMode = 'all'; // 'all' | 'owned'
+    function ensureFridgeCatalogStyles() {
+      if (document.getElementById('kos-fridge-catalog-styles')) return;
+      const st = document.createElement('style');
+      st.id = 'kos-fridge-catalog-styles';
+      st.textContent = `
+        #fridge-catalog-panel {
+          position: fixed;
+          right: max(18px, env(safe-area-inset-right, 18px));
+          top: 72px;
+          bottom: 92px;
+          width: min(332px, 42vw);
+          display: flex;
+          flex-direction: column;
+          background: linear-gradient(165deg, rgba(16, 22, 32, 0.78) 0%, rgba(11, 15, 22, 0.84) 100%);
+          backdrop-filter: blur(22px) saturate(145%);
+          -webkit-backdrop-filter: blur(22px) saturate(145%);
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          border-radius: 22px;
+          box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+          color: #f8fafc;
+          overflow: hidden;
+          z-index: 25;
+          pointer-events: auto;
+          font-family: var(--ig-font, 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif);
+        }
+        #fridge-hud.item-focused #fridge-catalog-panel { opacity: 0; pointer-events: none; }
+        .fc-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 11px 12px 9px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+        }
+        .fc-title { font-size: 12px; font-weight: 800; letter-spacing: .01em; color: #fff; }
+        .fc-pills { display: inline-flex; gap: 3px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+        .fc-pill {
+          border: none; background: transparent; color: rgba(255,255,255,0.68);
+          font-size: 10px; font-weight: 700; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+        }
+        .fc-pill.active { background: rgba(255,255,255,0.92); color: #0f172a; }
+        .fc-list {
+          flex: 1; overflow-y: auto; padding: 8px 10px 10px;
+          display: flex; flex-direction: column; gap: 6px;
+        }
+        .fc-list::-webkit-scrollbar { width: 5px; }
+        .fc-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 999px; }
+        .fc-row {
+          display: flex; align-items: center; gap: 9px;
+          padding: 7px 8px; border-radius: 14px;
+          background: rgba(255,255,255,0.06);
+          border: 1px solid rgba(255,255,255,0.10);
+        }
+        .fc-row.empty { opacity: 0.44; }
+        .fc-ico {
+          width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+          background: rgba(255,255,255,0.10); display: inline-flex; align-items: center; justify-content: center;
+          position: relative;
+        }
+        .fc-ico img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.35)); }
+        .fc-qty {
+          position: absolute; right: -4px; bottom: -4px; min-width: 17px; height: 17px; padding: 0 4px;
+          border-radius: 999px; background: #10b981; color: #fff; font-size: 9px; font-weight: 800;
+          display: inline-flex; align-items: center; justify-content: center;
+          border: 1.5px solid rgba(15,23,42,0.9);
+        }
+        .fc-row.empty .fc-qty { background: rgba(100,116,139,0.8); }
+        .fc-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .fc-name { font-size: 11px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fc-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+        .fc-chip {
+          font-size: 8.5px; font-weight: 800; padding: 1.5px 5px; border-radius: 999px;
+          background: rgba(255,255,255,0.12); color: #e2e8f0;
+        }
+        .fc-chip.hunger { background: rgba(251,191,36,0.22); color: #fde68a; }
+        .fc-chip.energy { background: rgba(56,189,248,0.22); color: #bae6fd; }
+        .fc-chip.mood   { background: rgba(52,211,153,0.22); color: #a7f3d0; }
+        .fc-chip.neg    { background: rgba(248,113,113,0.22); color: #fecaca; }
+        .fc-acts { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+        .fc-btn {
+          border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.12);
+          color: #fff; font-size: 9.5px; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+          cursor: pointer; white-space: nowrap;
+        }
+        .fc-btn.use { background: rgba(167,243,208,0.92); border-color: transparent; color: #064e3b; }
+        .fc-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+      `;
+      document.head.appendChild(st);
+    }
+
+    function ensureFridgeCatalogPanel() {
+      const hud = document.getElementById('fridge-hud');
+      if (!hud) return null;
+      ensureFridgeCatalogStyles();
+      let panel = document.getElementById('fridge-catalog-panel');
+      if (panel) return panel;
+      panel = document.createElement('aside');
+      panel.id = 'fridge-catalog-panel';
+      panel.innerHTML = `
+        <div class="fc-head">
+          <span class="fc-title">Daftar Item</span>
+          <div class="fc-pills">
+            <button type="button" class="fc-pill active" data-fc-filter="all">Semua</button>
+            <button type="button" class="fc-pill" data-fc-filter="owned">Ada Stok</button>
+          </div>
+        </div>
+        <div class="fc-list" id="fc-list"></div>
+      `;
+      panel.addEventListener('click', (e) => {
+        const fBtn = e.target.closest('[data-fc-filter]');
+        if (fBtn) {
+          e.stopPropagation();
+          _fridgeFilterMode = fBtn.dataset.fcFilter;
+          panel.querySelectorAll('[data-fc-filter]').forEach((b) => b.classList.toggle('active', b === fBtn));
+          renderFridgeCatalogPanel();
+          return;
+        }
+        const useBtn = e.target.closest('[data-fc-use]');
+        if (useBtn && !useBtn.disabled) {
+          e.stopPropagation();
+          if (typeof G.consumeFromFridge === 'function') G.consumeFromFridge(useBtn.dataset.fcUse);
+          renderFridgeCatalogPanel();
+          return;
+        }
+        const bagBtn = e.target.closest('[data-fc-bag]');
+        if (bagBtn && !bagBtn.disabled) {
+          e.stopPropagation();
+          if (typeof G.takeFridgeToBag === 'function') G.takeFridgeToBag(bagBtn.dataset.fcBag);
+          renderFridgeCatalogPanel();
+        }
+      });
+      hud.appendChild(panel);
+      return panel;
+    }
+
+    function renderFridgeCatalogPanel() {
+      const panel = ensureFridgeCatalogPanel();
+      if (!panel) return;
+      const listEl = panel.querySelector('#fc-list');
+      if (!listEl || !G.CARRY_ITEMS || !G.backpackAPI) return;
+      const items = Object.values(G.CARRY_ITEMS).map((def) => {
+        const isInf = def.id === 'air';
+        const qty = isInf ? 999 : (typeof G.getFridgeItemQty === 'function' ? G.getFridgeItemQty(def.id) : 0);
+        return { def, qty, isInf };
+      }).filter((x) => {
+        if (x.def.cooked && x.qty <= 0) return false;
+        return _fridgeFilterMode === 'owned' ? (x.isInf || x.qty > 0) : true;
+      });
+
+      // Put in-stock items on top, keep catalog order within each group
+      items.sort((a, b) => ((b.isInf || b.qty > 0) ? 1 : 0) - ((a.isInf || a.qty > 0) ? 1 : 0));
+
+      const sig = _fridgeFilterMode + '|' + items.map((x) => `${x.def.id}:${x.qty}`).join(',');
+      if (listEl.dataset.fcSig === sig) return;
+      listEl.dataset.fcSig = sig;
+
+      listEl.innerHTML = items.map(({ def, qty, isInf }) => {
+        const hasStock = isInf || qty > 0;
+        const chips = def.raw
+          ? '<span class="fc-chip mood">Mentah</span>'
+          : G.backpackAPI.buildEffectChips(def.effect, null)
+            .map((c) => `<span class="fc-chip ${c.cls}">${c.text}</span>`).join('');
+        const sprite = G.backpackAPI.getItemSprite(def.id);
+        return `
+          <div class="fc-row${hasStock ? '' : ' empty'}">
+            <div class="fc-ico">
+              <img src="${sprite}" alt="${def.name}" loading="lazy" />
+              <span class="fc-qty">${isInf ? '∞' : qty}</span>
+            </div>
+            <div class="fc-meta">
+              <div class="fc-name">${def.name}</div>
+              <div class="fc-chips">${chips}</div>
+            </div>
+            <div class="fc-acts">
+              <button type="button" class="fc-btn use" data-fc-use="${def.id}"${hasStock ? '' : ' disabled'}>${def.raw ? 'Masak' : 'Pakai'}</button>
+              ${!isInf ? `<button type="button" class="fc-btn" data-fc-bag="${def.id}"${hasStock ? '' : ' disabled'}>→ Tas</button>` : ''}
+            </div>
+          </div>`;
+      }).join('') || '<div style="text-align:center;font-size:11px;opacity:.6;padding:18px 8px;">Belum ada stok di kulkas</div>';
+    }
+
     function openFridgeModal() {
       if (G.pcCutscene.active || G.sleepCutscene.active || G.kitchenCutscene.active) return;
       fridgeInspect.camPos.copy(G.camera.position);
@@ -1353,7 +1370,8 @@ export function initKosWorkAndFridge(G) {
       syncFridgeUI();
       document.body.classList.add('fridge-inspecting');
       document.getElementById('fridge-hud').classList.add('open');
-      G.playTone(480, 0.08, 'sine', 0.05);
+      if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('room.door_open', { vol: 0.72, rate: 1.12 });
+      else G.playTone(480, 0.08, 'sine', 0.05);
     }
 
     function closeFridgeModal() {
@@ -1369,7 +1387,8 @@ export function initKosWorkAndFridge(G) {
       document.body.classList.remove('fridge-inspecting');
       document.getElementById('fridge-hud').classList.remove('open');
       document.getElementById('fridge-tooltip').classList.remove('show');
-      G.playTone(320, 0.07, 'sine', 0.04);
+      if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('room.door_close', { vol: 0.72, rate: 1.15 });
+      else G.playTone(320, 0.07, 'sine', 0.04);
     }
 
     document.getElementById('btn-close-fridge').addEventListener('click', closeFridgeModal);

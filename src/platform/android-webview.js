@@ -9,7 +9,7 @@
 
   // 2. Suspend WebAudio on pagehide (APK background/exit safety)
   window.addEventListener('pagehide', function() {
-    const ctx = (window.KosState && window.KosState.audioCtx) || (typeof audioCtx !== 'undefined' ? audioCtx : null);
+    const ctx = window.KosState && window.KosState.audioCtx;
     if (ctx && ctx.state === 'running') {
       try { ctx.suspend(); } catch (_) {}
     }
@@ -17,16 +17,16 @@
 
   // 3. Android Hardware / Gesture Back Button Bridge (closes open modals/phone/fridge before exit)
   function hasAnyOpenOverlay() {
-    if (document.querySelector('.modal-backdrop.open, #fridge-hud.open, #gta-phone-wrap.open, #wardrobe-modal.open, #buku-target-modal.open, #social-modal.open, #rs-melati-modal.open, #polsek-melati-modal.open, #showroom-modal.open, #playable-event-modal.open, #nyopet-overlay.open, #street-brawl-overlay.open')) {
+    const blocking = window.STREET_BLOCKING_MODAL_SELECTOR
+      ? `, ${window.STREET_BLOCKING_MODAL_SELECTOR}`
+      : ', #rs-melati-modal.open, #polsek-melati-modal.open, #showroom-modal.open, #playable-event-modal.open, #kos-bag-backdrop.open, #qris-pay-backdrop.open';
+    if (document.querySelector(`.modal-backdrop.open, #fridge-hud.open, #gta-phone-wrap.open, #wardrobe-modal.open, #buku-target-modal.open, #social-modal.open, #nyopet-overlay.open${blocking}`)) {
       return true;
     }
     const G = window.KosState || {};
     if (G.povShopState && G.povShopState.active) return true;
     if (G.phoneState && G.phoneState.open) return true;
     if (G.fridgeInspect && G.fridgeInspect.active) return true;
-    if (typeof povShopState !== 'undefined' && povShopState && povShopState.active) return true;
-    if (typeof phoneState !== 'undefined' && phoneState && phoneState.open) return true;
-    if (typeof fridgeInspect !== 'undefined' && fridgeInspect && fridgeInspect.active) return true;
     return false;
   }
 
@@ -43,8 +43,9 @@
       return false; // Allow exit on double-back within 2s
     }
     lastBackTs = now;
-    if (typeof showToast === 'function') {
-      showToast('Tekan Back sekali lagi untuk keluar');
+    const G = window.KosState || {};
+    if (typeof G.showToast === 'function') {
+      G.showToast('Tekan Back sekali lagi untuk keluar');
     }
     return true;
   }

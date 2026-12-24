@@ -3,6 +3,7 @@ node_modules/
 dist/
 dist-ssr/
 *.local
+KosMewahSimulator-netlify.zip
 
 # Native / Mobile Build Artifacts
 android/app/build/

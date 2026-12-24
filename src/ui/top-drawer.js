@@ -98,6 +98,8 @@
           <button type="button" class="v17-dr-tile" data-act="target"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span>Target</span></button>
           <button type="button" class="v17-dr-tile" data-act="mode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Mode</span></button>
           <button type="button" class="v17-dr-tile is-primary" data-act="room"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Ke Kos</span></button>
+          <button type="button" class="v17-dr-tile" data-act="save"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg><span>Simpan</span></button>
+          <button type="button" class="v17-dr-tile" data-act="menu"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Menu</span></button>
         </div>`;
     } else {
       drawer.innerHTML = `
@@ -111,6 +113,8 @@
           <button type="button" class="v17-dr-tile ${sfxOn ? 'is-on' : ''}" data-act="sfx"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><span>SFX</span></button>
           <button type="button" class="v17-dr-tile" data-act="target"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span>Target</span></button>
           <button type="button" class="v17-dr-tile" data-act="mode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Mode</span></button>
+          <button type="button" class="v17-dr-tile" data-act="save"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg><span>Simpan</span></button>
+          <button type="button" class="v17-dr-tile" data-act="menu"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Menu</span></button>
         </div>`;
     }
   }
@@ -144,6 +148,19 @@
     else if (act === 'social') { toggleDrawer(true); clickEl('sm2d-social-btn'); }
     else if (act === 'target') { toggleDrawer(true); clickEl('buku-target-pill'); }
     else if (act === 'room') { toggleDrawer(true); clickEl('sm2d-btn-room'); }
+    else if (act === 'save') {
+      toggleDrawer(true);
+      if (window.KosSaveSlots) {
+        const sid = window.KosSaveSlots.getActiveSlotId() || window.KosSaveSlots.pickNextSlotForNewGame();
+        window.KosSaveSlots.saveToSlot(sid);
+      }
+    }
+    else if (act === 'menu') {
+      toggleDrawer(true);
+      if (window.KosG && typeof window.KosG.openMainMenu === 'function') {
+        window.KosG.openMainMenu({ fromGameplay: true });
+      }
+    }
   });
 
 
@@ -202,12 +219,15 @@
     toggleDrawer(true);
   });
 
+  let _lastAnyModal = false;
   setInterval(() => {
+    if (document.hidden || document.body.classList.contains('kos-menu-open')) return;
     const btPill = document.getElementById('buku-target-pill');
     const btSub = btPill && btPill.querySelector('.bt-pill-sub');
     if (btPill && btSub) {
       const m = btSub.textContent.match(/\d+\/\d+/);
-      btPill.setAttribute('data-prog', m ? m[0] : '0/3');
+      const prog = m ? m[0] : '0/3';
+      if (btPill.getAttribute('data-prog') !== prog) btPill.setAttribute('data-prog', prog);
     }
     const socDot = document.getElementById('sm2d-soc-dot');
     const fabDot = document.getElementById('v17-drawer-fab-dot');
@@ -215,7 +235,10 @@
       fabDot.classList.toggle('show', document.body.classList.contains('sm2d-active') && socDot.style.display !== 'none');
     }
     const anyModalOpen = !!document.querySelector('.modal-backdrop.open, #buku-target-modal.open, #social-modal.open, #rs-melati-modal.open, #polsek-melati-modal.open, #showroom-modal.open, #pov-shop-overlay.open');
-    document.body.classList.toggle('v17-pc-open', anyModalOpen);
-    if (anyModalOpen && drawer.classList.contains('open')) toggleDrawer(true);
-  }, 250);
+    if (anyModalOpen !== _lastAnyModal) {
+      _lastAnyModal = anyModalOpen;
+      document.body.classList.toggle('v17-pc-open', anyModalOpen);
+      if (anyModalOpen && drawer.classList.contains('open')) toggleDrawer(true);
+    }
+  }, 500);
 })();

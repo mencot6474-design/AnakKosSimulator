@@ -13,8 +13,8 @@
   <title>Anak Kos Survival Simulator</title>
   <!-- Critical pre-paint dark cover: eliminates white FOUC before stylesheets finish -->
   <style>
-    html, body { background: #181614; margin: 0; padding: 0; overflow: hidden; }
-    #loading-overlay { position: fixed; inset: 0; background: #181614; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 99990; }
+    html, body { background: #141210; margin: 0; padding: 0; overflow: hidden; }
+    #loading-overlay { position: fixed; inset: 0; background: #141210; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 99990; font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; color: #f4f4f5; }
     #loading-overlay.done { opacity: 0; pointer-events: none; }
   </style>
   <!-- Ordered Stylesheets (exact cascade order, render-blocking to prevent FOUC) -->
@@ -25,11 +25,28 @@
   <link rel="stylesheet" href="/src/css/03_v19_outdoor_and_povs.css" />
   <link rel="stylesheet" href="/src/css/04_v20_social_minigames_duel.css" />
   <link rel="stylesheet" href="/src/css/05_platform_android_landscape.css" />
+  <link rel="stylesheet" href="/src/css/06_main_menu.css" />
+  <link rel="stylesheet" href="/src/css/07_notifications.css" />
 </head>
 <body>
-<div id="loading-overlay">
-    <div class="spinner"></div>
-    <div style="font-size:13px; color:#d4d4d8; font-weight:500;">Menyiapkan Kamar Kos...</div>
+<div id="loading-overlay" role="status" aria-live="polite">
+    <div class="boot-card">
+      <div class="boot-brand">
+        <div class="boot-spinner" aria-hidden="true"></div>
+        <div class="boot-titles">
+          <div class="boot-title">Anak Kos Survival Simulator</div>
+          <div class="boot-sub">Menyiapkan aset &amp; grafis lokal</div>
+        </div>
+      </div>
+      <div class="boot-bar-track" aria-hidden="true">
+        <div class="boot-bar-fill" id="boot-bar-fill" style="width: 2%"></div>
+      </div>
+      <div class="boot-row">
+        <span class="boot-phase" id="boot-phase">Menyiapkan aset...</span>
+        <span class="boot-pct" id="boot-pct">2%</span>
+      </div>
+      <div class="boot-meta" id="boot-meta">Menghitung paket...</div>
+    </div>
   </div>
 
   <div id="canvas-container"></div>
@@ -104,7 +121,31 @@
           <span class="sm2d-hs-sub"></span>
         </button>
         <button type="button" class="sm2d-hotspot" id="sm2d-pin-showroom" data-landmark="showroom" title="Showroom Jaya Motor & Mobil (Tunai & Kredit)">
-          <span class="sm2d-hs-tag"><svg class="v19-pin-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.5-4.5h11L19 11m-1.5 5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m-11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M18.9 6c-.2-.6-.8-1-1.4-1H6.5c-.7 0-1.2.4-1.4 1L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-2.1-6z"/></svg>Showroom Jaya <span class="sm2d-badge" style="background:#1D4E89;color:#F6EFE0;">Buka</span></span>
+          <span class="sm2d-hs-tag"><svg class="v19-pin-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.5-4.5h11L19 11m-1.5 5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m-11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M18.9 6c-.2-.6-.8-1-1.4-1H6.5c-.7 0-1.2.4-1.4 1L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-2.1-6z"/></svg>Showroom Jaya <span class="sm2d-badge" style="background:rgba(255,255,255,0.20);border:1px solid rgba(255,255,255,0.34);color:#ffffff;">Buka</span></span>
+          <span class="sm2d-hs-sub"></span>
+        </button>
+        <button type="button" class="sm2d-hotspot" id="sm2d-pin-pasar" data-landmark="pasar" title="Pasar Melati — Bahan Segar (Tunai Saja)">
+          <span class="sm2d-hs-tag"><svg class="v19-pin-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16l1 5a3 3 0 0 1-3 3v8H6v-8a3 3 0 0 1-3-3l1-5zm4 14h8v-6H8v6z"/></svg>Pasar Melati <span class="sm2d-badge" style="background:#15803d;color:#ecfdf5;">Tunai</span></span>
+          <span class="sm2d-hs-sub"></span>
+        </button>
+        <button type="button" class="sm2d-hotspot" id="sm2d-pin-minimarket" data-landmark="minimarket" title="Minimarket 24 Jam — QRIS &amp; Mesin ATM">
+          <span class="sm2d-hs-tag"><svg class="v19-pin-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6.2 6l-.9-3H2v2h1.8l2.7 9H19v-2H8l-.6-2h11.3L21 6H6.2z"/></svg>Minimarket <span class="sm2d-badge" style="background:#0284c7;color:#f0f9ff;">24J · ATM</span></span>
+          <span class="sm2d-hs-sub"></span>
+        </button>
+        <button type="button" class="sm2d-hotspot" id="sm2d-pin-bank" data-landmark="bank" title="Bank Melati — Tarik/Setor Gratis &amp; Deposito">
+          <span class="sm2d-hs-tag"><svg class="v19-pin-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 2 7v2h20V7L12 2zm-7 9v7H3v2h18v-2h-2v-7h-3v7h-3v-7h-2v7H8v-7H5z"/></svg>Bank Melati <span class="sm2d-badge" style="background:rgba(253,186,116,0.26);border:1px solid rgba(253,186,116,0.52);color:#ffedd5;">0 Admin</span></span>
+          <span class="sm2d-hs-sub"></span>
+        </button>
+        <button type="button" class="sm2d-hotspot" id="sm2d-pin-pangkalan_angkot" data-landmark="pangkalan_angkot" title="Pangkalan Angkot Trayek 04 — Narik Tunai">
+          <span class="sm2d-hs-tag"><svg class="v19-pin-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2v2a1 1 0 0 1-2 0v-2H8v2a1 1 0 0 1-2 0v-2a2 2 0 0 1-2-2V6zm2 1v5h12V7H6zm2 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>Pangkalan Angkot <span class="sm2d-badge" style="background:rgba(196,181,253,0.26);border:1px solid rgba(196,181,253,0.52);color:#f5f3ff;">04</span></span>
+          <span class="sm2d-hs-sub"></span>
+        </button>
+        <button type="button" class="sm2d-hotspot" id="sm2d-pin-spbu" data-landmark="spbu" title="SPBU Melati 24 Jam — Isi Pertalite &amp; Pertamax (Tunai / QRIS)">
+          <span class="sm2d-hs-tag"><svg class="v19-pin-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33a2.5 2.5 0 0 0 2.5 2.5c.36 0 .69-.08 1-.21v7.21a1 1 0 0 1-2 0V14a2 2 0 0 0-2-2h-1V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16h10v-7.5h1.5v5a2.5 2.5 0 0 0 5 0V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z"/></svg>SPBU Melati <span class="sm2d-badge" style="background:rgba(248,113,113,0.28);border:1px solid rgba(248,113,113,0.58);color:#fee2e2;">24J · BBM</span></span>
+          <span class="sm2d-hs-sub"></span>
+        </button>
+        <button type="button" class="sm2d-hotspot" id="sm2d-pin-drag_paddock" data-landmark="drag_paddock" title="Arena Balap Drag Resmi 402M — Legal 0 Heat">
+          <span class="sm2d-hs-tag"><svg class="v19-pin-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/></svg>Arena Drag <span class="sm2d-badge" style="background:rgba(253,186,116,0.26);border:1px solid rgba(253,186,116,0.58);color:#ffedd5;">402M</span></span>
           <span class="sm2d-hs-sub"></span>
         </button>
 
@@ -178,8 +219,7 @@
             <span class="v19-sr-only" id="sm2d-tod-chip">Pagi</span>
           </div>
           <span class="v19-div" aria-hidden="true"></span>
-          <div class="v19-seg-item v19-money-seg" title="Saldo Rupiah">
-            <svg class="v19-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-1 8.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM18 4H5a1 1 0 0 0 0 2h13a1 1 0 0 0 0-2z"/></svg>
+          <div class="v19-seg-item v19-money-seg" title="Tunai (Uang Kertas) &amp; Saldo Bank/QRIS">
             <span class="v19-money-val" id="sm2d-money">Rp 150.000</span>
           </div>
           <span class="v19-div" aria-hidden="true"></span>
@@ -187,6 +227,10 @@
             <button type="button" id="sm2d-social-btn" class="v19-icon-btn" title="Buku Relasi Warga & Event Harian [R]" aria-label="Warga & Sosial">
               <svg class="v19-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
               <span class="v19-soc-dot" id="sm2d-soc-dot" style="display:none;"></span>
+            </button>
+            <button type="button" id="sm2d-btn-bag" class="v19-icon-btn" title="Tas / Bagasi [B]" aria-label="Tas / Bagasi">
+              <svg class="v19-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 13h8"/></svg>
+              <span class="kb-hud-dot" id="sm2d-bag-badge">0</span>
             </button>
             <button type="button" id="sm2d-btn-phone" class="v19-icon-btn" title="Buka HP / KosJek Driver [3]" aria-label="Buka HP">
               <svg class="v19-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
@@ -387,14 +431,14 @@
           <button type="button" id="v19-bg-kosjek-btn" class="v19-bg-kosjek-btn" style="display:none;"></button>
         </div>
 
-        <!-- 4 FLOATING FROSTED GLASS UPGRADE CARDS -->
+        <!-- 5 FLOATING FROSTED GLASS UPGRADE CARDS (4 PART + BORE UP PER KENDARAAN) -->
         <div class="v19-bg-cards-layer">
           <div class="v19-bg-card" data-bg-card="injeksi" style="left:13%; top:41%;">
             <div class="v19-bg-card-head">
               <svg class="v19-bg-pic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5S6.5 9.2 6.5 14a5.5 5.5 0 0 0 11 0C17.5 9.2 12 2.5 12 2.5z"/></svg>
               <div class="v19-bg-card-htxt">
-                <div class="v19-bg-card-title">Oli / Injeksi Irit</div>
-                <div class="v19-bg-card-sub">+Irit BBM</div>
+                <div class="v19-bg-card-title" data-bg-title="injeksi">Oli / Injeksi Irit</div>
+                <div class="v19-bg-card-sub">Hemat BBM -32%</div>
               </div>
             </div>
             <div class="v19-bg-card-foot">
@@ -408,8 +452,8 @@
             <div class="v19-bg-card-head">
               <svg class="v19-bg-pic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 15a5 5 0 1 1 5-5 5 5 0 0 1-5 5zm0-7a2 2 0 1 0 2 2 2 2 0 0 0-2-2z"/></svg>
               <div class="v19-bg-card-htxt">
-                <div class="v19-bg-card-title">Busi &amp; Ban Grip Drag</div>
-                <div class="v19-bg-card-sub">+Akselerasi</div>
+                <div class="v19-bg-card-title" data-bg-title="ban">Busi &amp; Ban Grip Drag</div>
+                <div class="v19-bg-card-sub">+4% Launch &amp; Grip</div>
               </div>
             </div>
             <div class="v19-bg-card-foot">
@@ -419,12 +463,12 @@
             <span class="v19-bg-stem" aria-hidden="true"><span class="v19-bg-dot"></span></span>
           </div>
 
-          <div class="v19-bg-card" data-bg-card="knalpot" style="left:66%; top:42%;">
+          <div class="v19-bg-card" data-bg-card="knalpot" style="left:61%; top:43%;">
             <div class="v19-bg-card-head">
               <svg class="v19-bg-pic" viewBox="0 0 24 24" fill="currentColor"><path d="m19.5 4.5-10 10-2.5 2.5-3.5-3.5 2.5-2.5 10-10a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3zM3 19l3-1-2-2-1 3z"/></svg>
               <div class="v19-bg-card-htxt">
-                <div class="v19-bg-card-title">Knalpot Racing Adem</div>
-                <div class="v19-bg-card-sub">+Top Speed</div>
+                <div class="v19-bg-card-title" data-bg-title="knalpot">Knalpot Racing Adem</div>
+                <div class="v19-bg-card-sub">+5% Top Speed</div>
               </div>
             </div>
             <div class="v19-bg-card-foot">
@@ -434,12 +478,12 @@
             <span class="v19-bg-stem" aria-hidden="true"><span class="v19-bg-dot"></span></span>
           </div>
 
-          <div class="v19-bg-card" data-bg-card="cvt" style="left:85.5%; top:50%;">
+          <div class="v19-bg-card" data-bg-card="cvt" style="left:84%; top:53%;">
             <div class="v19-bg-card-head">
               <svg class="v19-bg-pic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8.5A3.5 3.5 0 1 0 15.5 12 3.5 3.5 0 0 0 12 8.5zm8.4 2.5-1.8-.5a6.8 6.8 0 0 0-.7-1.6l.9-1.6a1 1 0 0 0-.1-1.2l-1-1a1 1 0 0 0-1.2-.1l-1.6.9a6.8 6.8 0 0 0-1.6-.7L12.8 3a1 1 0 0 0-1-.8h-1.4a1 1 0 0 0-1 .8l-.5 1.8a6.8 6.8 0 0 0-1.6.7l-1.6-.9a1 1 0 0 0-1.2.1l-1 1a1 1 0 0 0-.1 1.2l.9 1.6a6.8 6.8 0 0 0-.7 1.6L3 11.2a1 1 0 0 0-.8 1v1.4a1 1 0 0 0 .8 1l1.8.5a6.8 6.8 0 0 0 .7 1.6l-.9 1.6a1 1 0 0 0 .1 1.2l1 1a1 1 0 0 0 1.2.1l1.6-.9a6.8 6.8 0 0 0 1.6.7l.5 1.8a1 1 0 0 0 1 .8h1.4a1 1 0 0 0 1-.8l.5-1.8a6.8 6.8 0 0 0 1.6-.7l1.6.9a1 1 0 0 0 1.2-.1l1-1a1 1 0 0 0 .1-1.2l-.9-1.6a6.8 6.8 0 0 0 .7-1.6l1.8-.5a1 1 0 0 0 .8-1v-1.4a1 1 0 0 0-.8-1z"/></svg>
               <div class="v19-bg-card-htxt">
-                <div class="v19-bg-card-title">Paket CVT &amp; Kirian</div>
-                <div class="v19-bg-card-sub">+Tarikan Awal</div>
+                <div class="v19-bg-card-title" data-bg-title="cvt">Paket CVT &amp; Kirian</div>
+                <div class="v19-bg-card-sub">+6% Akselerasi</div>
               </div>
             </div>
             <div class="v19-bg-card-foot">
@@ -448,34 +492,59 @@
             </div>
             <span class="v19-bg-stem" aria-hidden="true"><span class="v19-bg-dot"></span></span>
           </div>
+
+          <div class="v19-bg-card v19-bg-card-boreup" data-bg-card="boreup" style="left:84%; top:26%;">
+            <div class="v19-bg-card-head">
+              <svg class="v19-bg-pic" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+              <div class="v19-bg-card-htxt">
+                <div class="v19-bg-card-title" id="v19-bg-bu-title">Bore Up St.1 · Harian</div>
+                <div class="v19-bg-card-sub" id="v19-bg-bu-sub">Piston + porting (+9% Power)</div>
+              </div>
+            </div>
+            <div class="v19-bg-bu-pips" id="v19-bg-bu-pips" aria-label="Level Bore Up">
+              <span class="v19-bg-bu-pip"></span><span class="v19-bg-bu-pip"></span><span class="v19-bg-bu-pip"></span><span class="v19-bg-bu-pip"></span>
+              <span class="v19-bg-bu-stage-lbl" id="v19-bg-bu-stage">Stage 0/4</span>
+            </div>
+            <div class="v19-bg-card-foot">
+              <strong class="v19-bg-price" id="v19-bg-bu-price">Rp 120.000</strong>
+              <button type="button" class="v19-bg-buy-btn v19-bg-bu-btn" id="v19-bg-bu-btn" data-bg-boreup="1">Bore Up</button>
+            </div>
+            <span class="v19-bg-stem" aria-hidden="true"><span class="v19-bg-dot"></span></span>
+          </div>
         </div>
 
-        <!-- INVISIBLE DIRECT CLICK HITZONES ON THE 4 WORKBENCH PARTS (ZERO BOX BORDER) -->
+        <!-- INVISIBLE DIRECT CLICK HITZONES ON THE WORKBENCH PARTS + ENGINE BLOCK (ZERO BOX BORDER) -->
         <button type="button" class="v19-bg-part-hit" data-bg-buy="injeksi" style="left:8%; top:55%; width:15%; height:25%;" aria-label="Pasang Oli dan Injeksi Irit"></button>
         <button type="button" class="v19-bg-part-hit" data-bg-buy="ban" style="left:23.5%; top:46%; width:18%; height:35%;" aria-label="Pasang Busi dan Ban Grip Drag"></button>
         <button type="button" class="v19-bg-part-hit" data-bg-buy="knalpot" style="left:44%; top:60%; width:23%; height:19%;" aria-label="Pasang Knalpot Racing Adem"></button>
         <button type="button" class="v19-bg-part-hit" data-bg-buy="cvt" style="left:71%; top:66%; width:21%; height:15%;" aria-label="Pasang Paket CVT dan Kirian"></button>
+        <button type="button" class="v19-bg-part-hit" data-bg-boreup="1" style="left:87%; top:42%; width:12%; height:20%;" aria-label="Upgrade Bore Up Mesin"></button>
 
-        <!-- BOTTOM-CENTER: STATUS MOTOR DOCK -->
-        <div class="v19-bg-glass v19-bg-dock" role="group" aria-label="Status Motor dan Upgrade">
-          <span class="v19-bg-dock-lbl">STATUS MOTOR</span>
+        <!-- BOTTOM-CENTER: STATUS KENDARAAN DOCK (PER KENDARAAN + SWITCHER) -->
+        <div class="v19-bg-glass v19-bg-dock" role="group" aria-label="Status Kendaraan dan Upgrade">
+          <span class="v19-bg-dock-lbl">KENDARAAN</span>
           <span class="v19-bg-div"></span>
           <span class="v19-bg-dock-bike">
+            <button type="button" id="v19-bg-veh-prev" class="v19-bg-veh-nav" title="Kendaraan sebelumnya" aria-label="Sebelumnya" style="display:none;">‹</button>
             <svg class="v19-bg-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M19.44 9.03 15.41 5H11v2h3.59l2 2H5c-2.8 0-5 2.2-5 5s2.2 5 5 5c2.46 0 4.45-1.69 4.9-4h1.65l2.77-2.77c-.21.54-.32 1.14-.32 1.77 0 2.8 2.2 5 5 5s5-2.2 5-5c0-2.65-1.97-4.77-4.56-4.97zM5 17c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm14 0c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></svg>
-            <strong id="v19-bg-bike-name">BeAT Drag</strong>
+            <strong id="v19-bg-bike-name">BeAT Drag Kos</strong>
+            <button type="button" id="v19-bg-veh-next" class="v19-bg-veh-nav" title="Kendaraan berikutnya" aria-label="Berikutnya" style="display:none;">›</button>
           </span>
           <span class="v19-bg-div"></span>
           <div class="v19-bg-speed-wrap">
             <svg class="v19-bg-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4a9 9 0 0 0-9 9c0 2.1.7 4 1.9 5.5l1.5-1.3A7 7 0 1 1 19 13c0 1.6-.5 3-1.4 4.2l1.5 1.3A8.9 8.9 0 0 0 21 13a9 9 0 0 0-9-9zm3.7 5.3-4.6 3.3a1.5 1.5 0 1 0 1.8 2.4l3.3-4.6a.5.5 0 0 0-.5-.9z"/></svg>
             <div class="v19-bg-speed-col">
-              <span class="v19-bg-speed-lbl">Top Speed</span>
+              <span class="v19-bg-speed-lbl">Power <strong id="v19-bg-power-val">94%</strong></span>
               <span class="v19-bg-speed-track"><span class="v19-bg-speed-fill" id="v19-bg-speed-bar" style="width:40%"></span></span>
             </div>
           </div>
           <span class="v19-bg-div"></span>
           <div class="v19-bg-upg-wrap">
-            <svg class="v19-bg-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 10.4 3.2 1.8-1 1.7L11 13.5V7h2v5.4z"/></svg>
-            <span class="v19-bg-upg-txt">Upgrade <strong id="v19-bg-upg-count">0/4</strong></span>
+            <span class="v19-bg-upg-txt">Bore Up <strong id="v19-bg-bu-dock" style="color:#fde68a;">St.0/4</strong></span>
+          </div>
+          <span class="v19-bg-div"></span>
+          <div class="v19-bg-upg-wrap">
+            <span class="v19-bg-upg-txt">Part <strong id="v19-bg-upg-count">0/4</strong></span>
             <span class="v19-bg-upg-dots" id="v19-bg-upg-dots">
               <span class="v19-bg-udot"></span><span class="v19-bg-udot"></span><span class="v19-bg-udot"></span><span class="v19-bg-udot"></span>
             </span>
@@ -1717,9 +1786,8 @@
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.76 4.84 4.96 3.05 3.55 4.46l1.79 1.79 1.42-1.41zM1 10.5h3v2H1v-2zm10-9.95h2V3.5h-2V.55zm7.45 3.91-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zM17.24 18.16l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5h3v2h-3v-2zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 14h2v2.95h-2V19.5zm-7.45-1.91 1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></svg>
                 <span>CUACA JALAN MELATI</span>
               </div>
-              <span id="soc-wx-summary">Cuaca Cerah · Kondisi jalan normal &amp; nyaman untuk aktivitas.</span>
+              <span id="soc-wx-summary">Cerah · Normal</span>
             </div>
-            <button type="button" class="v20-bento-btn is-blue" id="soc-wx-cycle-btn">Cek Prakiraan</button>
           </div>
           <div class="soc-event-box" id="soc-active-event-box"></div>
         </div>
@@ -1966,12 +2034,6 @@
         <div class="ss-list" id="ss-list"></div>
       </div>
     </div>
-    <div id="unbox-vignette" aria-hidden="true"></div>
-  <div id="unbox-reveal-banner" aria-live="polite">
-    <div class="ub-kicker"><span class="ub-dot"></span><span id="ub-kicker-txt">UNBOXING</span></div>
-    <div id="ub-title-txt" class="ub-title">Item</div>
-    <div id="ub-stat-txt" class="ub-stat">+Bonus</div>
-  </div>
   <div id="toast">Siap main!</div>
 
   <div id="phone-push-stack" aria-live="polite"></div>
@@ -2004,6 +2066,12 @@
       <img class="nota-ico-hotbar" data-nota-icon="hp" alt="HP Kos" width="28" height="28" />
       <span class="slot-label">HP Kos</span>
       <span class="slot-num">3</span>
+    </button>
+    <button class="hot-slot" id="slot-bag" title="Tas / Bagasi (B)">
+      <span class="kb-hud-dot" id="slot-bag-badge">0</span>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:#f8fafc;" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 13h8"/></svg>
+      <span class="slot-label">Tas</span>
+      <span class="slot-num">B</span>
     </button>
   </div>
 
@@ -2560,236 +2628,6 @@
                 </div>
               </main>
             </div>
-
-            <!-- APP 2: KOSMART WEB & PLN (Light E-Commerce Browser Storefront) -->
-            <div id="tab-shop" style="display:none; flex-direction:column; flex:1; min-height:0; height:100%;">
-              <div class="km-browser-bar">
-                <div class="km-nav-dots">
-                  <button type="button" id="km-nav-prev" class="km-nav-btn" title="Kategori Sebelumnya">‹</button>
-                  <button type="button" id="km-nav-next" class="km-nav-btn" title="Kategori Berikutnya">›</button>
-                  <button type="button" id="km-nav-refresh" class="km-nav-btn" title="Sinkronisasi Katalog">↻</button>
-                </div>
-                <div class="km-url-box"><span class="km-url-lock">HTTPS</span><span id="km-url-path">kosmart.id/belanja-kilat-kosan</span></div>
-                <div class="km-search-wrap">
-                  <input id="km-search-input" class="km-search-input" type="search" placeholder="Cari stok..." autocomplete="off" />
-                </div>
-                <div id="km-wallet-pill" class="km-wallet-pill">Rp 150.000</div>
-              </div>
-              <div class="km-store-scroll">
-                <div id="km-pc-tracker" class="deliv-tracker">
-                  <div class="deliv-trk-left"><span class="deliv-trk-dot"></span><span id="km-pc-trk-txt" class="deliv-trk-txt">Kurir KosExpress aktif</span></div>
-                  <span id="km-pc-trk-pill" class="deliv-trk-pill">OTW</span>
-                </div>
-                <div class="km-carousel" id="km-pc-carousel">
-                  <div class="km-car-track" id="km-pc-car-track"></div>
-                  <button type="button" class="km-car-arrow prev" id="km-pc-car-prev" aria-label="Banner Sebelumnya">&#8249;</button>
-                  <button type="button" class="km-car-arrow next" id="km-pc-car-next" aria-label="Banner Berikutnya">&#8250;</button>
-                  <div class="km-car-dots" id="km-pc-car-dots"></div>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e5e5e0;border-radius:10px;padding:10px 14px;margin-bottom:12px;">
-                  <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-                    <span style="font-size:11px;font-weight:800;color:#ea580c;white-space:nowrap;">PLN</span>
-                    <div class="km-pln-track" style="flex:1;max-width:180px;"><div id="km-kwh-bar" class="km-pln-fill" style="width:72%;"></div></div>
-                    <span id="km-kwh-badge" class="km-pln-badge ok">AMAN</span>
-                    <span id="km-kwh-stat" style="font-size:11px;font-weight:700;color:#27272a;white-space:nowrap;">Sisa 14.5 kWh</span>
-                  </div>
-                  <button class="km-buy-btn" style="padding:6px 12px;font-size:11px;cursor:pointer;white-space:nowrap;" data-buy="token">Token Rp 25rb</button>
-                </div>
-
-                <div class="km-cat-bar" style="flex-wrap:wrap;">
-                  <button class="km-cat-chip active" data-km-cat="all">Semua Stok</button>
-                  <button class="km-cat-chip" data-km-cat="pantry">Stok Cepat</button>
-                  <button class="km-cat-chip" data-km-cat="fridge">Isi Kulkas</button>
-                  <button class="km-cat-chip" data-km-cat="hardware">Hardware PC</button>
-                  <button class="km-cat-chip" data-km-cat="furniture">Furnitur</button>
-                  <button class="km-cat-chip" data-km-cat="decor">Dekorasi</button>
-                  <button class="km-cat-chip" data-km-cat="upgrade">Slot Lama</button>
-                </div>
-                <div id="km-upgrade-panel"></div>
-                <div id="km-eq-panel"></div>
-
-                <div class="km-prod-grid">
-                  <div class="km-prod-card" data-km-item-cat="pantry">
-                    <div class="km-prod-top">
-                      <div class="km-prod-ico" style="background:#fee2e2; color:#b91c1c;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M5 13h14"/><path d="M9 5v2M12 4v3M15 5v2"/></svg>
-                      </div>
-                      <div>
-                        <div class="km-prod-name">Nasi Padang Rendang</div>
-                        <div class="km-prod-sub">Antar Kilat • Maks. 3 di Meja (+55% Lapar, +12% Mood)</div>
-                      </div>
-                    </div>
-                    <div class="km-prod-bot">
-                      <div><span class="km-prod-price">Rp 22.000</span> <span class="km-prod-stock">Siap Antar</span></div>
-                      <button class="km-buy-btn" data-buy="warteg">+ Pesan</button>
-                    </div>
-                  </div>
-
-                  <div class="km-prod-card" data-km-item-cat="pantry">
-                    <div class="km-prod-top">
-                      <div class="km-prod-ico" style="background:#fef3c7; color:#d97706;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a1 1 0 0 1 1 1v1a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7v-1a1 1 0 0 1 1-1Z"/><path d="M8 7V4"/><path d="M12 7V3"/><path d="M16 7V4"/></svg>
-                      </div>
-                      <div>
-                        <div class="km-prod-name">Stok Mi Cup (+2 pcs)</div>
-                        <div class="km-prod-sub">Slot [1] • +38% Lapar, -5% Mood</div>
-                      </div>
-                    </div>
-                    <div class="km-prod-bot">
-                      <div><span class="km-prod-price">Rp 14.000</span> <span id="km-stk-mie" class="km-prod-stock">Stok 2</span></div>
-                      <button class="km-buy-btn" data-buy="mie">+ Beli</button>
-                    </div>
-                  </div>
-
-                  <div class="km-prod-card" data-km-item-cat="pantry">
-                    <div class="km-prod-top">
-                      <div class="km-prod-ico" style="background:#ffedd5; color:#9a3412;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>
-                      </div>
-                      <div>
-                        <div class="km-prod-name">Kopi Sachet (+2 pcs)</div>
-                        <div class="km-prod-sub">Slot [2] • +28% Energi, +5% Mood</div>
-                      </div>
-                    </div>
-                    <div class="km-prod-bot">
-                      <div><span class="km-prod-price">Rp 12.000</span> <span id="km-stk-kopi" class="km-prod-stock">Stok 2</span></div>
-                      <button class="km-buy-btn" data-buy="kopi">+ Beli</button>
-                    </div>
-                  </div>
-
-                  <div class="km-prod-card" data-km-item-cat="fridge">
-                    <div class="km-prod-top">
-                      <div class="km-prod-ico" style="background:#e0f2fe; color:#0284c7;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2h8l2 5v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7l2-5Z"/><line x1="6" y1="10" x2="18" y2="10"/></svg>
-                      </div>
-                      <div>
-                        <div class="km-prod-name">Susu UHT Dingin (+2)</div>
-                        <div class="km-prod-sub">Kulkas • Bahan Kopi Susu (+35% Energi)</div>
-                      </div>
-                    </div>
-                    <div class="km-prod-bot">
-                      <div><span class="km-prod-price">Rp 15.000</span> <span id="km-stk-susu" class="km-prod-stock">Stok 2</span></div>
-                      <button class="km-buy-btn" data-buy="susu">+ Beli</button>
-                    </div>
-                  </div>
-
-                  <div class="km-prod-card" data-km-item-cat="fridge">
-                    <div class="km-prod-top">
-                      <div class="km-prod-ico" style="background:#fef9c3; color:#ca8a04;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c4.4 0 7-3.6 7-8.5C19 7.8 15.5 2 12 2S5 7.8 5 13.5C5 18.4 7.6 22 12 22Z"/></svg>
-                      </div>
-                      <div>
-                        <div class="km-prod-name">Telur Segar (+3 Butir)</div>
-                        <div class="km-prod-sub">Kulkas • Bahan Mi Telur (+52% Lapar)</div>
-                      </div>
-                    </div>
-                    <div class="km-prod-bot">
-                      <div><span class="km-prod-price">Rp 16.000</span> <span id="km-stk-telur" class="km-prod-stock">Stok 3</span></div>
-                      <button class="km-buy-btn" data-buy="telur">+ Beli</button>
-                    </div>
-                  </div>
-
-                  <div class="km-prod-card" data-km-item-cat="fridge">
-                    <div class="km-prod-top">
-                      <div class="km-prod-ico" style="background:#fce7f3; color:#db2777;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
-                      </div>
-                      <div>
-                        <div class="km-prod-name">Camilan & Buah (+2)</div>
-                        <div class="km-prod-sub">Kulkas • Snack cepat (+22% Lapar, +8% Mood)</div>
-                      </div>
-                    </div>
-                    <div class="km-prod-bot">
-                      <div><span class="km-prod-price">Rp 14.000</span> <span id="km-stk-snack" class="km-prod-stock">Stok 2</span></div>
-                      <button class="km-buy-btn" data-buy="snack">+ Beli</button>
-                    </div>
-                  </div>
-                </div>
-                <div id="km-empty-search" class="km-empty-search" style="display:none;">Tidak ada produk yang cocok dengan pencarianmu.</div>
-              </div>
-              <div class="os-statusbar km-statusbar">
-                <span class="os-sb-item"><span class="os-live-dot amber"></span>KosExpress Ready</span>
-                <span class="os-sb-item" id="km-sb-fridge">Kulkas: 7 item</span>
-                <span class="os-sb-item right" id="km-sb-shown">6 produk ditampilkan</span>
-              </div>
-            </div>
-
-            <!-- APP 3: KOSPLAY LAUNCHER (Steam/Twitch Gaming & Streaming Hub) -->
-            <div id="tab-fun" style="display:none; flex-direction:column;">
-              <div class="kp-wrap">
-                <div class="kp-hero">
-                  <div>
-                    <div class="kp-hero-kicker">KosPlay Hub • Hiburan Malam</div>
-                    <div class="kp-hero-title">Isi Ulang Mood Sebelum Lembur</div>
-                    <div class="kp-hero-sub">Pilih sesi streaming santai atau push rank bareng squad di server Asia.</div>
-                  </div>
-                  <div class="kp-mood-box">
-                    <div class="kp-mood-row"><span>Mood Kamu</span><span id="kp-mood-val">80%</span></div>
-                    <div class="kp-mood-track">
-                      <div id="kp-mood-preview" class="kp-mood-preview" style="width:80%;"></div>
-                      <div id="kp-mood-bar" class="kp-mood-fill" style="width:80%;"></div>
-                    </div>
-                    <div id="kp-mood-hint" class="kp-mood-hint">Arahkan kursor ke aktivitas untuk pratinjau mood</div>
-                  </div>
-                </div>
-
-                <div class="kp-toolbar">
-                  <div class="kp-filter-group">
-                    <button type="button" class="kp-filter-btn active" data-kp-filter="all">Semua</button>
-                    <button type="button" class="kp-filter-btn" data-kp-filter="stream">Streaming</button>
-                    <button type="button" class="kp-filter-btn" data-kp-filter="ranked">Game Ranked</button>
-                  </div>
-                  <div class="kp-telemetry">
-                    <span class="kp-tel-pill"><span class="os-live-dot green"></span>Asia-SG 18ms</span>
-                    <span class="kp-tel-pill">Squad Online: 3</span>
-                  </div>
-                </div>
-
-                <div class="kp-cards">
-                  <div class="kp-card" data-kp-cat="stream" data-kp-boost="25">
-                    <div class="kp-cover stream">
-                      <span class="kp-badge">LIVE • 1080p 60FPS</span>
-                      <div class="kp-cover-title">KosTube & Stream</div>
-                    </div>
-                    <div class="kp-card-body">
-                      <div class="kp-desc">Nonton vlog setup meja, musik lo-fi, atau review gadget biar pikiran rileks.</div>
-                      <div class="kp-pills">
-                        <span class="kp-pill boost">+25% Mood</span>
-                        <span class="kp-pill">-8% Energi</span>
-                        <span class="kp-pill">-0.4 kWh</span>
-                        <span class="kp-pill">1 Jam</span>
-                      </div>
-                      <button class="kp-play-btn stream" data-fun="watch">Tonton Sekarang</button>
-                    </div>
-                  </div>
-
-                  <div class="kp-card" data-kp-cat="ranked" data-kp-boost="38">
-                    <div class="kp-cover ranked">
-                      <span class="kp-badge">RANKED • PLATINUM II</span>
-                      <div class="kp-cover-title">ValorKos Arena</div>
-                    </div>
-                    <div class="kp-card-body">
-                      <div class="kp-desc">Mabar competitive 5v5 pakai setup 240Hz baru. Adrenalin tinggi, mood langsung naik!</div>
-                      <div class="kp-pills">
-                        <span class="kp-pill boost">+38% Mood</span>
-                        <span class="kp-pill">-16% Energi</span>
-                        <span class="kp-pill">-0.8 kWh</span>
-                        <span class="kp-pill">1.5 Jam</span>
-                      </div>
-                      <button class="kp-play-btn ranked" data-fun="game">Play Ranked</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="os-statusbar kp-statusbar">
-                  <span class="os-sb-item"><span class="os-live-dot violet"></span>KosPlay Client v3.2</span>
-                  <span class="os-sb-item">Server: Asia-SG • 18ms</span>
-                  <span class="os-sb-item right">Audio: Stereo Ready</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div id="tab-sys" class="tab-pane" style="display:none; flex-direction:column; height:100%; overflow:hidden;">
-            <div id="this-pc-root" class="sys-app-wrap dark-ctx"></div>
           </div>
         </div>
       </div>
@@ -2852,7 +2690,7 @@
       <div class="cs-grid" id="cs-card-grid">
         <button type="button" class="cs-opt active" data-char="bang_udin">
           <div class="cs-portrait-wrap">
-            <img class="cs-portrait" src="./game-assets/images/img_69b0c7959d3673.webp" alt="Bang Udin" />
+            <img class="cs-portrait" src="./game-assets/images/avatar_bang_udin.webp" alt="Bang Udin" />
           </div>
           <span class="cs-badge">Klasik</span>
           <div class="cs-name">Bang Udin</div>
@@ -2864,7 +2702,7 @@
         </button>
         <button type="button" class="cs-opt" data-char="sawit_man">
           <div class="cs-portrait-wrap">
-            <img class="cs-portrait" src="./game-assets/images/img_b96f24d3a7dc76.webp" alt="Sawit Man" />
+            <img class="cs-portrait" src="./game-assets/images/avatar_sawit_man.webp" alt="Sawit Man" />
           </div>
           <span class="cs-badge">Karakter Baru</span>
           <div class="cs-name">Sawit Man</div>
@@ -2876,7 +2714,7 @@
         </button>
         <button type="button" class="cs-opt" data-char="legenda_owi">
           <div class="cs-portrait-wrap">
-            <img class="cs-portrait" src="./game-assets/images/img_0ff75904052d81.webp" alt="LegendaOwi" />
+            <img class="cs-portrait" src="./game-assets/images/avatar_legenda_owi.webp" alt="LegendaOwi" />
           </div>
           <span class="cs-badge">Karakter Baru</span>
           <div class="cs-name">LegendaOwi</div>
@@ -2887,7 +2725,8 @@
           </div>
         </button>
       </div>
-      <div class="cs-actions">
+      <div class="cs-actions" style="display:flex; gap:10px; justify-content:center; align-items:center;">
+        <button id="btn-char-back-menu" type="button">&larr; Menu</button>
         <button id="btn-char-next" type="button">Lanjut Pilih Mode &rarr;</button>
       </div>
     </div>
@@ -2905,36 +2744,36 @@
           <button type="button" class="diff-card" data-diff="easy">
             <div class="diff-card-top">
               <div class="diff-ico has-nota-art"><img class="nota-ico-diff" data-nota-icon="diff_easy" alt="Easy" width="34" height="34" /></div>
-              <div class="diff-card-title"><span>Anak Magang Dibayarin Ortu</span><span class="diff-card-tag">EASY</span></div>
+              <div class="diff-card-title"><span>Anak Magang Dibayarin Ortu</span><span class="diff-card-tag">Easy</span></div>
             </div>
             <div class="diff-stats-grid">
-              <div class="diff-stat-cell"><span>Saldo</span><strong>Rp 300rb</strong></div>
+              <div class="diff-stat-cell"><span>Saldo</span><strong>Rp 650rb</strong></div>
               <div class="diff-stat-cell"><span>Sewa/7H</span><strong>Rp 350rb</strong></div>
-              <div class="diff-stat-cell"><span>Listrik</span><strong>18.0 kWh</strong></div>
+              <div class="diff-stat-cell"><span>Listrik</span><strong>10.0 kWh</strong></div>
               <div class="diff-stat-cell"><span>Laju</span><strong>0.72×</strong></div>
             </div>
           </button>
           <button type="button" class="diff-card active" data-diff="normal">
             <div class="diff-card-top">
               <div class="diff-ico has-nota-art"><img class="nota-ico-diff" data-nota-icon="diff_normal" alt="Normal" width="34" height="34" /></div>
-              <div class="diff-card-title"><span>Pejuang UMR Tanggal Tua</span><span class="diff-card-tag">NORMAL</span></div>
+              <div class="diff-card-title"><span>Pejuang UMR Tanggal Tua</span><span class="diff-card-tag">Normal</span></div>
             </div>
             <div class="diff-stats-grid">
-              <div class="diff-stat-cell"><span>Saldo</span><strong>Rp 150rb</strong></div>
+              <div class="diff-stat-cell"><span>Saldo</span><strong>Rp 350rb</strong></div>
               <div class="diff-stat-cell"><span>Sewa/7H</span><strong>Rp 500rb</strong></div>
-              <div class="diff-stat-cell"><span>Listrik</span><strong>14.5 kWh</strong></div>
+              <div class="diff-stat-cell"><span>Listrik</span><strong>6.5 kWh</strong></div>
               <div class="diff-stat-cell"><span>Laju</span><strong>1.00×</strong></div>
             </div>
           </button>
           <button type="button" class="diff-card" data-diff="hardcore">
             <div class="diff-card-top">
               <div class="diff-ico has-nota-art"><img class="nota-ico-diff" data-nota-icon="diff_hardcore" alt="Hardcore" width="34" height="34" /></div>
-              <div class="diff-card-title"><span>Fresh Graduate Banyak Cicilan</span><span class="diff-card-tag">HARDCORE</span></div>
+              <div class="diff-card-title"><span>Fresh Graduate Banyak Cicilan</span><span class="diff-card-tag">Hardcore</span></div>
             </div>
             <div class="diff-stats-grid">
-              <div class="diff-stat-cell"><span>Saldo</span><strong>Rp 75rb</strong></div>
-              <div class="diff-stat-cell"><span>Cicilan/7H</span><strong>Rp 750rb</strong></div>
-              <div class="diff-stat-cell"><span>Listrik</span><strong>11.0 kWh</strong></div>
+              <div class="diff-stat-cell"><span>Saldo</span><strong>Rp 150rb</strong></div>
+              <div class="diff-stat-cell"><span>Sewa/7H</span><strong>Rp 750rb</strong></div>
+              <div class="diff-stat-cell"><span>Listrik</span><strong>4.5 kWh</strong></div>
               <div class="diff-stat-cell"><span>Laju</span><strong>1.32×</strong></div>
             </div>
           </button>

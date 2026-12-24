@@ -1,0 +1,1242 @@
+{
+  "pack": "Anak Kos Survival Simulator — Complete CC0 SFX & Ambience Pack",
+  "license": "CC0 1.0 Universal / Public Domain (No attribution required)",
+  "sourceRepo": "https://github.com/Robj1925/free-sfx-library",
+  "totalFiles": 137,
+  "totalBytes": 8775905,
+  "files": [
+    {
+      "id": "alerts/achievement",
+      "file": "alerts/achievement.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 1.229,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 17456
+    },
+    {
+      "id": "alerts/alarm_loop",
+      "file": "alerts/alarm_loop.ogg",
+      "category": "alerts",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.683,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 22650
+    },
+    {
+      "id": "alerts/game_over",
+      "file": "alerts/game_over.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 2.156,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 28564
+    },
+    {
+      "id": "alerts/heal",
+      "file": "alerts/heal.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 1.798,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 20825
+    },
+    {
+      "id": "alerts/heartbeat",
+      "file": "alerts/heartbeat.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 0.339,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6620
+    },
+    {
+      "id": "alerts/level_up",
+      "file": "alerts/level_up.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 1.436,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 20194
+    },
+    {
+      "id": "alerts/lose",
+      "file": "alerts/lose.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 0.8,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11817
+    },
+    {
+      "id": "alerts/low_health",
+      "file": "alerts/low_health.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 0.263,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6578
+    },
+    {
+      "id": "alerts/police_siren",
+      "file": "alerts/police_siren.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 1.299,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 19652
+    },
+    {
+      "id": "alerts/timer_done",
+      "file": "alerts/timer_done.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 0.547,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 10394
+    },
+    {
+      "id": "alerts/unlock",
+      "file": "alerts/unlock.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 1.128,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 16085
+    },
+    {
+      "id": "alerts/victory",
+      "file": "alerts/victory.ogg",
+      "category": "alerts",
+      "source": "plinkfx",
+      "duration_s": 1.476,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 20011
+    },
+    {
+      "id": "ambience/bird_chirp",
+      "file": "ambience/bird_chirp.ogg",
+      "category": "ambience",
+      "source": "plinkfx",
+      "duration_s": 0.699,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 10362
+    },
+    {
+      "id": "ambience/cat_meow",
+      "file": "ambience/cat_meow.ogg",
+      "category": "ambience",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11411
+    },
+    {
+      "id": "ambience/city_day_loop",
+      "file": "ambience/city_day_loop.ogg",
+      "category": "ambience",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 1036996
+    },
+    {
+      "id": "ambience/city_night_loop",
+      "file": "ambience/city_night_loop.ogg",
+      "category": "ambience",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 396794
+    },
+    {
+      "id": "ambience/dog_bark",
+      "file": "ambience/dog_bark.ogg",
+      "category": "ambience",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 13240
+    },
+    {
+      "id": "ambience/eerie_night_loop",
+      "file": "ambience/eerie_night_loop.ogg",
+      "category": "ambience",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 845646
+    },
+    {
+      "id": "ambience/eerie_wind_loop",
+      "file": "ambience/eerie_wind_loop.ogg",
+      "category": "ambience",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 458953
+    },
+    {
+      "id": "ambience/frog_croak",
+      "file": "ambience/frog_croak.ogg",
+      "category": "ambience",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 7798
+    },
+    {
+      "id": "ambience/rain_heavy_loop",
+      "file": "ambience/rain_heavy_loop.ogg",
+      "category": "ambience",
+      "source": "plinkfx",
+      "duration_s": 3,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 36759
+    },
+    {
+      "id": "ambience/rain_loop",
+      "file": "ambience/rain_loop.ogg",
+      "category": "ambience",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 3.991,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 189015
+    },
+    {
+      "id": "ambience/room_tone_bedroom",
+      "file": "ambience/room_tone_bedroom.ogg",
+      "category": "ambience",
+      "source": "barty-motion-graphics",
+      "duration_s": 20,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 170176
+    },
+    {
+      "id": "ambience/thunder_crack",
+      "file": "ambience/thunder_crack.ogg",
+      "category": "ambience",
+      "source": "plinkfx",
+      "duration_s": 2.545,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 27567
+    },
+    {
+      "id": "ambience/thunder_far",
+      "file": "ambience/thunder_far.ogg",
+      "category": "ambience",
+      "source": "plinkfx",
+      "duration_s": 3.021,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 28944
+    },
+    {
+      "id": "ambience/water_drops",
+      "file": "ambience/water_drops.ogg",
+      "category": "ambience",
+      "source": "redeclipse-ambience",
+      "duration_s": 12.064,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 110520
+    },
+    {
+      "id": "ambience/wind_loop",
+      "file": "ambience/wind_loop.ogg",
+      "category": "ambience",
+      "source": "plinkfx",
+      "duration_s": 3,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 36201
+    },
+    {
+      "id": "combat/block",
+      "file": "combat/block.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.735,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11939
+    },
+    {
+      "id": "combat/body_fall",
+      "file": "combat/body_fall.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.761,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11289
+    },
+    {
+      "id": "combat/hit_crit",
+      "file": "combat/hit_crit.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.816,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 12470
+    },
+    {
+      "id": "combat/hit_heavy",
+      "file": "combat/hit_heavy.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.979,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 13245
+    },
+    {
+      "id": "combat/hurt",
+      "file": "combat/hurt.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.198,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6375
+    },
+    {
+      "id": "combat/impact_punch_heavy",
+      "file": "combat/impact_punch_heavy.ogg",
+      "category": "combat",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.649,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11617
+    },
+    {
+      "id": "combat/impact_punch_med",
+      "file": "combat/impact_punch_med.ogg",
+      "category": "combat",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.431,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 8800
+    },
+    {
+      "id": "combat/kick_1",
+      "file": "combat/kick_1.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.237,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6319
+    },
+    {
+      "id": "combat/kick_2",
+      "file": "combat/kick_2.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.236,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6268
+    },
+    {
+      "id": "combat/punch_1",
+      "file": "combat/punch_1.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.671,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 10422
+    },
+    {
+      "id": "combat/punch_2",
+      "file": "combat/punch_2.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.664,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 10331
+    },
+    {
+      "id": "combat/slap",
+      "file": "combat/slap.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.546,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 9703
+    },
+    {
+      "id": "combat/swing",
+      "file": "combat/swing.ogg",
+      "category": "combat",
+      "source": "plinkfx",
+      "duration_s": 0.316,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 7769
+    },
+    {
+      "id": "cooking/bottle_plop",
+      "file": "cooking/bottle_plop.wav",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 1.492,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 263232
+    },
+    {
+      "id": "cooking/bubble",
+      "file": "cooking/bubble.ogg",
+      "category": "cooking",
+      "source": "plinkfx",
+      "duration_s": 0.288,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6369
+    },
+    {
+      "id": "cooking/can_open_tab",
+      "file": "cooking/can_open_tab.wav",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 1.182,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 208524
+    },
+    {
+      "id": "cooking/chop",
+      "file": "cooking/chop.ogg",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.24,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 9370
+    },
+    {
+      "id": "cooking/drink_1",
+      "file": "cooking/drink_1.ogg",
+      "category": "cooking",
+      "source": "plinkfx",
+      "duration_s": 0.717,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 10569
+    },
+    {
+      "id": "cooking/eat_1",
+      "file": "cooking/eat_1.ogg",
+      "category": "cooking",
+      "source": "plinkfx",
+      "duration_s": 0.262,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6562
+    },
+    {
+      "id": "cooking/eat_2",
+      "file": "cooking/eat_2.ogg",
+      "category": "cooking",
+      "source": "plinkfx",
+      "duration_s": 0.258,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6707
+    },
+    {
+      "id": "cooking/ignite",
+      "file": "cooking/ignite.ogg",
+      "category": "cooking",
+      "source": "plinkfx",
+      "duration_s": 0.672,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 12308
+    },
+    {
+      "id": "cooking/knife_slice",
+      "file": "cooking/knife_slice.ogg",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.6,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 15532
+    },
+    {
+      "id": "cooking/plate_light",
+      "file": "cooking/plate_light.ogg",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.542,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 10474
+    },
+    {
+      "id": "cooking/plate_medium",
+      "file": "cooking/plate_medium.ogg",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.609,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 10921
+    },
+    {
+      "id": "cooking/pot_metal_1",
+      "file": "cooking/pot_metal_1.ogg",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 1.46,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 31619
+    },
+    {
+      "id": "cooking/pot_metal_2",
+      "file": "cooking/pot_metal_2.ogg",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.938,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 22471
+    },
+    {
+      "id": "cooking/water_boiling_loop",
+      "file": "cooking/water_boiling_loop.ogg",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 4.492,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 208960
+    },
+    {
+      "id": "cooking/water_flowing_loop",
+      "file": "cooking/water_flowing_loop.ogg",
+      "category": "cooking",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 1.883,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 74344
+    },
+    {
+      "id": "horror/chains_rattle",
+      "file": "horror/chains_rattle.ogg",
+      "category": "horror",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 19070
+    },
+    {
+      "id": "horror/dread_drone",
+      "file": "horror/dread_drone.ogg",
+      "category": "horror",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 28742
+    },
+    {
+      "id": "horror/ghost_moan",
+      "file": "horror/ghost_moan.ogg",
+      "category": "horror",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 24747
+    },
+    {
+      "id": "horror/horror_sting",
+      "file": "horror/horror_sting.ogg",
+      "category": "horror",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 30629
+    },
+    {
+      "id": "horror/music_box",
+      "file": "horror/music_box.ogg",
+      "category": "horror",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 28885
+    },
+    {
+      "id": "horror/whisper",
+      "file": "horror/whisper.ogg",
+      "category": "horror",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 20690
+    },
+    {
+      "id": "money/cash_notes",
+      "file": "money/cash_notes.wav",
+      "category": "money",
+      "source": "sfx-kit",
+      "duration_s": 0.807,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 116470
+    },
+    {
+      "id": "money/cash_register",
+      "file": "money/cash_register.wav",
+      "category": "money",
+      "source": "sfx-kit",
+      "duration_s": 0.911,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 131450
+    },
+    {
+      "id": "money/coin_1",
+      "file": "money/coin_1.ogg",
+      "category": "money",
+      "source": "plinkfx",
+      "duration_s": 0.664,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11144
+    },
+    {
+      "id": "money/coin_bag",
+      "file": "money/coin_bag.ogg",
+      "category": "money",
+      "source": "plinkfx",
+      "duration_s": 0.728,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 12301
+    },
+    {
+      "id": "money/coin_double",
+      "file": "money/coin_double.ogg",
+      "category": "money",
+      "source": "plinkfx",
+      "duration_s": 0.765,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 12595
+    },
+    {
+      "id": "money/coins_handle",
+      "file": "money/coins_handle.ogg",
+      "category": "money",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.846,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 25394
+    },
+    {
+      "id": "money/doorbell",
+      "file": "money/doorbell.wav",
+      "category": "money",
+      "source": "sfx-kit",
+      "duration_s": 1.712,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 246722
+    },
+    {
+      "id": "money/ka_ching",
+      "file": "money/ka_ching.ogg",
+      "category": "money",
+      "source": "plinkfx",
+      "duration_s": 0.777,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11229
+    },
+    {
+      "id": "money/pickup_item",
+      "file": "money/pickup_item.ogg",
+      "category": "money",
+      "source": "plinkfx",
+      "duration_s": 0.141,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 5772
+    },
+    {
+      "id": "money/plastic_bag",
+      "file": "money/plastic_bag.wav",
+      "category": "money",
+      "source": "sfx-kit",
+      "duration_s": 0.407,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 58806
+    },
+    {
+      "id": "money/plastic_touch",
+      "file": "money/plastic_touch.wav",
+      "category": "money",
+      "source": "sfx-kit",
+      "duration_s": 0.079,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11502
+    },
+    {
+      "id": "money/qris_card_tap",
+      "file": "money/qris_card_tap.wav",
+      "category": "money",
+      "source": "sfx-kit",
+      "duration_s": 0.274,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 39578
+    },
+    {
+      "id": "money/qris_chime",
+      "file": "money/qris_chime.ogg",
+      "category": "money",
+      "source": "plinkfx",
+      "duration_s": 0.957,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11772
+    },
+    {
+      "id": "money/shop_bell",
+      "file": "money/shop_bell.wav",
+      "category": "money",
+      "source": "sfx-kit",
+      "duration_s": 1.415,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 203882
+    },
+    {
+      "id": "music/lofi_chill",
+      "file": "music/lofi_chill.mp3",
+      "category": "music",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 1487561
+    },
+    {
+      "id": "room/ac_fan_loop",
+      "file": "room/ac_fan_loop.ogg",
+      "category": "room",
+      "source": "free-sfx-library (CC0 1.0)",
+      "duration_s": null,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 274225
+    },
+    {
+      "id": "room/bed_creak",
+      "file": "room/bed_creak.ogg",
+      "category": "room",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.83,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 19012
+    },
+    {
+      "id": "room/cloth_1",
+      "file": "room/cloth_1.ogg",
+      "category": "room",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.661,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 16508
+    },
+    {
+      "id": "room/cloth_2",
+      "file": "room/cloth_2.ogg",
+      "category": "room",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.415,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 11787
+    },
+    {
+      "id": "room/door_close",
+      "file": "room/door_close.ogg",
+      "category": "room",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.675,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 18564
+    },
+    {
+      "id": "room/door_creak",
+      "file": "room/door_creak.ogg",
+      "category": "room",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.661,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 15761
+    },
+    {
+      "id": "room/door_open",
+      "file": "room/door_open.ogg",
+      "category": "room",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.919,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 22848
+    },
+    {
+      "id": "room/glass_clink",
+      "file": "room/glass_clink.wav",
+      "category": "room",
+      "source": "jinglescript-sfx",
+      "duration_s": 0.433,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 41636
+    },
+    {
+      "id": "room/lock_open",
+      "file": "room/lock_open.ogg",
+      "category": "room",
+      "source": "plinkfx",
+      "duration_s": 0.147,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 5603
+    },
+    {
+      "id": "room/locked",
+      "file": "room/locked.ogg",
+      "category": "room",
+      "source": "plinkfx",
+      "duration_s": 0.251,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 7627
+    },
+    {
+      "id": "room/step_carpet",
+      "file": "room/step_carpet.ogg",
+      "category": "room",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.145,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6353
+    },
+    {
+      "id": "room/step_concrete_1",
+      "file": "room/step_concrete_1.ogg",
+      "category": "room",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.106,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 5808
+    },
+    {
+      "id": "room/step_concrete_2",
+      "file": "room/step_concrete_2.ogg",
+      "category": "room",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.108,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6308
+    },
+    {
+      "id": "room/step_water",
+      "file": "room/step_water.ogg",
+      "category": "room",
+      "source": "plinkfx",
+      "duration_s": 0.153,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6014
+    },
+    {
+      "id": "room/step_wood_1",
+      "file": "room/step_wood_1.ogg",
+      "category": "room",
+      "source": "plinkfx",
+      "duration_s": 0.217,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6301
+    },
+    {
+      "id": "room/step_wood_2",
+      "file": "room/step_wood_2.ogg",
+      "category": "room",
+      "source": "plinkfx",
+      "duration_s": 0.215,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6303
+    },
+    {
+      "id": "room/switch_heavy",
+      "file": "room/switch_heavy.wav",
+      "category": "room",
+      "source": "sfx-kit",
+      "duration_s": 0.099,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 14390
+    },
+    {
+      "id": "room/switch_light",
+      "file": "room/switch_light.wav",
+      "category": "room",
+      "source": "sfx-kit",
+      "duration_s": 0.032,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 4814
+    },
+    {
+      "id": "room/zip_bag",
+      "file": "room/zip_bag.wav",
+      "category": "room",
+      "source": "sfx-kit",
+      "duration_s": 0.611,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 88172
+    },
+    {
+      "id": "ui/back",
+      "file": "ui/back.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.064,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6997
+    },
+    {
+      "id": "ui/book_close",
+      "file": "ui/book_close.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.231,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 9292
+    },
+    {
+      "id": "ui/book_flip",
+      "file": "ui/book_flip.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.769,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 18248
+    },
+    {
+      "id": "ui/book_open",
+      "file": "ui/book_open.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.154,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 8273
+    },
+    {
+      "id": "ui/click_soft",
+      "file": "ui/click_soft.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.01,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 4275
+    },
+    {
+      "id": "ui/click",
+      "file": "ui/click.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.1,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 4876
+    },
+    {
+      "id": "ui/close",
+      "file": "ui/close.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.148,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 9915
+    },
+    {
+      "id": "ui/confirm_bright",
+      "file": "ui/confirm_bright.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.539,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 14169
+    },
+    {
+      "id": "ui/confirm",
+      "file": "ui/confirm.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.29,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 8968
+    },
+    {
+      "id": "ui/error",
+      "file": "ui/error.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.165,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 7373
+    },
+    {
+      "id": "ui/keyboard_typing",
+      "file": "ui/keyboard_typing.wav",
+      "category": "ui",
+      "source": "sfx-kit",
+      "duration_s": 0.788,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 113682
+    },
+    {
+      "id": "ui/message_send",
+      "file": "ui/message_send.ogg",
+      "category": "ui",
+      "source": "plinkfx",
+      "duration_s": 0.129,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 5815
+    },
+    {
+      "id": "ui/notify_ping",
+      "file": "ui/notify_ping.ogg",
+      "category": "ui",
+      "source": "plinkfx",
+      "duration_s": 0.977,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 12464
+    },
+    {
+      "id": "ui/notify_pop",
+      "file": "ui/notify_pop.ogg",
+      "category": "ui",
+      "source": "plinkfx",
+      "duration_s": 0.674,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 10191
+    },
+    {
+      "id": "ui/notify_soft",
+      "file": "ui/notify_soft.ogg",
+      "category": "ui",
+      "source": "barty-motion-graphics",
+      "duration_s": 0.695,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 14581
+    },
+    {
+      "id": "ui/open",
+      "file": "ui/open.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.148,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 9834
+    },
+    {
+      "id": "ui/phone_ring",
+      "file": "ui/phone_ring.wav",
+      "category": "ui",
+      "source": "sfx-kit",
+      "duration_s": 2.079,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 299500
+    },
+    {
+      "id": "ui/phone_vibrate",
+      "file": "ui/phone_vibrate.wav",
+      "category": "ui",
+      "source": "sfx-kit",
+      "duration_s": 0.344,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 49662
+    },
+    {
+      "id": "ui/pop",
+      "file": "ui/pop.ogg",
+      "category": "ui",
+      "source": "plinkfx",
+      "duration_s": 0.067,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 4575
+    },
+    {
+      "id": "ui/select",
+      "file": "ui/select.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.043,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 5468
+    },
+    {
+      "id": "ui/swipe",
+      "file": "ui/swipe.ogg",
+      "category": "ui",
+      "source": "plinkfx",
+      "duration_s": 0.138,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 5930
+    },
+    {
+      "id": "ui/switch",
+      "file": "ui/switch.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.618,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6753
+    },
+    {
+      "id": "ui/tick",
+      "file": "ui/tick.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.023,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 4497
+    },
+    {
+      "id": "ui/toggle_off",
+      "file": "ui/toggle_off.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.139,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 8056
+    },
+    {
+      "id": "ui/toggle_on",
+      "file": "ui/toggle_on.ogg",
+      "category": "ui",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 0.139,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 7369
+    },
+    {
+      "id": "ui/trash",
+      "file": "ui/trash.ogg",
+      "category": "ui",
+      "source": "plinkfx",
+      "duration_s": 0.251,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 7571
+    },
+    {
+      "id": "ui/type_key",
+      "file": "ui/type_key.ogg",
+      "category": "ui",
+      "source": "plinkfx",
+      "duration_s": 0.031,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 4774
+    },
+    {
+      "id": "vehicles/boost_nos",
+      "file": "vehicles/boost_nos.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.728,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 12705
+    },
+    {
+      "id": "vehicles/car_crash",
+      "file": "vehicles/car_crash.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.906,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 15038
+    },
+    {
+      "id": "vehicles/car_horn",
+      "file": "vehicles/car_horn.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.39,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 9895
+    },
+    {
+      "id": "vehicles/countdown_go",
+      "file": "vehicles/countdown_go.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.49,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 8258
+    },
+    {
+      "id": "vehicles/engine_idle_loop",
+      "file": "vehicles/engine_idle_loop.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 3,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 23614
+    },
+    {
+      "id": "vehicles/engine_rev_1",
+      "file": "vehicles/engine_rev_1.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.817,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 24279
+    },
+    {
+      "id": "vehicles/engine_rev_2",
+      "file": "vehicles/engine_rev_2.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.848,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 25092
+    },
+    {
+      "id": "vehicles/engine_start",
+      "file": "vehicles/engine_start.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 1.268,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 19018
+    },
+    {
+      "id": "vehicles/fuel_pump_loop",
+      "file": "vehicles/fuel_pump_loop.ogg",
+      "category": "vehicles",
+      "source": "lavender-cc0-sounds",
+      "duration_s": 3.103,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 119419
+    },
+    {
+      "id": "vehicles/garage_machine",
+      "file": "vehicles/garage_machine.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 1.089,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 14685
+    },
+    {
+      "id": "vehicles/metal_clang",
+      "file": "vehicles/metal_clang.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.975,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 13851
+    },
+    {
+      "id": "vehicles/race_light",
+      "file": "vehicles/race_light.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.232,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 6223
+    },
+    {
+      "id": "vehicles/ratchet_heavy",
+      "file": "vehicles/ratchet_heavy.wav",
+      "category": "vehicles",
+      "source": "sfx-kit",
+      "duration_s": 0.532,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 76816
+    },
+    {
+      "id": "vehicles/ratchet_wrench",
+      "file": "vehicles/ratchet_wrench.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.292,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 8627
+    },
+    {
+      "id": "vehicles/tire_screech",
+      "file": "vehicles/tire_screech.ogg",
+      "category": "vehicles",
+      "source": "plinkfx",
+      "duration_s": 0.736,
+      "license": "CC0 1.0 / Public Domain",
+      "bytes": 12565
+    }
+  ]
+}

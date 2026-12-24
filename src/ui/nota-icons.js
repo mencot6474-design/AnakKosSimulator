@@ -4,20 +4,21 @@
     window.NOTA_CUSTOM_ICONS = {"kresek": "./game-assets/images/img_37dfbf243f2136.webp", "mi_cup": "./game-assets/images/img_d4562220f21d9f.webp", "kopi": "./game-assets/images/img_38dfc9c92edbcf.webp", "hp": "./game-assets/images/img_93b84628780bf9.webp", "energi": "./game-assets/images/img_32acf78b94029c.webp", "lapar": "./game-assets/images/img_eaa9df2d57cdf8.webp", "mood": "./game-assets/images/img_23bccc417df188.webp", "bersih": "./game-assets/images/img_8f60a5e5ccaf0d.webp", "kwh": "./game-assets/images/img_fc3cf037a40999.webp", "app_kosmart": "./game-assets/images/img_742c190be83069.webp", "app_kosjek": "./game-assets/images/img_94a36ffeac0612.webp", "app_kospay": "./game-assets/images/img_98ecaaaf3b004b.webp", "app_whatup": "./game-assets/images/img_93dad90d7bd4ef.webp", "app_snapkos": "./game-assets/images/img_acd316bae095fc.webp", "app_galeri": "./game-assets/images/img_e7138c3a4fe9ab.webp", "app_kondisi": "./game-assets/images/img_163ce6de0f6667.webp", "app_smartkos": "./game-assets/images/img_c5bd5ad3b55321.webp", "app_kosfeed": "./game-assets/images/img_84ad95e458c878.webp", "app_kamar": "./game-assets/images/img_7782a2e60775e3.webp", "app_setelan": "./game-assets/images/img_9dc961f57a137a.webp", "fridge_water": "./game-assets/images/img_ccae8c51c0f44b.webp", "fridge_susu": "./game-assets/images/img_f0b201ee179b4d.webp", "fridge_telur": "./game-assets/images/img_7db97c63d1a054.webp", "fridge_snack": "./game-assets/images/img_e8a2abb7f6cf4e.webp", "pc_work": "./game-assets/images/img_b02a2030dac9e9.webp", "pc_shop": "./game-assets/images/img_cea070e64aaea3.webp", "pc_sys": "./game-assets/images/img_2d8e35b75ced65.webp", "pc_fun": "./game-assets/images/img_75b1cb7cb3385f.webp", "pc_exit": "./game-assets/images/img_94df5c7c820646.webp", "job_data": "./game-assets/images/img_850c72f10b9238.webp", "job_banner": "./game-assets/images/img_cf385674320a94.webp", "job_code": "./game-assets/images/img_a3aca9d261e916.webp", "sk_lamps": "./game-assets/images/img_3b8f1fe56d6cc0.webp", "sk_ac": "./game-assets/images/img_8091969d981c75.webp", "sk_curtain": "./game-assets/images/img_c9f9002790da40.webp", "sk_kdoor": "./game-assets/images/img_54dc28c3095c9a.webp", "sk_stove": "./game-assets/images/img_fbf03d2a0e90e2.webp", "diff_easy": "./game-assets/images/img_9955e837b0d350.webp", "diff_normal": "./game-assets/images/img_81b479220d2a90.webp", "diff_hardcore": "./game-assets/images/img_18d6c79674d50c.webp"};
     
     window.NOTA_CUSTOM_BANNERS = {"kulkas": "./game-assets/images/img_85e88ddf868be5.webp", "dapur": "./game-assets/images/img_2ee0954efe9797.webp", "upgrade": "./game-assets/images/img_80cdebc2021dc3.webp"};
-          if (typeof KOS_ART !== 'undefined' && KOS_ART && KOS_ART.icons && window.NOTA_PRODUCT_SPRITES) {
-        ['warteg','mie','kopi','susu','telur','snack','token'].forEach(function(k) {
-          if (window.NOTA_PRODUCT_SPRITES[k]) KOS_ART.icons[k] = window.NOTA_PRODUCT_SPRITES[k];
-        });
-      }
-if (typeof KOS_ART !== 'undefined' && KOS_ART && KOS_ART.banners) {
-      KOS_ART.banners.kulkas = window.NOTA_CUSTOM_BANNERS.kulkas;
-      KOS_ART.banners.susu = window.NOTA_CUSTOM_BANNERS.kulkas;
-      KOS_ART.banners.dapur = window.NOTA_CUSTOM_BANNERS.dapur;
-      KOS_ART.banners.kopi = window.NOTA_CUSTOM_BANNERS.dapur;
-      KOS_ART.banners.upgrade = window.NOTA_CUSTOM_BANNERS.upgrade;
-      KOS_ART.banners.hardware = window.NOTA_CUSTOM_BANNERS.upgrade;
-      KOS_ART.banners.furniture = window.NOTA_CUSTOM_BANNERS.upgrade;
-      KOS_ART.banners.decor = window.NOTA_CUSTOM_BANNERS.upgrade;
+    const _kosArt = (window.KosState && window.KosState.KOS_ART) ? window.KosState.KOS_ART : null;
+    if (_kosArt && _kosArt.icons && window.NOTA_PRODUCT_SPRITES) {
+      ['warteg','mie','kopi','susu','telur','snack','token'].forEach(function(k) {
+        if (window.NOTA_PRODUCT_SPRITES[k]) _kosArt.icons[k] = window.NOTA_PRODUCT_SPRITES[k];
+      });
+    }
+    if (_kosArt && _kosArt.banners) {
+      _kosArt.banners.kulkas = window.NOTA_CUSTOM_BANNERS.kulkas;
+      _kosArt.banners.susu = window.NOTA_CUSTOM_BANNERS.kulkas;
+      _kosArt.banners.dapur = window.NOTA_CUSTOM_BANNERS.dapur;
+      _kosArt.banners.kopi = window.NOTA_CUSTOM_BANNERS.dapur;
+      _kosArt.banners.upgrade = window.NOTA_CUSTOM_BANNERS.upgrade;
+      _kosArt.banners.hardware = window.NOTA_CUSTOM_BANNERS.upgrade;
+      _kosArt.banners.furniture = window.NOTA_CUSTOM_BANNERS.upgrade;
+      _kosArt.banners.decor = window.NOTA_CUSTOM_BANNERS.upgrade;
     }
     (function applyNotaCustomIcons() {
       const hydrate = () => {
@@ -61,15 +62,18 @@ if (typeof KOS_ART !== 'undefined' && KOS_ART && KOS_ART.banners) {
     }
 
     function getSnapshot() {
-      const s = (typeof sim !== 'undefined' && sim) ? sim : {};
-      const kj = (typeof kosjekState !== 'undefined' && kosjekState) ? kosjekState : {};
-      const vs = (typeof vehicleState !== 'undefined' && vehicleState) ? vehicleState : {};
+      const G = window.KosState || {};
+      const s = G.sim || {};
+      const kj = G.kosjekState || {};
+      const vs = G.vehicleState || {};
       const eq = s.equipment || {};
       const dec = s.decor || {};
 
       const pantryTotal = (s.mie || 0) + (s.kopi || 0) + (s.susu || 0) + (s.telur || 0) + (s.snack || 0);
       const kosjekDone = kj.completedCount || 0;
-      const tuneUps = vs.tuneUps ? Object.values(vs.tuneUps).filter(Boolean).length : 0;
+      const tuneUps = (G.vehicleMods && typeof G.vehicleMods.getMaxUpgradeCountAcrossGarage === 'function')
+        ? G.vehicleMods.getMaxUpgradeCountAcrossGarage()
+        : (vs.tuneUps ? Object.values(vs.tuneUps).filter(Boolean).length : 0);
       const ownedHw = HW_IDS.filter(id => eq[id] && eq[id].owned).length;
       const installedHw = HW_IDS.filter(id => eq[id] && eq[id].installed).length;
       const installedDecor = DECOR_EQ_IDS.filter(id => eq[id] && eq[id].installed).length
@@ -160,10 +164,12 @@ if (typeof KOS_ART !== 'undefined' && KOS_ART && KOS_ART.banners) {
             if (emitToasts && !saved.notified[t.id]) {
               saved.notified[t.id] = true;
               persist();
-              if (typeof showToast === 'function') {
-                showToast(`Target Tercapai: "${t.label}"! Cek Buku Target [T]`);
+              const G = window.KosState || {};
+              if (typeof G.showToast === 'function') {
+                G.showToast(`Target Tercapai: "${t.label}"! Cek Buku Target [T]`);
               }
-              if (typeof playTone === 'function') playTone(660, 0.08, 'triangle', 0.05);
+              if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.confirm_bright', { vol: 0.8 });
+              else if (typeof G.playTone === 'function') G.playTone(660, 0.08, 'triangle', 0.05);
             }
           }
           return { id: t.id, label: t.label, ok, prog: t.prog(st) };
@@ -188,18 +194,23 @@ if (typeof KOS_ART !== 'undefined' && KOS_ART && KOS_ART.banners) {
       if (!entry || !entry.allDone || entry.claimed) return;
       saved.claimed[tierId] = true;
       persist();
-      if (typeof sim !== 'undefined' && sim) {
-        sim.money = (sim.money || 0) + entry.tier.reward;
-        sim.earnedToday = (sim.earnedToday || 0) + entry.tier.reward;
+      const G = window.KosState || {};
+      if (typeof G.earn === 'function') {
+        G.earn(entry.tier.reward, { to: 'bank', label: `Target · ${entry.tier.rankTitle}`, source: 'buku_target' });
+      } else if (G.sim) {
+        G.sim.money = (G.sim.money || 0) + entry.tier.reward;
+        G.sim.earnedToday = (G.sim.earnedToday || 0) + entry.tier.reward;
       }
-      if (typeof updateHUD === 'function') updateHUD();
-      if (typeof playTone === 'function') {
-        playTone(523, 0.08, 'triangle', 0.07);
-        setTimeout(() => playTone(659, 0.08, 'triangle', 0.07), 85);
-        setTimeout(() => playTone(784, 0.14, 'triangle', 0.08), 170);
+      if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play('alert.achievement', { vol: 0.95 });
+      } else if (typeof G.playTone === 'function') {
+        G.playTone(523, 0.08, 'triangle', 0.07);
+        setTimeout(() => G.playTone(659, 0.08, 'triangle', 0.07), 85);
+        setTimeout(() => G.playTone(784, 0.14, 'triangle', 0.08), 170);
       }
-      if (typeof showToast === 'function') {
-        showToast(`Stempel TUNTAS! Gelar "${entry.tier.rankTitle}" + ${fmtRpShort(entry.tier.reward)} masuk saldo!`);
+      if (typeof G.showToast === 'function') {
+        G.showToast(`Stempel TUNTAS! Gelar "${entry.tier.rankTitle}" + ${fmtRpShort(entry.tier.reward)} masuk saldo!`);
       }
       render();
     }
@@ -213,6 +224,11 @@ if (typeof KOS_ART !== 'undefined' && KOS_ART && KOS_ART.banners) {
       const fillEl = document.getElementById('bt-overall-fill');
       const txtEl = document.getElementById('bt-overall-txt');
       const listEl = document.getElementById('bt-tier-list');
+      const headingEl = document.querySelector('#buku-target-modal .bt-heading');
+      const _hero = (window.KosState && typeof window.KosState.getSelectedHeroName === 'function')
+        ? window.KosState.getSelectedHeroName()
+        : (window.KosHeroName || 'Bang Udin');
+      if (headingEl) headingEl.textContent = `Perjalanan ${_hero} (5 Jenjang)`;
 
       if (pill) pill.classList.toggle('has-claim', res.hasClaimable);
       if (lvEl) lvEl.textContent = res.activeTier.tier.code;
@@ -254,7 +270,30 @@ if (typeof KOS_ART !== 'undefined' && KOS_ART && KOS_ART.banners) {
               ${claimBtn}
             </div>
           `;
-        }).join('');
+        }).join('') + `
+          <div class="bt-tier">
+            <div class="bt-tier-head">
+              <span class="bt-tier-name">Update Mendatang · Road to Juragan Kos</span>
+              <span class="bt-tier-reward">SEGERA</span>
+            </div>
+            <div class="bt-tasks">
+              <div class="bt-task">
+                <span class="bt-task-left">
+                  <span class="bt-check"></span>
+                  <span class="bt-task-label">Beli Kos Melati 04 &amp; sewain kamar ke penyewa (Tunai / KPR Bank)</span>
+                </span>
+                <span class="bt-task-prog">Segera</span>
+              </div>
+              <div class="bt-task">
+                <span class="bt-task-left">
+                  <span class="bt-check"></span>
+                  <span class="bt-task-label">Zona 6: Kawasan Elite &amp; Kos Mewah Cabang 2</span>
+                </span>
+                <span class="bt-task-prog">Segera</span>
+              </div>
+            </div>
+          </div>
+        `;
 
         listEl.querySelectorAll('[data-bt-claim]').forEach((btn) => {
           btn.addEventListener('click', () => claimTier(btn.getAttribute('data-bt-claim')));
@@ -267,10 +306,16 @@ if (typeof KOS_ART !== 'undefined' && KOS_ART && KOS_ART.banners) {
       if (!m) return;
       render();
       m.classList.add('open');
+      const G = window.KosState || {};
+      if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.book_open', { vol: 0.9 });
     }
     function closeModal() {
       const m = document.getElementById('buku-target-modal');
-      if (m) m.classList.remove('open');
+      if (m && m.classList.contains('open')) {
+        m.classList.remove('open');
+        const G = window.KosState || {};
+        if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.book_close', { vol: 0.85 });
+      }
     }
     function toggleModal() {
       const m = document.getElementById('buku-target-modal');
@@ -290,26 +335,39 @@ if (typeof KOS_ART !== 'undefined' && KOS_ART && KOS_ART.banners) {
       });
     }
 
+    window.closeBukuTargetModal = closeModal;
+
     window.addEventListener('keydown', (ev) => {
       if (ev.repeat) return;
       const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (ev.target && ev.target.isContentEditable)) return;
+      const G = window.KosState || {};
       if (ev.key === 'Escape' && modal && modal.classList.contains('open')) {
+        const qris = document.getElementById('qris-pay-backdrop');
+        if (qris && qris.classList.contains('open')) return;
+        const bag = document.getElementById('kos-bag-backdrop');
+        if (bag && bag.classList.contains('open')) return;
+        if (G.phoneState && G.phoneState.open) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
         closeModal();
         return;
       }
       if ((ev.key === 't' || ev.key === 'T') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
-        const brawlOpen = document.getElementById('street-brawl-overlay')?.classList.contains('open');
+        const brawlOpen = !!(G.streetCombat && G.streetCombat.state && G.streetCombat.state.active);
         const pcOpen = document.getElementById('modal-pc')?.classList.contains('open');
-        if (!brawlOpen && !pcOpen) {
+        const liveBlocked = !!document.querySelector('#qris-pay-backdrop.open, #kos-bag-backdrop.open, #angkot-mg-root.open, #z5-drag-layer.open')
+          || !!(G.nyopetState && G.nyopetState.open);
+        if (!brawlOpen && !pcOpen && !liveBlocked) {
           ev.preventDefault();
           toggleModal();
         }
       }
     });
 
-    // Lightweight 1.2s live sync for pill + toast notifications (zero FPS impact)
+    // Lightweight 1.5s live sync for pill + toast notifications (paused when tab hidden or on menu)
     setInterval(() => {
+      if (document.hidden || document.body.classList.contains('kos-menu-open')) return;
       const res = evaluate(true);
       const pillEl = document.getElementById('buku-target-pill');
       const lvEl = document.getElementById('bt-pill-lv');

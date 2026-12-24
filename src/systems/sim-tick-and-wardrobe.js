@@ -4,6 +4,7 @@
 // ============================================================================
 
 import THREE from '../engine/three-globals.js';
+import { runBootPreloader } from '../core/boot-preloader.js';
 
 export function initSimTickAndWardrobe(G) {
   // Register hoisted shared functions on G
@@ -15,7 +16,7 @@ export function initSimTickAndWardrobe(G) {
   G.closeWardrobeModal = closeWardrobeModal;
 
     function tickSimulation(dt) {
-      // v17.0: Delivery unboxing, trash bloat, and 3D street ticks disabled
+      // v20.4: Cleanliness kept at 100 (manual trash/cleanliness loop disabled by scope cut)
       G.sim.cleanliness = 100;
       if (G.plnState.statusTimer > 0) {
         G.plnState.statusTimer = Math.max(0, G.plnState.statusTimer - dt);
@@ -32,6 +33,12 @@ export function initSimTickAndWardrobe(G) {
       }
       G.updateDiegeticPrompt();
       if (G.sim.paused) return;
+      // Pause survival drain & faint triggers during active minigames, QRIS scan, or eating cutscenes
+      const _inProtectedActivity = !!(
+        (G.kitchenCutscene && G.kitchenCutscene.active)
+        || (typeof document !== 'undefined' && document.querySelector('#z5-drag-layer.open, #angkot-mg-root.open, #qris-pay-backdrop.open'))
+      );
+      if (_inProtectedActivity) return;
 
       if (G.sim.faintCooldown > 0) G.sim.faintCooldown = Math.max(0, G.sim.faintCooldown - dt);
 
@@ -42,10 +49,14 @@ export function initSimTickAndWardrobe(G) {
       if (G.sim.minutes >= 24 * 60) {
         const _daysPassed = Math.floor(G.sim.minutes / (24 * 60));
         G.sim.minutes = G.sim.minutes % (24 * 60);
-        G.sim.day += _daysPassed;
-        G.sim.earnedToday = 0;
-        G.sim.spentToday = 0;
-        if (typeof G.resetMbgFreeQuota === 'function') G.resetMbgFreeQuota();
+        if (typeof G.onPassiveDayAdvance === 'function') {
+          G.onPassiveDayAdvance(_daysPassed);
+        } else {
+          G.sim.day += _daysPassed;
+          G.sim.earnedToday = 0;
+          G.sim.spentToday = 0;
+          if (typeof G.resetMbgFreeQuota === 'function') G.resetMbgFreeQuota();
+        }
       }
 
       // Drain survival stats gently (scaled by active difficulty)
@@ -53,9 +64,6 @@ export function initSimTickAndWardrobe(G) {
       G.sim.hunger = Math.max(0, G.sim.hunger - dt * 0.22 * _diff.decayMult);
       const _healthEnergyMult = G.sim.gastritis ? 1.45 : ((G.sim.vitaminDays || 0) > 0 ? 0.65 : 1.0);
       G.sim.energy = Math.max(0, G.sim.energy - dt * (G.charCtrl.isMoving ? 0.24 : 0.08) * _diff.decayMult * _healthEnergyMult);
-      const passiveCleanRate = 0.025 * _diff.decayMult;
-      const trashCleanRate = 0.22 * G.mealTrashSystem.trash.length;
-      G.sim.cleanliness = Math.max(0, G.sim.cleanliness - dt * (passiveCleanRate + trashCleanRate));
 
       // Kasbon overdue spam penagihan check
       if (G.sim.kasbon && G.sim.kasbon.active && G.sim.day > G.sim.kasbon.dueDay) {
@@ -88,7 +96,6 @@ export function initSimTickAndWardrobe(G) {
         G.triggerFaint(faintReason);
         return;
       }
-      const cleanMoodDelta = G.sim.cleanliness < 45 ? -0.14 : (G.sim.cleanliness >= 85 && G.mealTrashSystem.trash.length === 0 ? 0.04 : 0);
       const _burnoutDrain = G.sim.burnout ? 0.14 : 0;
       G.sim.mood = THREE.MathUtils.clamp(
         G.sim.mood + dt * ((G.sim.acOn ? 0.12 : -0.07) - _burnoutDrain) - (G.sim.hunger < 15 ? dt * 0.28 : 0),
@@ -106,9 +113,23 @@ export function initSimTickAndWardrobe(G) {
       if (G.sim.kwh <= 0) {
         const prevFresh = G.sim.fridgeFreshness;
         G.sim.fridgeFreshness = Math.max(0, G.sim.fridgeFreshness - dt * 1.4);
-        if (prevFresh > 0 && G.sim.fridgeFreshness <= 0 && (G.sim.susu > 0 || G.sim.telur > 0 || G.sim.snack > 0)) {
-          G.sim.susu = 0; G.sim.telur = 0; G.sim.snack = 0;
-          G.showToast('Listrik mati terlalu lama! Susu, Telur & Snack di kulkas basi!');
+        if (prevFresh > 0 && G.sim.fridgeFreshness <= 0) {
+          const SHELF_STABLE = new Set(['beras', 'minyak', 'mie', 'kopi', 'air', 'mm_teh_botol', 'mm_kopi_kaleng', 'pasar_bumbu']);
+          let spoiledAny = (G.sim.susu > 0 || G.sim.telur > 0 || G.sim.snack > 0 || G.sim.baksoBungkus > 0);
+          G.sim.susu = 0; G.sim.telur = 0; G.sim.snack = 0; G.sim.baksoBungkus = 0;
+          if (G.sim.fridgeItems && typeof G.sim.fridgeItems === 'object') {
+            Object.keys(G.sim.fridgeItems).forEach((k) => {
+              if (!SHELF_STABLE.has(k) && G.sim.fridgeItems[k] > 0) {
+                delete G.sim.fridgeItems[k];
+                spoiledAny = true;
+              }
+            });
+            try { window.localStorage.setItem('anak_kos_fridge_items_v1', JSON.stringify(G.sim.fridgeItems)); } catch (_) {}
+          }
+          if (spoiledAny) {
+            if (typeof G.syncFridgeUI === 'function') G.syncFridgeUI();
+            G.showToast('Listrik mati terlalu lama! Bahan segar & makanan di kulkas basi!');
+          }
         }
       } else if (G.sim.fridgeFreshness < 100) {
         G.sim.fridgeFreshness = Math.min(100, G.sim.fridgeFreshness + dt * 4.0);
@@ -1106,14 +1127,15 @@ export function initSimTickAndWardrobe(G) {
         equipBangUdinSkin(skinId);
         return;
       }
-      if (typeof G.sim === 'undefined' || G.sim.money < skin.price) {
+      const payRes = (typeof G.pay === 'function')
+        ? G.pay(skin.price, { allowed: ['qris', 'cash'], preferred: 'qris', label: `Skin · ${skin.name}`, source: 'wardrobe' })
+        : (typeof G.sim !== 'undefined' && G.sim.money >= skin.price ? ((G.sim.money -= skin.price), (G.sim.spentToday = (G.sim.spentToday || 0) + skin.price), { ok: true }) : { ok: false });
+      if (!payRes.ok) {
         const kurang = Math.max(0, skin.price - (typeof G.sim !== 'undefined' ? G.sim.money : 0));
-        G.showToast(`Saldo kurang Rp ${Math.round(kurang).toLocaleString('id-ID')} untuk ${skin.name}!`);
+        G.showToast(`Saldo kurang ${formatRpSkin(kurang)}!`);
         if (typeof G.playTone === 'function') G.playTone(210, 0.12, 'sawtooth', 0.04);
         return;
       }
-      G.sim.money -= skin.price;
-      G.sim.spentToday = (G.sim.spentToday || 0) + skin.price;
       wardrobeState.owned.push(skinId);
       wardrobeState.equipped = skinId;
       saveWardrobeState();
@@ -1221,10 +1243,9 @@ export function initSimTickAndWardrobe(G) {
       _appStarted = true;
       G.applyLightingMode('day', true);
       G.updateSimHUD();
-      prewarmInteractiveResources();
+      G.sim.paused = true;
       window.__v167PoseAPI = window.__v166PoseAPI = { isMixamoRealRig: G.isMixamoRealRig, applyCleanUprightSitRig: G.applyCleanUprightSitRig, applyRightArmActionPose: G.applyRightArmActionPose, triggerRightArmAction: G.triggerRightArmAction, applyProceduralSitPose: G.applyProceduralSitPose, applyDiningSitPose: G.applyDiningSitPose, applyBedEdgeSitPose: G.applyBedEdgeSitPose, resetCharacterToStandingIdle: G.resetCharacterToStandingIdle, seatTops: { dining: G.SIT_SEAT_TOP_DINING, pc: G.SIT_SEAT_TOP_PC, bed: G.SIT_SEAT_TOP_BED } };
-    G.animate();
-      setTimeout(G.loadEmbeddedCharacter, 120);
+      // Defer G.animate() until after boot preloader completes so downloads & decode run at full speed.
 
       // =========================================================================
       // FASE 2 (v16.32): ZONA 3 JALAN RAYA MELATI + KLINIK & RS MELATI (IN-SCOPE)
@@ -1232,25 +1253,44 @@ export function initSimTickAndWardrobe(G) {
       window.NOTA_ZONE0_BG = "./game-assets/images/img_83a4d5acd68bed.webp";
       window.NOTA_ZONE1_BG = "./game-assets/images/img_7fac94abf83b85.webp";
       window.NOTA_ZONE2_BG = "./game-assets/images/img_c5c6eeafb96271.webp";
+      window.NOTA_ZONE3_BG = "./game-assets/images/zone3_full_bg.webp";
+      window.NOTA_ZONE4_BG = "./game-assets/images/zone4_full_bg.webp";
       window.NOTA_RS_POV_BG = "./game-assets/images/img_886dcc61fdc711.webp";
 
       (function initFase2RsMelati() {
         const HEALTH_KEY = 'anak_kos_health_v1';
 
-        // Immediately load all 3 unified photorealistic street backdrops into sm2dImages
-        [
+        // Immediately load active street zone backdrops dynamically from WORLD_ZONES
+        const _zoneBgSrcMap = {
+          zone0FullBg: window.NOTA_ZONE0_BG,
+          zone1FullBg: window.NOTA_ZONE1_BG,
+          zone2FullBg: window.NOTA_ZONE2_BG,
+          zone3FullBg: window.NOTA_ZONE3_BG,
+          zone4FullBg: window.NOTA_ZONE4_BG,
+          zone5FullBg: window.NOTA_ZONE5_BG
+        };
+        const _activeZoneBgEntries = (typeof G.getActiveZones === 'function' ? G.getActiveZones() : [])
+          .filter((z) => z && z.bgKey && _zoneBgSrcMap[z.bgKey])
+          .map((z) => [z.bgKey, _zoneBgSrcMap[z.bgKey]]);
+        (_activeZoneBgEntries.length ? _activeZoneBgEntries : [
           ['zone0FullBg', window.NOTA_ZONE0_BG],
           ['zone1FullBg', window.NOTA_ZONE1_BG],
           ['zone2FullBg', window.NOTA_ZONE2_BG]
-        ].forEach(([key, src]) => {
+        ]).forEach(([key, src]) => {
           if (!src) return;
-          const im = new Image();
-          im.onload = () => {
+          const applyZoneBg = (im) => {
+            if (!im) return;
             G.sm2dImages[key] = im;
             if (G.streetMap2DState && G.streetMap2DState.open && typeof G.renderStreetMap2DCanvas === 'function') {
               G.renderStreetMap2DCanvas();
             }
           };
+          if (window.KosAssets && typeof window.KosAssets.loadImage === 'function') {
+            window.KosAssets.loadImage(src, { decode: true, cache: true }).then(applyZoneBg, () => {});
+            return;
+          }
+          const im = new Image();
+          im.onload = () => applyZoneBg(im);
           im.src = src;
         });
 
@@ -1338,12 +1378,13 @@ export function initSimTickAndWardrobe(G) {
           document.body.classList.add('pov-shop-active');
           syncRsModalStats();
           if (typeof window._v19SyncRsUi === 'function') window._v19SyncRsUi();
+          const _hero = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Bang Udin');
           if (G.sim.gastritis) {
-            setDoctorLine('Wah, lambung Bang Udin lagi naik nih gara-gara keseringan mie instan. Tebus Obat Asam Lambung biar stamina balik normal!');
+            setDoctorLine(`Wah, lambung ${_hero} lagi naik nih gara-gara keseringan mie instan. Tebus Obat Asam Lambung biar stamina balik normal!`);
           } else if ((G.sim.energy || 0) < 40) {
-            setDoctorLine('Kelihatan capek banget, Bang. Mau perawatan P3K / infus ringan atau cek tensi dulu?');
+            setDoctorLine(`Kelihatan capek banget, ${_hero}. Mau perawatan P3K / infus ringan atau cek tensi dulu?`);
           } else {
-            setDoctorLine('Kenapa nih, Bang Udin? Masuk angin, maag kumat, atau mau nebus vitamin?');
+            setDoctorLine(`Kenapa nih, ${_hero}? Masuk angin, maag kumat, atau mau nebus vitamin?`);
           }
           modal.classList.add('open');
           G.playTone(540, 0.07, 'sine', 0.04);
@@ -1363,14 +1404,15 @@ export function initSimTickAndWardrobe(G) {
         function handleRsAction(act) {
           const prices = { igd: 18000, antasida: 15000, vitamin: 28000, checkup: 10000 };
           const cost = prices[act] || 0;
-          if ((G.sim.money || 0) < cost) {
+          const rsPay = (typeof G.pay === 'function')
+            ? G.pay(cost, { allowed: ['cash', 'qris'], preferred: 'qris', label: `RS Melati · ${act.toUpperCase()}`, source: 'rs_melati' })
+            : ((G.sim.money || 0) >= cost ? ((G.sim.money = Math.max(0, (G.sim.money || 0) - cost)), (G.sim.spentToday = (G.sim.spentToday || 0) + cost), { ok: true }) : { ok: false });
+          if (!rsPay.ok) {
             setDoctorLine('Saldo kas belum cukup (' + fmtRp(cost) + '). Tenang Bang, cari orderan KosJek atau freelance dulu ya.');
-            G.showToast('Uang belum cukup untuk layanan ini (' + fmtRp(cost) + ')');
+            G.showToast('Saldo kurang (' + fmtRp(cost) + ')');
             G.playTone(210, 0.12, 'sawtooth', 0.04);
             return;
           }
-          G.sim.money = Math.max(0, (G.sim.money || 0) - cost);
-          G.sim.spentToday = (G.sim.spentToday || 0) + cost;
           G.sim.rsVisits = (G.sim.rsVisits || 0) + 1;
 
           if (act === 'igd') {
@@ -1411,8 +1453,12 @@ export function initSimTickAndWardrobe(G) {
           syncHealthStatusPill();
           G.updateSimHUD();
           if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          G.playTone(587.33, 0.07, 'triangle', 0.05);
-          setTimeout(() => G.playTone(880, 0.11, 'triangle', 0.05), 80);
+          if (G.sfx && typeof G.sfx.play === 'function') {
+            G.sfx.play('alert.heal', { vol: 0.92 });
+          } else {
+            G.playTone(587.33, 0.07, 'triangle', 0.05);
+            setTimeout(() => G.playTone(880, 0.11, 'triangle', 0.05), 80);
+          }
         }
 
         const closeBtn = document.getElementById('rs-close-btn');
@@ -1429,10 +1475,14 @@ export function initSimTickAndWardrobe(G) {
           window._v19SyncRsUi = function() {
             const mn = document.getElementById('v19-rs-money');
             if (mn) {
-              const v = Number(G.sim.money) || 0;
-              mn.textContent = v >= 1000000000
-                ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-                : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
+              if (typeof G.syncModalWalletPill === 'function') {
+                G.syncModalWalletPill(mn);
+              } else {
+                const v = Number(G.sim.money) || 0;
+                mn.textContent = v >= 1000000000
+                  ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
+                  : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
+              }
             }
             const e = Math.round(Math.max(0, Math.min(100, G.sim.energy || 0)));
             const m = Math.round(Math.max(0, Math.min(100, G.sim.mood || 0)));
@@ -1490,8 +1540,15 @@ export function initSimTickAndWardrobe(G) {
           });
         }
         window.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
           const m = document.getElementById('rs-melati-modal');
           if ((e.key === 'Escape' || e.code === 'KeyE') && m && m.classList.contains('open')) {
+            const qris = document.getElementById('qris-pay-backdrop');
+            if (qris && qris.classList.contains('open')) return;
+            const bag = document.getElementById('kos-bag-backdrop');
+            if (bag && bag.classList.contains('open')) return;
+            if (G.phoneState && G.phoneState.open) return;
             e.preventDefault();
             e.stopImmediatePropagation();
             closeRsMelatiModal();
@@ -1629,18 +1686,46 @@ export function initSimTickAndWardrobe(G) {
           document.body.classList.add('pov-shop-active');
           syncPolsekStats();
 
+          const _hero = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Bang Udin');
           const h = (typeof G.streetCrimeState !== 'undefined') ? (G.streetCrimeState.heat || 0) : 0;
           if (isPatrolStop) {
-            setOfficerLine('Halo Bang Udin, patroli menerima laporan warga terkait Heat ' + h + '/3. Tenang, selesaikan denda ketertiban ' + fmtRp(getFineAmount()) + ' atau jalani kerja sosial 1 hari (gratis) biar catatan kembali bersih.');
+            setOfficerLine('Halo ' + _hero + ', patroli menerima laporan warga terkait Heat ' + h + '/3. Tenang, selesaikan denda ketertiban ' + fmtRp(getFineAmount()) + ' atau jalani kerja sosial 1 hari (gratis) biar catatan kembali bersih.');
           } else if (h > 0) {
-            setOfficerLine('Bang Udin ada catatan Heat ' + h + '/3. Bisa dibersihkan lewat denda ketertiban, kerja sosial, atau kurangi dengan lapor barang temuan warga.');
+            setOfficerLine(_hero + ' ada catatan Heat ' + h + '/3. Bisa dibersihkan lewat denda ketertiban, kerja sosial, atau kurangi dengan lapor barang temuan warga.');
           } else {
-            setOfficerLine('Ada perlu apa, Bang Udin? Mau balikin barang temuan (+Rp 22rb) atau bikin SKCK biar tip naik +15%?');
+            setOfficerLine('Ada perlu apa, ' + _hero + '? Mau balikin barang temuan (+Rp 22rb) atau bikin SKCK biar tip naik +15%?');
           }
           modal.classList.add('open');
-          G.playTone(isPatrolStop ? 320 : 520, 0.09, 'sine', 0.05);
+          if (isPatrolStop && G.sfx && typeof G.sfx.play === 'function') {
+            G.sfx.play('alert.police_siren', { vol: 0.85 });
+          } else if (G.sfx && typeof G.sfx.play === 'function') {
+            G.sfx.play('ui.open', { vol: 0.85 });
+          } else {
+            G.playTone(isPatrolStop ? 320 : 520, 0.09, 'sine', 0.05);
+          }
         }
         window.openPolsekMelatiModal = openPolsekMelatiModal;
+
+        function forceDismountAtPolsek() {
+          const sm = G.streetMap2DState;
+          if (!sm) return;
+          if (sm.mode === 'bike') {
+            sm.mode = 'walk';
+            sm.velX = 0;
+            sm.moving = false;
+            sm.keys = { left: false, right: false };
+            sm.vehicleZone = 2;
+            sm.vehicleWorldX = 558;
+            sm.vehicleFacing = 1;
+            if (typeof G.stopBeatDragEngineAudio === 'function') G.stopBeatDragEngineAudio();
+          }
+          if (typeof G.vehicleState !== 'undefined' && G.vehicleState) {
+            G.vehicleState.riding = false;
+          }
+          if (typeof G.updateStreetMap2DAvatar === 'function') G.updateStreetMap2DAvatar();
+          if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+          if (typeof G.renderStreetMap2DCanvas === 'function' && sm.open) G.renderStreetMap2DCanvas();
+        }
 
         function closePolsekMelatiModal(force) {
           const modal = document.getElementById('polsek-melati-modal');
@@ -1653,11 +1738,14 @@ export function initSimTickAndWardrobe(G) {
           modal.classList.remove('open');
           G.streetWorld.shopOpen = false;
           document.body.classList.remove('pov-shop-active');
+          forceDismountAtPolsek();
         }
         window.closePolsekMelatiModal = closePolsekMelatiModal;
 
         function triggerPolsekPatrolStop() {
-          // Escort Bang Udin cleanly to Polsek Melati (Zona 3, worldX = 634)
+          // Always dismount & park vehicle outside Polsek Melati before escorting player inside
+          forceDismountAtPolsek();
+          // Escort player cleanly to Polsek Melati (Zona 3, worldX = 634)
           G.streetMap2DState.currentZone = 2;
           G.streetMap2DState.worldX = 634;
           G.streetMap2DState.targetX = 634;
@@ -1665,7 +1753,9 @@ export function initSimTickAndWardrobe(G) {
           G.streetMap2DState.pendingLandmarkId = null;
           if (typeof G.syncStreetMap2DZoneUI === 'function') G.syncStreetMap2DZoneUI();
           if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          G.showToast('Patroli Polsek Melati menghentikan Bang Udin!');
+          if (typeof G.renderStreetMap2DCanvas === 'function' && G.streetMap2DState.open) G.renderStreetMap2DCanvas();
+          const _hero = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Bang Udin');
+          G.showToast('Patroli Polsek Melati menghentikan ' + _hero + '!');
           G.playTone(440, 0.10, 'sawtooth', 0.04);
           setTimeout(() => G.playTone(349, 0.14, 'sawtooth', 0.04), 120);
           openPolsekMelatiModal(true);
@@ -1683,8 +1773,12 @@ export function initSimTickAndWardrobe(G) {
             }
             polsekState.lastLostFoundDay = G.sim.day;
             polsekState.lostFoundCount += 1;
-            G.sim.money = (G.sim.money || 0) + 22000;
-            G.sim.earnedToday = (G.sim.earnedToday || 0) + 22000;
+            if (typeof G.earn === 'function') {
+              G.earn(22000, { to: 'cash', label: 'Apresiasi Barang Temuan', source: 'polsek' });
+            } else {
+              G.sim.money = (G.sim.money || 0) + 22000;
+              G.sim.earnedToday = (G.sim.earnedToday || 0) + 22000;
+            }
             G.sim.mood = Math.min(100, (G.sim.mood || 60) + 14);
             if (h > 0 && typeof G._setStreetHeat === 'function') {
               G._setStreetHeat(h - 1);
@@ -1696,7 +1790,8 @@ export function initSimTickAndWardrobe(G) {
             syncPolsekStats();
             G.updateSimHUD();
             if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-            setOfficerLine('Terima kasih banyak, Bang Udin! Pemilik dompet titip apresiasi +Rp 22.000 buat kejujuran Abang. Mood +14' + (h > 0 ? ', Heat turun -1!' : '!'));
+            const _hero = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Bang Udin');
+            setOfficerLine('Terima kasih banyak, ' + _hero + '! Pemilik dompet titip apresiasi +Rp 22.000 buat kejujuran lu. Mood +14' + (h > 0 ? ', Heat turun -1!' : '!'));
             G.showToast('Barang Temuan diserahkan! +Rp 22.000, Mood +14');
             G.playTone(587.33, 0.07, 'triangle', 0.05);
             setTimeout(() => G.playTone(880, 0.11, 'triangle', 0.05), 80);
@@ -1704,19 +1799,21 @@ export function initSimTickAndWardrobe(G) {
           }
 
           if (act === 'skck') {
+            const _hero = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Bang Udin');
             if (polsekState.skckOwned) {
-              setOfficerLine('SKCK & Surat Jalan KosJek Bang Udin sudah aktif permanen (+15% tip tiap orderan)!');
+              setOfficerLine('SKCK & Surat Jalan KosJek ' + _hero + ' sudah aktif permanen (+15% tip tiap orderan)!');
               return;
             }
             const cost = 35000;
-            if ((G.sim.money || 0) < cost) {
+            const skckPay = (typeof G.pay === 'function')
+              ? G.pay(cost, { allowed: ['cash', 'qris'], preferred: 'cash', label: 'SKCK & Surat Jalan', source: 'polsek' })
+              : ((G.sim.money || 0) >= cost ? ((G.sim.money = Math.max(0, (G.sim.money || 0) - cost)), (G.sim.spentToday = (G.sim.spentToday || 0) + cost), { ok: true }) : { ok: false });
+            if (!skckPay.ok) {
               setOfficerLine('Biaya administrasi SKCK & Surat Jalan Rp 35.000. Tabung dulu dari KosJek atau freelance ya, Bang.');
-              G.showToast('Uang belum cukup untuk urus SKCK (Rp 35.000)');
+              G.showToast('Saldo kurang (Rp 35.000)');
               G.playTone(210, 0.12, 'sawtooth', 0.04);
               return;
             }
-            G.sim.money = Math.max(0, (G.sim.money || 0) - cost);
-            G.sim.spentToday = (G.sim.spentToday || 0) + cost;
             polsekState.skckOwned = true;
             G.sim.mood = Math.min(100, (G.sim.mood || 60) + 12);
             savePolsekState();
@@ -1731,19 +1828,21 @@ export function initSimTickAndWardrobe(G) {
           }
 
           if (act === 'fine') {
+            const _hero = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Bang Udin');
             const fineAmt = getFineAmount();
             if (fineAmt <= 0) {
-              setOfficerLine('Catatan Bang Udin sudah bersih (Heat 0/3). Pertahankan ya!');
+              setOfficerLine('Catatan ' + _hero + ' sudah bersih (Heat 0/3). Pertahankan ya!');
               return;
             }
-            if ((G.sim.money || 0) < fineAmt) {
+            const finePay = (typeof G.pay === 'function')
+              ? G.pay(fineAmt, { allowed: ['cash', 'qris'], preferred: 'cash', label: 'Denda Ketertiban Polsek', source: 'polsek' })
+              : ((G.sim.money || 0) >= fineAmt ? ((G.sim.money = Math.max(0, (G.sim.money || 0) - fineAmt)), (G.sim.spentToday = (G.sim.spentToday || 0) + fineAmt), { ok: true }) : { ok: false });
+            if (!finePay.ok) {
               setOfficerLine('Uang kas belum cukup untuk denda ' + fmtRp(fineAmt) + '. Abang bisa pilih Kerja Sosial / Tahanan 1 Hari (gratis) biar tetap bebas dan catatan bersih.');
-              G.showToast('Kas kurang untuk denda — bisa pilih Kerja Sosial (Gratis)!');
+              G.showToast('Kas kurang — bisa pilih Kerja Sosial!');
               G.playTone(210, 0.12, 'sawtooth', 0.04);
               return;
             }
-            G.sim.money = Math.max(0, (G.sim.money || 0) - fineAmt);
-            G.sim.spentToday = (G.sim.spentToday || 0) + fineAmt;
             polsekState.finesPaid += 1;
             if (typeof G._setStreetHeat === 'function') G._setStreetHeat(0);
             G.streetCrimeState.patrolTimer = 0;
@@ -1760,8 +1859,9 @@ export function initSimTickAndWardrobe(G) {
           }
 
           if (act === 'detain') {
+            const _hero = typeof G.getSelectedHeroName === 'function' ? G.getSelectedHeroName() : (window.KosHeroName || 'Bang Udin');
             if (h === 0 && !polsekState.patrolStopActive) {
-              setOfficerLine('Catatan Bang Udin bersih, tidak perlu jalani kerja sosial.');
+              setOfficerLine('Catatan ' + _hero + ' bersih, tidak perlu jalani kerja sosial.');
               return;
             }
             if (typeof G._setStreetHeat === 'function') G._setStreetHeat(0);
@@ -1803,10 +1903,14 @@ export function initSimTickAndWardrobe(G) {
 
             const mn = document.getElementById('v19-pk-money');
             if (mn) {
-              const v = Number(G.sim.money) || 0;
-              mn.textContent = v >= 1000000000
-                ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-                : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
+              if (typeof G.syncModalWalletPill === 'function') {
+                G.syncModalWalletPill(mn);
+              } else {
+                const v = Number(G.sim.money) || 0;
+                mn.textContent = v >= 1000000000
+                  ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
+                  : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
+              }
             }
 
             const ht = document.getElementById('v19-pk-heat-top');
@@ -1882,9 +1986,26 @@ export function initSimTickAndWardrobe(G) {
             });
           });
         }
+        function resetPolsekState() {
+          polsekState.skckOwned = false;
+          polsekState.lastLostFoundDay = 0;
+          polsekState.lostFoundCount = 0;
+          polsekState.finesPaid = 0;
+          polsekState.patrolStopActive = false;
+          savePolsekState();
+        }
+        window.resetPolsekState = resetPolsekState;
+
         window.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
           const m = document.getElementById('polsek-melati-modal');
           if ((e.key === 'Escape' || e.code === 'KeyE') && m && m.classList.contains('open')) {
+            const qris = document.getElementById('qris-pay-backdrop');
+            if (qris && qris.classList.contains('open')) return;
+            const bag = document.getElementById('kos-bag-backdrop');
+            if (bag && bag.classList.contains('open')) return;
+            if (G.phoneState && G.phoneState.open) return;
             e.preventDefault();
             e.stopImmediatePropagation();
             closePolsekMelatiModal(false);
@@ -1896,10 +2017,38 @@ export function initSimTickAndWardrobe(G) {
 
 
       const overlay = document.getElementById('loading-overlay');
-      if (overlay) {
-        setTimeout(() => overlay.classList.add('done'), 180);
-        setTimeout(() => { if (typeof G.openCharSelectModal === 'function') G.openCharSelectModal(); }, 220);
-      }
+      let _animStarted = false;
+      const finishBoot = () => {
+        if (!_animStarted) {
+          _animStarted = true;
+          try { if (typeof G.animate === 'function') G.animate(); } catch (_) {}
+        }
+        window.KosG = G;
+        if (overlay) overlay.classList.add('done');
+        const resumed = G.saveSlotManager && typeof G.saveSlotManager.consumeAutoplaySlot === 'function'
+          ? G.saveSlotManager.consumeAutoplaySlot()
+          : null;
+        if (resumed) {
+          if (typeof G.markSessionStarted === 'function') G.markSessionStarted(true);
+          if (typeof G.setCameraPreset === 'function') G.setCameraPreset('follow', true);
+          if (!G.sim.isFainting) G.sim.paused = false;
+          if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
+          if (typeof G.showToast === 'function') G.showToast(`Lanjut · Hari ${G.sim.day}`);
+          return;
+        }
+        setTimeout(() => {
+          if (typeof G.openMainMenu === 'function') G.openMainMenu();
+          else if (typeof G.openCharSelectModal === 'function') G.openCharSelectModal();
+        }, 120);
+      };
+      Promise.resolve()
+        .then(() => runBootPreloader(G))
+        .catch((err) => {
+          console.warn('Boot preloader fallback:', err);
+          try { prewarmInteractiveResources(); } catch (_) {}
+          try { if (typeof G.loadEmbeddedCharacter === 'function') G.loadEmbeddedCharacter(); } catch (_) {}
+        })
+        .finally(finishBoot);
     }
 
     if (document.readyState === 'loading') {

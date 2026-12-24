@@ -537,72 +537,11 @@ export function initCatalogAndUpgrades(G) {
     })();
 
     if (typeof window !== 'undefined') setTimeout(() => { try { applyV121VisualEnhancements(); } catch (_) {} }, 120);
-    function initKosMartCarousel() {
-      const track = document.getElementById('km-pc-car-track');
-      const dots = document.getElementById('km-pc-car-dots');
-      if (!track || !dots) return;
-      track.innerHTML = KOSMART_CAROUSEL_BANNERS.map((b, i) => `
-        <div class="km-car-slide" style="background-image:url('${getEditorialBannerUrl(b)}')">
-          <div class="km-car-scrim"></div>
-          <div class="km-car-content">
-            <span class="km-car-kicker">${b.kicker}</span>
-            <h3 class="km-car-title">${b.title}</h3>
-            <span class="km-car-sub">${b.sub}</span>
-            <button type="button" class="km-car-cta" data-car-go="${b.cat}">${b.cta}</button>
-          </div>
-        </div>`).join('');
-      dots.innerHTML = KOSMART_CAROUSEL_BANNERS.map((_, i) => `<button type="button" class="km-car-dot${i === 0 ? ' active' : ''}" data-car-dot="${i}" aria-label="Slide ${i+1}"></button>`).join('');
-      const goSlide = (idx) => {
-        _kmCarouselIdx = (idx + KOSMART_CAROUSEL_BANNERS.length) % KOSMART_CAROUSEL_BANNERS.length;
-        track.style.transform = `translateX(-${_kmCarouselIdx * 100}%)`;
-        dots.querySelectorAll('.km-car-dot').forEach((d, i) => d.classList.toggle('active', i === _kmCarouselIdx));
-      };
-      const prev = document.getElementById('km-pc-car-prev');
-      const next = document.getElementById('km-pc-car-next');
-      if (prev) prev.onclick = () => goSlide(_kmCarouselIdx - 1);
-      if (next) next.onclick = () => goSlide(_kmCarouselIdx + 1);
-      dots.querySelectorAll('[data-car-dot]').forEach(d => d.addEventListener('click', () => goSlide(Number(d.dataset.carDot))));
-      track.querySelectorAll('[data-car-go]').forEach(btn => btn.addEventListener('click', () => {
-        const chip = document.querySelector(`#tab-shop [data-km-cat="${btn.dataset.carGo}"]`);
-        if (chip) chip.click();
-      }));
-    }
 
     function applyV121VisualEnhancements() {
-      // 1. Wallpaper KosOS 11 Pro
+      // Wallpaper KosOS 11 Pro
       const desk = document.querySelector('#modal-pc.win98-mode .win98-desktop-shell');
       if (desk) desk.style.backgroundImage = `url('${getKosOsWallpaperUrl()}')`;
-      // 2. KosMart PC Carousel
-      initKosMartCarousel();
-      // 3. Upgrade static KosMart PC product cards with cached studio raster thumbnails
-      document.querySelectorAll('#tab-shop .km-prod-card').forEach(card => {
-        if (card.dataset.thumbDone) return;
-        const buyBtn = card.querySelector('[data-buy]');
-        const pid = buyBtn ? buyBtn.dataset.buy : 'default';
-        const thumbUrl = getProductThumbUrl(pid);
-        const top = card.querySelector('.km-prod-top');
-        const bot = card.querySelector('.km-prod-bot');
-        const name = card.querySelector('.km-prod-name')?.textContent || pid;
-        const sub = card.querySelector('.km-prod-sub')?.textContent || '';
-        const wrap = document.createElement('div');
-        wrap.className = 'km-thumb-wrap';
-        wrap.innerHTML = `<img src="${thumbUrl}" alt="${name}" loading="lazy"><span class="km-disc-pill">HEMAT</span>`;
-        const pad = document.createElement('div');
-        pad.className = 'km-card-pad';
-        pad.innerHTML = `<div class="km-prod-name" style="font-size:13px;font-weight:800;color:#18181b;">${name}</div><div class="km-rating-row"><span class="star">&#9733;</span> 4.9 · Terjual 1rb+</div><div class="km-prod-sub" style="font-size:11px;color:#52525b;">${sub}</div>`;
-        if (bot) { bot.style.marginTop = 'auto'; pad.appendChild(bot); }
-        card.innerHTML = '';
-        card.appendChild(wrap);
-        card.appendChild(pad);
-        card.dataset.thumbDone = '1';
-      });
-      // 4. KosPlay landscape cover artwork
-      const kpHero = document.querySelector('#tab-fun .kp-hero');
-      if (kpHero) kpHero.style.backgroundImage = `linear-gradient(90deg, rgba(17,17,17,0.88), rgba(17,17,17,0.45)), url('${getEditorialBannerUrl(KOSMART_CAROUSEL_BANNERS[0])}')`;
-      document.querySelectorAll('#tab-fun .kp-cover').forEach((cov, idx) => {
-        const b = KOSMART_CAROUSEL_BANNERS[(idx + 1) % KOSMART_CAROUSEL_BANNERS.length];
-        cov.style.backgroundImage = `linear-gradient(180deg, rgba(17,17,17,0.18), rgba(17,17,17,0.85)), url('${getEditorialBannerUrl(b)}')`;
-      });
     }
 
     // =========================================================================
@@ -730,20 +669,10 @@ export function initCatalogAndUpgrades(G) {
       });
     }
 
-    function isEquipmentInTransit(id) {
-      const targetKey = 'eq:' + id;
-      if (typeof G.deliverySystem !== 'undefined') {
-        if (G.deliverySystem.pending && G.deliverySystem.pending.some(o => o.item === targetKey)) return true;
-        if (G.deliverySystem.parcels && G.deliverySystem.parcels.some(p => p.item === targetKey)) return true;
-      }
-      return false;
-    }
-
     function getEquipmentStatus(id) {
       ensureEquipmentState();
       const st = G.sim.equipment[id];
       if (st && st.owned) return st.installed ? 'installed' : 'owned';
-      if (isEquipmentInTransit(id)) return 'pending';
       return 'available';
     }
 
@@ -1419,8 +1348,9 @@ export function initCatalogAndUpgrades(G) {
       const dt = Math.min(0.05, Math.max(0, Number.isFinite(_rawDt) ? _rawDt : 0.016));
       const elapsed = Number.isFinite(G.clock.elapsedTime) ? G.clock.elapsedTime : 0;
       try {
-      if (!G.sim.paused || G.pcCutscene.active || G.sleepCutscene.active || G.kitchenCutscene.active || (G.charCtrl.handRaise && G.charCtrl.handRaise.active)) G.updateCharacter(dt);
+      if (typeof document !== 'undefined' && document.hidden) return;
       G.tickSimulation(dt);
+      if (!G.sim.paused || G.pcCutscene.active || G.sleepCutscene.active || G.kitchenCutscene.active || (G.charCtrl.handRaise && G.charCtrl.handRaise.active)) G.updateCharacter(dt);
       updateRoomUpgrades(dt);
 
       const applyHeadroomLookAt = (cPos, cLook, enableGuard) => {
@@ -1442,7 +1372,16 @@ export function initCatalogAndUpgrades(G) {
         G.camera.lookAt(finalLook);
       };
 
-      if (G.pcCutscene.active) {
+      if (G.mainMenuOpen) {
+        // Gentle editorial camera drift framing bed, mirror, desk & Bang Udin on the right side
+        const sway = Math.sin(elapsed * 0.20);
+        const drift = Math.cos(elapsed * 0.13);
+        _animDesiredPos.set(-1.62 + sway * 0.24, 1.50 + drift * 0.06, 2.02 + drift * 0.12);
+        _animDesiredLook.set(0.48 + sway * 0.06, 1.05, -0.58);
+        const mdamp = 1 - Math.exp(-3.2 * dt);
+        G.camera.position.lerp(_animDesiredPos, mdamp);
+        G.camera.lookAt(_animDesiredLook);
+      } else if (G.pcCutscene.active) {
         const isThirdPersonPC = G.pcCutscene.phase !== 'at_pc' && G.pcCutscene.phase !== 'zoom_in';
         applyHeadroomLookAt(G.pcCutscene.camPos, G.pcCutscene.camLook, isThirdPersonPC);
       } else if (G.sleepCutscene.active && G.sleepCutscene.phase !== 'wake_blink') {
@@ -1520,8 +1459,8 @@ export function initCatalogAndUpgrades(G) {
         }
         return;
       }
-      // v15.4: Pause 3D WebGL rendering completely (0% GPU load) while inside photorealistic POV shops
-      if (_isPovShopNow) {
+      // v15.4: Pause 3D WebGL rendering completely (0% GPU load) while inside photorealistic POV shops or fullscreen 2D minigames
+      if (_isPovShopNow || (typeof document !== 'undefined' && (document.body.classList.contains('pov-shop-active') || document.querySelector('#angkot-mg-root.open, #z5-drag-layer.open')))) {
         if (typeof G.sunLight !== 'undefined' && G.sunLight.castShadow) G.sunLight.castShadow = false;
         if (G.renderer.shadowMap.autoUpdate) G.renderer.shadowMap.autoUpdate = false;
         return;

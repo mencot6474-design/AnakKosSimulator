@@ -93,12 +93,32 @@ export function initSmartphoneOS(G) {
 
     function playWhatUpPopSfx() {
       if (!G.sim.soundOn) return;
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play('ui.notify_pop', {
+          fallback: () => {
+            G.playTone(540, 0.06, 'sine', 0.065);
+            setTimeout(() => G.playTone(820, 0.08, 'sine', 0.06), 65);
+          }
+        });
+        G.sfx.play('ui.phone_vibrate', { vol: 0.45 });
+        return;
+      }
       G.playTone(540, 0.06, 'sine', 0.065);
       setTimeout(() => G.playTone(820, 0.08, 'sine', 0.06), 65);
     }
 
     function playKosPayChimeSfx() {
       if (!G.sim.soundOn) return;
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play('money.qris_chime', {
+          fallback: () => {
+            G.playTone(1046.5, 0.11, 'sine', 0.075);
+            setTimeout(() => G.playTone(1318.5, 0.12, 'sine', 0.07), 85);
+            setTimeout(() => G.playTone(1568.0, 0.22, 'sine', 0.08), 175);
+          }
+        });
+        return;
+      }
       G.playTone(1046.5, 0.11, 'sine', 0.075);
       setTimeout(() => G.playTone(1318.5, 0.12, 'sine', 0.07), 85);
       setTimeout(() => G.playTone(1568.0, 0.22, 'sine', 0.08), 175);
@@ -122,23 +142,27 @@ export function initSmartphoneOS(G) {
 
       const _ppKey = isWhatUp ? 'app_whatup' : (isKosJek ? 'app_kosjek' : 'app_kospay');
       const _ppImg = (window.NOTA_CUSTOM_ICONS && window.NOTA_CUSTOM_ICONS[_ppKey]) ? `<img class="nota-ico-pp" src="${window.NOTA_CUSTOM_ICONS[_ppKey]}" alt="" />` : '';
+      const _appName = isWhatUp ? 'WhatUp' : (isKosJek ? 'KosJek' : 'KosPay');
       card.innerHTML = `
         <div class="pp-icon ${isWhatUp ? 'whatup' : (isKosJek ? 'kosjek' : 'kospay')} ${_ppImg ? 'has-nota-art' : ''}">${_ppImg || iconSvg}</div>
         <div class="pp-body">
           <div class="pp-top">
-            <span class="pp-app">${isWhatUp ? 'WhatUp' : (isKosJek ? 'KosJek Driver' : 'KosPay')}</span>
-            <span class="pp-time">${hh}:${mm}</span>
+            <span class="pp-app-meta">
+              <span class="pp-dot" aria-hidden="true"></span>
+              <span class="pp-app">${_appName}</span>
+            </span>
+            <span class="pp-right-meta">
+              <span class="pp-time">${hh}:${mm}</span>
+              <button type="button" class="pp-x" aria-label="Tutup notifikasi">×</button>
+            </span>
           </div>
           <div class="pp-title-row">
             <span class="pp-title">${title}</span>
             ${amountText ? `<span class="pp-amt-pill">${amountText}</span>` : ''}
           </div>
           <div class="pp-desc">${desc}</div>
-          <div class="pp-foot">
-            <span>${footerHint}</span>
-            <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-          </div>
         </div>
+        <span class="pp-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
         <div class="pp-progress"><div class="pp-progress-fill"></div></div>`;
 
       // Cap stack at 2 visible notifications
@@ -154,12 +178,17 @@ export function initSmartphoneOS(G) {
         dismissed = true;
         card.classList.remove('show');
         card.classList.add('leaving');
-        setTimeout(() => { if (card.parentNode) card.parentNode.removeChild(card); }, 260);
+        setTimeout(() => { if (card.parentNode) card.parentNode.removeChild(card); }, 240);
       };
 
       let timer = setTimeout(dismiss, 5800);
       card.addEventListener('mouseenter', () => clearTimeout(timer));
       card.addEventListener('mouseleave', () => { if (!dismissed) timer = setTimeout(dismiss, 2400); });
+      card.querySelector('.pp-x')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearTimeout(timer);
+        dismiss();
+      });
       card.addEventListener('click', () => {
         clearTimeout(timer);
         dismiss();
@@ -195,10 +224,14 @@ export function initSmartphoneOS(G) {
         });
       }, 1450);
 
-      // Stage 2 (+2.85s): KosPay incoming transfer settles & credits balance
+      // Stage 2 (+2.85s): KosPay incoming transfer settles & credits Bank/KosPay pocket
       setTimeout(() => {
-        G.sim.money += totalPay;
-        G.sim.earnedToday += totalPay;
+        if (typeof G.earn === 'function') {
+          G.earn(totalPay, { to: 'bank', label: jobName, source: 'koswork' });
+        } else {
+          G.sim.money += totalPay;
+          G.sim.earnedToday += totalPay;
+        }
         phoneState.kospayUnread = (phoneState.kospayUnread || 0) + 1;
         logPhoneTx(jobName, totalPay, 'in', { sender: clientName, ref: refCode, isNew: true });
         playKosPayChimeSfx();
@@ -236,33 +269,49 @@ export function initSmartphoneOS(G) {
           return;
         }
       }
-      if (G.sim.money < entry.cost) {
-        G.playTone(220, 0.09, 'triangle', 0.05);
-        G.showToast('Saldo KosPay tidak cukup! Kerjakan proyek di PC dulu.');
-        return;
-      }
-      G.sim.money -= entry.cost;
-      G.sim.spentToday += entry.cost;
-      logPhoneTx(entry.label, entry.cost, 'out');
-      if (item === 'token') {
-        G.issuePlnTokenReceipt(10);
-      } else if (item === 'warteg') {
-        if (typeof G.serveWartegOnTable === 'function') G.serveWartegOnTable();
-        else { G.sim.hunger = Math.min(100, G.sim.hunger + 45); G.sim.mood = Math.min(100, G.sim.mood + 10); }
-        G.showToast('Nasi Padang tiba! Siap disantap.');
+      const executePhoneBuy = () => {
+        const payRes = (typeof G.pay === 'function')
+          ? G.pay(entry.cost, { allowed: ['qris'], preferred: 'qris', label: entry.label, source: 'kosmart' })
+          : (G.sim.money >= entry.cost ? ((G.sim.money -= entry.cost), (G.sim.spentToday += entry.cost), { ok: true }) : { ok: false });
+        if (!payRes.ok) {
+          G.playTone(220, 0.09, 'triangle', 0.05);
+          G.showToast('Saldo Bank/KosPay kurang!');
+          return;
+        }
+        logPhoneTx(entry.label, entry.cost, 'out');
+        if (item === 'token') {
+          G.issuePlnTokenReceipt(10);
+        } else if (item === 'warteg') {
+          if (typeof G.serveWartegOnTable === 'function') G.serveWartegOnTable();
+          else { G.sim.hunger = Math.min(100, G.sim.hunger + 45); G.sim.mood = Math.min(100, G.sim.mood + 10); }
+          G.showToast('Nasi Padang tiba! Siap disantap.');
+        } else {
+          // v17.0: Direct to fridge/pantry without parcel unboxing clutter
+          if (item === 'mie') G.sim.mie = (G.sim.mie || 0) + 2;
+          else if (item === 'kopi') G.sim.kopi = (G.sim.kopi || 0) + 2;
+          else if (item === 'susu') G.sim.susu = (G.sim.susu || 0) + 2;
+          else if (item === 'telur') G.sim.telur = (G.sim.telur || 0) + 3;
+          else if (item === 'snack') G.sim.snack = (G.sim.snack || 0) + 2;
+          if (typeof G.syncFridgeUI === 'function') G.syncFridgeUI();
+          G.showToast(entry.label + ' langsung masuk ke Kulkas!');
+        }
+        G.playTone(740, 0.1, 'sine', 0.06);
+        G.updateSimHUD();
+        syncPhoneHUD();
+        if (phoneState.activeApp) renderPhoneApp(phoneState.activeApp);
+      };
+      if (typeof G.openPaymentPicker === 'function') {
+        G.openPaymentPicker({
+          shopKey: 'kosmart',
+          shopName: 'KosMart · Kirim Kos',
+          itemName: entry.label,
+          amount: entry.cost,
+          allowed: ['qris'],
+          onPaid: () => executePhoneBuy()
+        });
       } else {
-        // v17.0: Direct to fridge/pantry without parcel unboxing clutter
-        if (item === 'mie') G.sim.mie = (G.sim.mie || 0) + 2;
-        else if (item === 'kopi') G.sim.kopi = (G.sim.kopi || 0) + 2;
-        else if (item === 'susu') G.sim.susu = (G.sim.susu || 0) + 2;
-        else if (item === 'telur') G.sim.telur = (G.sim.telur || 0) + 3;
-        else if (item === 'snack') G.sim.snack = (G.sim.snack || 0) + 2;
-        G.showToast(entry.label + ' langsung masuk ke Kulkas!');
+        executePhoneBuy();
       }
-      G.playTone(740, 0.1, 'sine', 0.06);
-      G.updateSimHUD();
-      syncPhoneHUD();
-      if (phoneState.activeApp) renderPhoneApp(phoneState.activeApp);
     }
 
     function syncPhoneHUD() {
@@ -311,7 +360,8 @@ export function initSmartphoneOS(G) {
       phoneState.open = true;
       syncPhoneHUD();
       document.getElementById('gta-phone-wrap').classList.add('open');
-      G.playTone(620, 0.07, 'sine', 0.045);
+      if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.open', { vol: 0.82 });
+      else G.playTone(620, 0.07, 'sine', 0.045);
       if (initialApp) {
         openPhoneApp(initialApp, initialChatId);
       } else {
@@ -325,6 +375,10 @@ export function initSmartphoneOS(G) {
       phoneState.activeApp = null;
       phoneState.activeChatId = null;
       document.getElementById('gta-phone-wrap').classList.remove('open');
+      const _ae = document.activeElement;
+      if (_ae && (_ae.id === 'sm2d-btn-phone' || (_ae.closest && _ae.closest('#gta-phone-wrap')))) {
+        _ae.blur();
+      }
       G.playTone(340, 0.06, 'sine', 0.04);
     }
 
@@ -378,69 +432,6 @@ export function initSmartphoneOS(G) {
         return;
       }
 
-      // v12: KAMAR SAYA — Room Comfort (0-100) Breakdown & Furnitur/Dekorasi Manager
-      if (appId === 'kamar') {
-        titleEl.textContent = 'Kamar Saya';
-        G.ensureEquipmentState();
-        const bd = G.getRoomComfortBreakdown();
-        const roomItems = G.EQUIPMENT_CATALOG.filter(s => s.cat === 'furniture' || s.cat === 'decor');
-        const legacyOwned = G.DECOR_CATALOG.filter(d => G.sim.decor && G.sim.decor[d.id] && G.sim.decor[d.id].owned);
-        bodyEl.innerHTML = `
-          <div class="dark-ctx app-anim" style="padding:10px;">
-            <div class="ks-comfort-card">
-              <div class="ks-comfort-head">
-                <div>
-                  <div class="ks-comfort-kicker">Room Comfort Score</div>
-                  <div class="ks-comfort-score">${bd.total}<small> / 100</small></div>
-                </div>
-                <span class="eq-badge ${bd.total >= 60 ? 'installed' : 'owned'}">${bd.total >= 75 ? 'Sangat Nyaman' : bd.total >= 45 ? 'Nyaman' : 'Standar'}</span>
-              </div>
-              <div class="sys-meter-track"><div class="sys-meter-fill emerald" style="width:${bd.total}%"></div></div>
-              <div class="ks-breakdown">
-                <div class="ks-bd-item"><span>Furnitur</span><strong>+${bd.furnPts}</strong></div>
-                <div class="ks-bd-item"><span>Dekorasi</span><strong>+${bd.decorPts}</strong></div>
-                <div class="ks-bd-item"><span>Kebersihan</span><strong>+${bd.cleanPts}</strong></div>
-              </div>
-              <div class="ks-bonus-note">Bonus aktif: pemulihan Mood +${bd.moodRegenPerMin}/mnt · hemat energi kerja -${Math.round(bd.energyEfficiency * 100)}%</div>
-            </div>
-            <div class="sys-sec-title" style="margin:8px 0 6px;">Furnitur &amp; Dekorasi Kamar</div>
-            <div class="ks-list">
-              ${roomItems.map(spec => {
-                const status = G.getEquipmentStatus(spec.id);
-                const btn = status === 'installed'
-                  ? `<button class="ks-act-btn remove" data-ks-toggle="${spec.id}">Lepas</button>`
-                  : status === 'owned'
-                  ? `<button class="ks-act-btn" data-ks-toggle="${spec.id}">Pasang</button>`
-                  : `<button class="ks-act-btn" data-ks-shop="${spec.cat}"${status === 'pending' ? ' disabled' : ''}>${status === 'pending' ? 'Dikirim' : 'KosMart'}</button>`;
-                return `
-                  <div class="ks-item${status === 'installed' ? ' is-installed' : ''}">
-                    <img class="ks-item-thumb" src="${G.getProductThumbUrl(spec.id)}" alt="${spec.name}" loading="lazy">
-                    <div class="ks-item-info">
-                      <div class="ks-item-name">${spec.name}</div>
-                      <div class="ks-item-meta">+${spec.comfort} Comfort · ${G.EQUIPMENT_STATUS_LABEL[status]}</div>
-                    </div>
-                    ${btn}
-                  </div>`;
-              }).join('')}
-              ${legacyOwned.map(d => {
-                const st = G.sim.decor[d.id];
-                return `
-                  <div class="ks-item${st.placed ? ' is-installed' : ''}">
-                    <div class="ks-item-info">
-                      <div class="ks-item-name">${d.name}</div>
-                      <div class="ks-item-meta">+${d.comfort} Comfort · ${st.placed ? 'Terpasang' : 'Dimiliki'} (Slot Lama)</div>
-                    </div>
-                    <button class="ks-act-btn${st.placed ? ' remove' : ''}" data-ks-legacy="${d.id}">${st.placed ? 'Lepas' : 'Pasang'}</button>
-                  </div>`;
-              }).join('')}
-            </div>
-          </div>`;
-        bodyEl.querySelectorAll('[data-ks-toggle]').forEach(b => b.addEventListener('click', () => G.toggleInstallEquipment(b.dataset.ksToggle)));
-        bodyEl.querySelectorAll('[data-ks-legacy]').forEach(b => b.addEventListener('click', () => { G.toggleOrBuyDecor(b.dataset.ksLegacy); renderPhoneApp('kamar'); }));
-        bodyEl.querySelectorAll('[data-ks-shop]').forEach(b => b.addEventListener('click', () => { phoneState.martCat = b.dataset.ksShop; openPhoneApp('kosmart'); }));
-        return;
-      }
-
       // 1. KOSMART — Crisp Light E-Commerce with Dedicated Hero Banner Per Category Chip!
       if (appId === 'kosmart') {
         titleEl.textContent = 'KosMart';
@@ -486,19 +477,10 @@ export function initSmartphoneOS(G) {
             desc: '+10 kWh biar PC & kulkas ga mati',
             ctaLabel: '+10 kWh',
             buyId: 'token'
-          },
-          upgrade: {
-            bg: 'linear-gradient(135deg, #27272a 0%, #18181b 100%)',
-            kicker: `Room Comfort ${G.getRoomComfortScore()}/100`,
-            title: 'Upgrade & Dekor 3D',
-            desc: 'Naikkan level gear & pasang dekorasi kamar',
-            ctaLabel: 'Slot Mode',
-            buyId: ''
           }
         };
-        const bnKey = (activeCat === 'hardware' || activeCat === 'furniture' || activeCat === 'decor') ? 'upgrade' : activeCat;
-        const bn = banners[bnKey] || banners.all;
-        const bnArt = (G.KOS_ART && G.KOS_ART.banners && (G.KOS_ART.banners[bnKey] || G.KOS_ART.banners[bn.buyId])) || '';
+        const bn = banners[activeCat] || banners.all;
+        const bnArt = (G.KOS_ART && G.KOS_ART.banners && (G.KOS_ART.banners[activeCat] || G.KOS_ART.banners[bn.buyId])) || '';
         const items = [
           { id: 'warteg', cat: 'dapur', name: 'Nasi Padang', sub: 'Rendang Komplit', price: 'Rp 22rb', stock: 'Siap Antar', bg: 'linear-gradient(135deg,#fee2e2,#fed7aa)', col: '#b91c1c',
             ico: '<circle cx="12" cy="13" r="7"/><path d="M6 13h12"/><path d="M9 5v2M12 4v3M15 5v2"/>' },
@@ -521,10 +503,6 @@ export function initSmartphoneOS(G) {
             <span>Kamar 04 · Kos Melati</span>
             <strong>${G.formatRp(G.sim.money)}</strong>
           </div>
-          <div id="km-hp-tracker" class="deliv-tracker hp-mini">
-            <div class="deliv-trk-left"><span class="deliv-trk-dot"></span><span id="km-hp-trk-txt" class="deliv-trk-txt"></span></div>
-            <span id="km-hp-trk-pill" class="deliv-trk-pill"></span>
-          </div>
           <div class="km-chip-row app-anim">
             ${cats.map(c => `<button class="km-chip ${activeCat === c.id ? 'active' : ''}" data-km-cat="${c.id}"><span class="km-chip-dot" style="background:${c.dot};"></span>${c.label}</button>`).join('')}
           </div>
@@ -537,63 +515,7 @@ export function initSmartphoneOS(G) {
             <button class="chip-banner-cta" data-phone-buy="${bn.buyId}">${bn.ctaLabel}</button>
           </div>
           <div class="km-grid app-anim">
-            ${(activeCat === 'hardware' || activeCat === 'furniture' || activeCat === 'decor') ? (
-              G.EQUIPMENT_CATALOG.filter(s => s.cat === activeCat).map(spec => {
-                const status = G.getEquipmentStatus(spec.id);
-                const badgeTxt = G.EQUIPMENT_STATUS_LABEL[status];
-                const btnTxt = status === 'available' ? 'Beli' : (status === 'pending' ? 'Kirim' : (status === 'owned' ? 'Pasang' : 'Lepas'));
-                return `
-                  <div class="km-card">
-                    <div class="km-art has-art">
-                      <img class="km-art-img" src="${G.getProductThumbUrl(spec.id)}" alt="${spec.name}" loading="lazy">
-                      <span class="km-stock-pill eq-st-${status}">${badgeTxt}</span>
-                    </div>
-                    <div class="km-card-body-hp">
-                      <div class="km-title">${spec.name}</div>
-                      <div class="km-sub">${spec.benefit}</div>
-                      <div class="km-foot">
-                        <span class="km-price" style="color:#dc2626;">${status === 'available' ? 'Rp ' + Math.round(spec.price/1000) + 'rb' : badgeTxt}</span>
-                        <button class="km-hp-upg-btn${status === 'installed' ? ' placed' : ''}" data-hp-eq="${spec.id}" data-hp-eq-st="${status}"${status === 'pending' ? ' disabled' : ''}>${btnTxt}</button>
-                      </div>
-                    </div>
-                  </div>`;
-              }).join('')
-            ) : activeCat === 'upgrade' ? (
-              Object.values(G.UPGRADE_CATALOG).map(g => {
-                const lv = G.sim.upgrades[g.id] || 1;
-                const isMax = lv >= g.maxLv;
-                const t = isMax ? g.tiers[lv] : g.tiers[lv + 1];
-                return `
-                  <div class="km-card">
-                    <div class="km-art has-art">
-                      <img class="km-art-img" src="${G.KOS_ART.icons[g.icon]}" alt="${g.name}">
-                      <span class="km-stock-pill">Lv.${lv}/${g.maxLv}</span>
-                    </div>
-                    <div class="km-title">${g.name}</div>
-                    <div class="km-sub">${t.buff}</div>
-                    <div class="km-foot">
-                      <span class="km-price">${isMax ? 'MAX' : 'Rp ' + Math.round(t.price/1000) + 'rb'}</span>
-                      <button class="km-hp-upg-btn${isMax ? ' maxed' : ''}" data-hp-gear="${g.id}">${isMax ? 'MAX' : 'Naik Lv'}</button>
-                    </div>
-                  </div>`;
-              }).join('') +
-              G.DECOR_CATALOG.map(d => {
-                const st = G.sim.decor[d.id];
-                return `
-                  <div class="km-card">
-                    <div class="km-art has-art">
-                      <img class="km-art-img" src="${G.KOS_ART.icons[d.icon]}" alt="${d.name}">
-                      <span class="km-stock-pill">+${d.comfort} Cmf</span>
-                    </div>
-                    <div class="km-title">${d.name}</div>
-                    <div class="km-sub">${st.owned ? (st.placed ? 'Terpasang di kamar' : 'Tersimpan') : 'Slot Dekorasi 3D'}</div>
-                    <div class="km-foot">
-                      <span class="km-price">${st.owned ? 'Milikmu' : 'Rp ' + Math.round(d.price/1000) + 'rb'}</span>
-                      <button class="km-hp-upg-btn${st.placed ? ' placed' : ''}" data-hp-decor="${d.id}">${!st.owned ? 'Beli' : (st.placed ? 'Simpan' : 'Pasang')}</button>
-                    </div>
-                  </div>`;
-              }).join('')
-            ) : filtered.map(it => `
+            ${filtered.map(it => `
               <div class="km-card">
                 <div class="km-art ${G.KOS_ART.icons[it.id] ? 'has-art' : ''}" style="background:${it.bg};color:${it.col};">
                   ${G.KOS_ART.icons[it.id] ? `<img class="km-art-img" src="${G.KOS_ART.icons[it.id]}" alt="${it.name}">` : `<svg viewBox="0 0 24 24">${it.ico}</svg>`}
@@ -615,19 +537,14 @@ export function initSmartphoneOS(G) {
         bodyEl.querySelectorAll('[data-phone-buy]').forEach(b => {
           if (b.dataset.phoneBuy) b.addEventListener('click', () => buyPhoneItem(b.dataset.phoneBuy));
         });
-        bodyEl.querySelectorAll('[data-hp-gear]').forEach(b => b.addEventListener('click', () => G.buyGearUpgrade(b.dataset.hpGear)));
-        bodyEl.querySelectorAll('[data-hp-decor]').forEach(b => b.addEventListener('click', () => G.toggleOrBuyDecor(b.dataset.hpDecor)));
-        bodyEl.querySelectorAll('[data-hp-eq]').forEach(b => b.addEventListener('click', () => {
-          const st = b.dataset.hpEqSt;
-          if (st === 'available') G.buyEquipment(b.dataset.hpEq);
-          else if (st === 'owned' || st === 'installed') G.toggleInstallEquipment(b.dataset.hpEq);
-        }));
-        G.syncDeliveryTrackers();
       }
 
       // 2. KOSPAY — Luxury Dark Fintech with Metallic Card + Quick Actions + Ledger
       else if (appId === 'kospay') {
         titleEl.textContent = 'KosPay';
+        if (typeof G.reconcileWalletWithSim === 'function') G.reconcileWalletWithSim();
+        const _bankBal = G.wallet ? G.wallet.bank : G.sim.money;
+        const _cashBal = G.wallet ? G.wallet.cash : 0;
         const txHtml = phoneState.transactions.map(tx => {
           const isIn = tx.type === 'in';
           const metaLine = [tx.time, tx.sender].filter(Boolean).join(' · ');
@@ -647,7 +564,8 @@ export function initSmartphoneOS(G) {
               <div class="kp-chip-emv"></div>
               <span style="font-size:9.5px;font-weight:700;letter-spacing:0.14em;color:#2A1D13;">KOSPAY BLACK</span>
             </div>
-            <div class="kp-bal">${G.formatRp(G.sim.money)}</div>
+            <div class="kp-bal">${G.formatRp(_bankBal)}</div>
+            <div style="font-size:10px;font-weight:700;color:#2A1D13;opacity:.85;margin-top:-2px;margin-bottom:4px;">Dompet: ${G.formatRp(_cashBal)}</div>
             <div class="kp-card-foot">
               <span>•••• •••• 4829</span>
               <span>HARI ${G.sim.day}</span>
@@ -658,6 +576,11 @@ export function initSmartphoneOS(G) {
             <button class="kp-qbtn" id="kp-go-mart">${(window.NOTA_CUSTOM_ICONS && window.NOTA_CUSTOM_ICONS.app_kosmart) ? `<img class="nota-ico-qbtn" src="${window.NOTA_CUSTOM_ICONS.app_kosmart}" alt="" />` : ""}Belanja</button>
             <button class="kp-qbtn" id="kp-go-stat">${(window.NOTA_CUSTOM_ICONS && window.NOTA_CUSTOM_ICONS.app_kondisi) ? `<img class="nota-ico-qbtn" src="${window.NOTA_CUSTOM_ICONS.app_kondisi}" alt="" />` : ""}Kondisi</button>
           </div>
+          <div class="kp-bento app-anim">
+            <div class="kp-stat"><span>Tunai di Dompet</span><strong style="color:#0f766e;">${G.formatRp(_cashBal)}</strong></div>
+            <div class="kp-stat"><span>Saldo Bank / QRIS</span><strong style="color:#1d4ed8;">${G.formatRp(_bankBal)}</strong></div>
+          </div>
+          <div style="font-size:9.5px;color:#64748b;text-align:center;margin:6px 0 8px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.06);">Tarik/setor tunai di <strong>ATM Minimarket</strong> (Rp 3.500) atau <strong>Bank Melati</strong> (Gratis) · Zona 4</div>
           <div class="kp-bento app-anim">
             <div class="kp-stat"><span>Masuk Hari Ini</span><strong style="color:#34d399;">+${G.formatRp(G.sim.earnedToday)}</strong></div>
             <div class="kp-stat"><span>Keluar Hari Ini</span><strong style="color:#fb7185;">-${G.formatRp(G.sim.spentToday)}</strong></div>
@@ -1063,7 +986,7 @@ export function initSmartphoneOS(G) {
           if (G.state.lampsOn) {
             G.toggleLamps();
             G.sim.acOn = false;
-            if (G.state.stoveOn) G.toggleStove();
+            if (G.state.stoveOn) G.toggleStove(true);
           } else {
             G.toggleLamps();
             if (G.sim.kwh > 0) G.sim.acOn = true;
@@ -1085,7 +1008,7 @@ export function initSmartphoneOS(G) {
               G.state.curtainClosed = !G.state.curtainClosed;
               G.playTone(400, 0.06, 'sine', 0.04);
             } else if (id === 'kdoor') G.toggleKitchenDoor();
-            else if (id === 'stove') G.toggleStove();
+            else if (id === 'stove') G.toggleStove(true);
             renderPhoneApp('smartkos');
           });
         });
@@ -1195,6 +1118,8 @@ export function initSmartphoneOS(G) {
         document.getElementById('phone-sfx-toggle').addEventListener('click', () => {
           G.sim.soundOn = !G.sim.soundOn;
           document.getElementById('btn-sound-toggle').classList.toggle('active', G.sim.soundOn);
+          if (G.sfx && typeof G.sfx.syncMute === 'function') G.sfx.syncMute();
+          if (G.sfx && typeof G.sfx.syncEnvironment === 'function') G.sfx.syncEnvironment();
           if (!G.sim.soundOn && typeof G.stopBeatDragEngineAudio === 'function') G.stopBeatDragEngineAudio();
           renderPhoneApp('setelan');
         });
@@ -1262,7 +1187,12 @@ export function initSmartphoneOS(G) {
     document.getElementById('btn-ac-toggle').addEventListener('click', () => {
       if (G.sim.kwh <= 0) { G.showToast('Listrik mati, AC nggak bisa nyala'); return; }
       G.sim.acOn = !G.sim.acOn;
-      G.playTone(G.sim.acOn ? 680 : 420, 0.08, 'sine', 0.05);
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play(G.sim.acOn ? 'ui.toggle_on' : 'ui.toggle_off', { vol: 0.88 });
+        if (typeof G.sfx.syncEnvironment === 'function') G.sfx.syncEnvironment();
+      } else {
+        G.playTone(G.sim.acOn ? 680 : 420, 0.08, 'sine', 0.05);
+      }
       G.updateSimHUD();
       G.showToast(G.sim.acOn ? 'AC dinyalakan (kamar adem, kWh 2x)' : 'AC dimatikan (hemat listrik)');
     });
@@ -1288,6 +1218,8 @@ export function initSmartphoneOS(G) {
     document.getElementById('btn-sound-toggle').addEventListener('click', () => {
       G.sim.soundOn = !G.sim.soundOn;
       document.getElementById('btn-sound-toggle').classList.toggle('active', G.sim.soundOn);
+      if (G.sfx && typeof G.sfx.syncMute === 'function') G.sfx.syncMute();
+      if (G.sfx && typeof G.sfx.syncEnvironment === 'function') G.sfx.syncEnvironment();
       if (!G.sim.soundOn && typeof G.stopBeatDragEngineAudio === 'function') G.stopBeatDragEngineAudio();
       G.showToast(G.sim.soundOn ? 'Suara SFX aktif' : 'Suara SFX dimatikan');
     });
@@ -1321,6 +1253,10 @@ export function initSmartphoneOS(G) {
         return;
       }
       if (k === 'escape' && typeof phoneState !== 'undefined' && phoneState.open) {
+        const _topQris = document.getElementById('qris-pay-backdrop');
+        if (_topQris && _topQris.classList.contains('open')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
         if (phoneState.activeApp) showPhoneHome();
         else closeGtaPhone();
         return;
@@ -1332,13 +1268,29 @@ export function initSmartphoneOS(G) {
         return;
       }
       if (G.sim.paused) return;
+      // Allow toggling HP [3] anywhere safe (never hijack typing inside inputs or active minigames/combat/QRIS)
+      const _targetTag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      const _isTyping = _targetTag === 'input' || _targetTag === 'textarea' || _targetTag === 'select' || !!(e.target && e.target.isContentEditable);
+      const _qrisOpen = !!document.querySelector('#qris-pay-backdrop.open');
+      const _liveMinigameOpen = !!document.querySelector('#angkot-mg-root.open, #z5-drag-layer.open')
+        || !!(G.streetCombat && G.streetCombat.state && G.streetCombat.state.active);
+      const _phoneBlocked = _isTyping || _qrisOpen || _liveMinigameOpen
+        || (typeof G.nyopetState !== 'undefined' && G.nyopetState.open)
+        || (typeof G.brawlState !== 'undefined' && G.brawlState.open);
+      if (k === '3' && !e.repeat && !_phoneBlocked) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (typeof phoneState !== 'undefined' && phoneState.open && typeof closeGtaPhone === 'function') closeGtaPhone();
+        else if (typeof openGtaPhone === 'function') openGtaPhone(null, null, true);
+        return;
+      }
       // v16.65: NEVER allow 3D interior/street keybinds (especially 'E' -> legacy Warung catalog!) while on 2D Street or any modal!
       const _anyOverlayOpen = (typeof G.streetMap2DState !== 'undefined' && G.streetMap2DState.open)
         || (typeof G.povShopState !== 'undefined' && G.povShopState.active)
         || (typeof G.streetWorld !== 'undefined' && G.streetWorld.shopOpen)
-        || (typeof G.nyopetState !== 'undefined' && G.nyopetState.open)
-        || (typeof G.brawlState !== 'undefined' && G.brawlState.open)
-        || !!document.querySelector('#rs-melati-modal.open, #polsek-melati-modal.open, #showroom-modal.open, #social-modal.open, #buku-target-modal.open, #playable-event-modal.open');
+        || _phoneBlocked
+        || (typeof G.isStreetBlockingModalOpen === 'function' && G.isStreetBlockingModalOpen())
+        || !!document.querySelector('#rs-melati-modal.open, #polsek-melati-modal.open, #showroom-modal.open, #social-modal.open, #buku-target-modal.open, #playable-event-modal.open, #kos-bag-backdrop.open, #kos-cook-backdrop.open, #zone4-hub-backdrop.open, #zone5-hub-backdrop.open');
       if (_anyOverlayOpen) return;
       if (k === 'e') G.triggerNearestInteraction();
       else if (k === 'f' && typeof G.tryQuickRefuelBeatDrag === 'function') G.tryQuickRefuelBeatDrag();
@@ -1350,11 +1302,5 @@ export function initSmartphoneOS(G) {
       }
       else if (k === '1') useMie();
       else if (k === '2') useKopi();
-      else if (k === '3' && !e.repeat) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (typeof phoneState !== 'undefined' && phoneState.open && typeof closeGtaPhone === 'function') closeGtaPhone();
-        else if (typeof openGtaPhone === 'function') openGtaPhone();
-      }
     });
 }

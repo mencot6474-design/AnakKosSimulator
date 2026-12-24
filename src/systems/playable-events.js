@@ -84,8 +84,8 @@ export function initPlayableEvents(G) {
           }
           if (opts.mood) G.sim.mood = Math.min(100, (G.sim.mood || 0) + opts.mood);
           if (opts.mie) G.sim.mie = (G.sim.mie || 0) + opts.mie;
-          if (opts.heatDelta && typeof streetBrawlHeat !== 'undefined') {
-            streetBrawlHeat = Math.max(0, (streetBrawlHeat || 0) + opts.heatDelta);
+          if (opts.heatDelta && G.streetCrimeState && typeof G._setStreetHeat === 'function') {
+            G._setStreetHeat(Math.max(0, (G.streetCrimeState.heat || 0) + opts.heatDelta));
           }
           if (opts.npcId && opts.affinity && window.SocialSystem && typeof window.SocialSystem.addAffinity === 'function') {
             window.SocialSystem.addAffinity(opts.npcId, opts.affinity);
@@ -938,13 +938,18 @@ export function initPlayableEvents(G) {
         });
 
         window.PlayableEventsSystem = {
-          getMeta: (id) => EVENT_META[id] || null,
-          startOrNavigate,
-          tryKeyE,
-          tick,
-          drawStreetLayer,
-          cancelLive
+          // Disabled temporarily for clean redesign (keep no-op API so street renderer never errors)
+          getMeta: () => null,
+          startOrNavigate: () => false,
+          tryKeyE: () => false,
+          tick: () => {},
+          drawStreetLayer: () => {},
+          cancelLive: () => {}
         };
+        const _liveHudOff = document.getElementById('evt-live-hud');
+        if (_liveHudOff) _liveHudOff.classList.remove('show');
+        const _actPillOff = document.getElementById('evt-action-pill');
+        if (_actPillOff) _actPillOff.classList.remove('show');
       })();
       // === END v16.70 PLAYABLE EVENTS BATCH 1 ===
 
@@ -1151,20 +1156,44 @@ export function initPlayableEvents(G) {
       })();
       // === END v16.89 SIDEWALK LIFE PACK ===
 
-      // === v16.89 MODULAR TRAFFIC VARIETY (SEPARATE SPINNING WHEELS) ===
+      // === v16.89 -> v20.5 MODULAR TRAFFIC VARIETY (SEPARATE SPINNING WHEELS + 6 DRAG BIKES + ALL SHOWROOM CARS) ===
       window.TrafficVarietySystem = (() => {
-        const SPECS = {"angkot":{"w":500,"h":243,"rear":{"cx":123.0,"cy":207.0,"r":35.5},"front":{"cx":390.0,"cy":207.0,"r":35.5},"wheelSize":76,"bodyUri":"./game-assets/images/img_f2a8edf9ca470b.webp","wheelUri":"./game-assets/images/img_2ba094741f3e10.webp"},"pikap":{"w":500,"h":244,"rear":{"cx":117.0,"cy":206.0,"r":36.5},"front":{"cx":389.0,"cy":206.0,"r":36.5},"wheelSize":76,"bodyUri":"./game-assets/images/img_51ff42144916bb.webp","wheelUri":"./game-assets/images/img_5caae163a74b40.webp"},"sedan":{"w":500,"h":160,"rear":{"cx":104.0,"cy":124.0,"r":35.0},"front":{"cx":406.0,"cy":124.0,"r":35.0},"wheelSize":74,"bodyUri":"./game-assets/images/img_f19d9030443d53.webp","wheelUri":"./game-assets/images/img_9223ff1e448555.webp"},"motor":{"w":360,"h":313,"rear":{"cx":65.0,"cy":264.0,"r":47.0},"front":{"cx":311.0,"cy":264.0,"r":48.0},"wheelSize":100,"bodyUri":"./game-assets/images/img_d0b7b406b385d4.webp","wheelUri":"./game-assets/images/img_30d365b73d71f1.webp"}};
+        const SPECS = {
+          angkot:        { w: 500, h: 243, rear: { cx: 123.0, cy: 207.0, r: 35.5 }, front: { cx: 390.0, cy: 207.0, r: 35.5 }, wheelSize: 76,  bodyUri: './game-assets/images/img_f2a8edf9ca470b.webp',      wheelUri: './game-assets/images/img_2ba094741f3e10.webp' },
+          pikap:         { w: 500, h: 244, rear: { cx: 117.0, cy: 206.0, r: 36.5 }, front: { cx: 389.0, cy: 206.0, r: 36.5 }, wheelSize: 76,  bodyUri: './game-assets/images/img_51ff42144916bb.webp',      wheelUri: './game-assets/images/img_5caae163a74b40.webp' },
+          sedan:         { w: 500, h: 160, rear: { cx: 104.0, cy: 124.0, r: 35.0 }, front: { cx: 406.0, cy: 124.0, r: 35.0 }, wheelSize: 74,  bodyUri: './game-assets/images/img_f19d9030443d53.webp',      wheelUri: './game-assets/images/img_9223ff1e448555.webp' },
+          brio:          { w: 460, h: 184, rear: { cx: 69.5,  cy: 146.5, r: 37.5 }, front: { cx: 371.5, cy: 146.5, r: 37.5 }, wheelSize: 75,  isShowroomCar: true, bodyUri: './game-assets/images/img_a2a3bd2f33366e.webp', wheelUri: './game-assets/images/img_50266a5dc27cfa.webp' },
+          bmw_m4:        { w: 460, h: 147, rear: { cx: 97.8,  cy: 106.5, r: 38.5 }, front: { cx: 381.9, cy: 106.5, r: 38.5 }, wheelSize: 77,  isShowroomCar: true, isSportCar: true, bodyUri: './game-assets/images/img_43dd49e22dde6f.webp', wheelUri: './game-assets/images/img_50266a5dc27cfa.webp' },
+          porsche_911:   { w: 460, h: 140, rear: { cx: 100.6, cy: 95.0,  r: 43.0 }, front: { cx: 361.9, cy: 95.0,  r: 43.0 }, wheelSize: 86,  isShowroomCar: true, isSportCar: true, bodyUri: './game-assets/images/img_da210da359ed70.webp', wheelUri: './game-assets/images/img_50266a5dc27cfa.webp' },
+          lambo_huracan: { w: 460, h: 133, rear: { cx: 85.5,  cy: 91.5,  r: 39.5 }, front: { cx: 355.9, cy: 91.5,  r: 39.5 }, wheelSize: 79,  isShowroomCar: true, isSportCar: true, bodyUri: './game-assets/images/img_2fd25fca48e8cd.webp', wheelUri: './game-assets/images/img_50266a5dc27cfa.webp' },
+          motor:         { w: 360, h: 313, rear: { cx: 65.0,  cy: 264.0, r: 47.0 }, front: { cx: 311.0, cy: 264.0, r: 48.0 }, wheelSize: 100, isMotor: true, bodyUri: './game-assets/images/img_d0b7b406b385d4.webp', wheelUri: './game-assets/images/img_30d365b73d71f1.webp' },
+          drag_beat:     { w: 460, h: 375, rear: { cx: 111,   cy: 351,   r: 67   }, front: { cx: 407,   cy: 351,   r: 67   }, wheelSize: 134, isMotor: true, isDragMoto: true, bodyUri: './game-assets/images/drag_body_beat_drag.webp',  wheelUri: './game-assets/images/drag_wheel_beat_drag.webp?v=7' },
+          drag_vario:    { w: 460, h: 325, rear: { cx: 108,   cy: 297,   r: 70   }, front: { cx: 398,   cy: 297,   r: 70   }, wheelSize: 140, isMotor: true, isDragMoto: true, bodyUri: './game-assets/images/drag_body_vario_lady.webp', wheelUri: './game-assets/images/drag_wheel_vario_lady.webp?v=7' },
+          drag_satria:   { w: 460, h: 310, rear: { cx: 85,    cy: 272,   r: 67   }, front: { cx: 423,   cy: 273,   r: 67   }, wheelSize: 134, isMotor: true, isDragMoto: true, bodyUri: './game-assets/images/drag_body_satria_fu.webp',  wheelUri: './game-assets/images/drag_wheel_satria_fu.webp?v=7' },
+          drag_rxking:   { w: 460, h: 331, rear: { cx: 94,    cy: 293,   r: 73   }, front: { cx: 413,   cy: 296,   r: 73   }, wheelSize: 146, isMotor: true, isDragMoto: true, bodyUri: './game-assets/images/drag_body_rx_king.webp',    wheelUri: './game-assets/images/drag_wheel_rx_king.webp?v=7' },
+          drag_mxking:   { w: 460, h: 327, rear: { cx: 90,    cy: 288,   r: 70   }, front: { cx: 415,   cy: 288,   r: 70   }, wheelSize: 140, isMotor: true, isDragMoto: true, bodyUri: './game-assets/images/drag_body_mx_king.webp',    wheelUri: './game-assets/images/drag_wheel_mx_king.webp?v=7' },
+          drag_ninjarr:  { w: 460, h: 306, rear: { cx: 71,    cy: 269,   r: 69   }, front: { cx: 415,   cy: 272,   r: 69   }, wheelSize: 138, isMotor: true, isDragMoto: true, bodyUri: './game-assets/images/drag_body_ninja_rr.webp',   wheelUri: './game-assets/images/drag_wheel_ninja_rr.webp?v=7' }
+        };
         const IMGS = {};
         let preloaded = false;
 
         // Weighted realistic Indonesian street traffic mix:
-        // Motorcycles pass most frequently, alongside angkot, pickup, sedan & existing MPV.
+        // Motorcycles (standard + all 6 drag bikes) + all Showroom cars (Angkot, Brio, Avanza/MPV, BMW M4, Porsche 911, Lambo) + Pikap & Sedan!
         const POOL = [
-          'motor', 'motor', 'motor', 'motor',
+          'motor', 'drag_beat', 'drag_vario', 'drag_satria', 'drag_rxking', 'drag_mxking', 'drag_ninjarr',
           'angkot', 'angkot',
+          'brio', 'brio',
+          'mpv', 'mpv',
           'pikap',
           'sedan',
-          'mpv', 'mpv'
+          'bmw_m4',
+          'porsche_911',
+          'lambo_huracan'
+        ];
+        const DRAG_ZONE_POOL = [
+          'drag_beat', 'drag_vario', 'drag_satria', 'drag_rxking', 'drag_mxking', 'drag_ninjarr',
+          'brio', 'bmw_m4', 'porsche_911', 'lambo_huracan',
+          'angkot', 'mpv'
         ];
         const LAST_X = new WeakMap();
 
@@ -1179,9 +1208,18 @@ export function initPlayableEvents(G) {
           });
         }
 
-        function pickKind(prev) {
-          let k = POOL[Math.floor(Math.random() * POOL.length)];
-          if (k === prev) k = POOL[Math.floor(Math.random() * POOL.length)];
+        function isMotorKind(kind) {
+          return !!(SPECS[kind] && SPECS[kind].isMotor);
+        }
+
+        function isFastKind(kind) {
+          return !!(SPECS[kind] && (SPECS[kind].isMotor || SPECS[kind].isSportCar));
+        }
+
+        function pickKind(prev, zoneId) {
+          const src = (zoneId === 4 || zoneId === 2) ? DRAG_ZONE_POOL : POOL;
+          let k = src[Math.floor(Math.random() * src.length)];
+          if (k === prev) k = src[Math.floor(Math.random() * src.length)];
           return k;
         }
 
@@ -1190,16 +1228,20 @@ export function initPlayableEvents(G) {
           LAST_X.set(car, car.x);
           // Initial assignment OR wrap-around respawn detected via large jump
           if (!car.kind || (typeof prevX === 'number' && Math.abs(car.x - prevX) > 380)) {
-            car.kind = pickKind(car.kind);
+            car.kind = pickKind(car.kind, car.zone);
           }
           return car.kind;
         }
 
         function getWidth(kind, isFar, scaleFactor) {
-          if (kind === 'motor')  return (isFar ? 82 : 96) * scaleFactor;
-          if (kind === 'angkot') return (isFar ? 168 : 196) * scaleFactor;
-          if (kind === 'pikap')  return (isFar ? 174 : 204) * scaleFactor;
-          if (kind === 'sedan')  return (isFar ? 176 : 206) * scaleFactor;
+          const sp = SPECS[kind];
+          if (sp && sp.isDragMoto)  return (isFar ? 104 : 122) * scaleFactor;
+          if (kind === 'motor')     return (isFar ? 84  : 98)  * scaleFactor;
+          if (kind === 'brio')      return (isFar ? 168 : 198) * scaleFactor;
+          if (sp && sp.isSportCar)  return (isFar ? 182 : 212) * scaleFactor;
+          if (kind === 'angkot')    return (isFar ? 168 : 196) * scaleFactor;
+          if (kind === 'pikap')     return (isFar ? 174 : 204) * scaleFactor;
+          if (kind === 'sedan')     return (isFar ? 176 : 206) * scaleFactor;
           return (isFar ? 174 : 204) * scaleFactor;
         }
 
@@ -1211,17 +1253,22 @@ export function initPlayableEvents(G) {
 
           const s = drawW / sp.w;
           const drawH = sp.h * s;
-          const topY = -drawH;
+          // Align bottom edge of spinning tires dead-flat onto street asphalt `footY`!
+          const tireBottom = sp.isDragMoto
+            ? (Math.max(sp.rear.cy, sp.front.cy) + sp.wheelSize * 0.5)
+            : sp.h;
+          const topY = -tireBottom * s;
           const leftX = -drawW * 0.5;
           const ang = Number.isFinite(wheelAngle) ? wheelAngle : 0;
           const tod = todKey || 'siang';
-          const isMotor = (kind === 'motor');
+          const isMotor = !!sp.isMotor;
 
           ctx.save();
           ctx.translate(x, footY);
 
-          // 1. Soft wide ambient road shadow (shifted subtly by sun angle)
-          const sunShift = tod === 'pagi' ? -8 * s : (tod === 'sore' ? 12 * s : 2 * s);
+          // 1. Soft wide ambient road shadow (continuous smooth sun angle)
+          const _ls = (window.StreetLighting && window.StreetLighting.current) || null;
+          const sunShift = _ls ? (_ls.sunShiftFactor * 12 * s) : (tod === 'pagi' ? -8 * s : (tod === 'sore' ? 12 * s : 2 * s));
           ctx.fillStyle = 'rgba(10, 12, 16, 0.24)';
           ctx.beginPath();
           ctx.ellipse(sunShift, -1 * s, drawW * (isMotor ? 0.42 : 0.45), (isMotor ? 6 : 9) * s, 0, 0, Math.PI * 2);
@@ -1231,7 +1278,7 @@ export function initPlayableEvents(G) {
           if (dir < 0) ctx.scale(-1, 1);
 
           // 2. Tight tire contact AO under both axles
-          ctx.fillStyle = 'rgba(6, 7, 10, 0.34)';
+          ctx.fillStyle = 'rgba(6, 7, 10, 0.36)';
           [sp.rear, sp.front].forEach((ax) => {
             const wx = leftX + ax.cx * s;
             ctx.beginPath();
@@ -1245,6 +1292,18 @@ export function initPlayableEvents(G) {
               const wx = leftX + ax.cx * s;
               const wy = topY + ax.cy * s;
               const wSz = sp.wheelSize * s;
+              if (sp.isShowroomCar) {
+                const wr = ax.r * s;
+                ctx.save();
+                ctx.fillStyle = '#121418';
+                ctx.beginPath();
+                ctx.arc(wx, wy, wr * 1.02, Math.PI, Math.PI * 2);
+                ctx.lineTo(wx + wr * 1.02, wy + wr * 0.08);
+                ctx.lineTo(wx - wr * 1.02, wy + wr * 0.08);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+              }
               ctx.save();
               ctx.translate(wx, wy);
               ctx.rotate(ang);
@@ -1268,28 +1327,18 @@ export function initPlayableEvents(G) {
           // 4. Photorealistic body sprite (with hollow wheel wells, zero static tire ghost!)
           ctx.drawImage(pair.body, leftX, topY, drawW, drawH);
 
-          // 5. Subtle headlight beam & taillight glow at sore/malam
-          if (tod === 'malam' || tod === 'sore') {
-            const beamAlpha = tod === 'malam' ? 0.22 : 0.08;
-            const hlX = leftX + drawW * (isMotor ? 0.82 : 0.96);
-            const hlY = topY + drawH * (isMotor ? 0.52 : 0.58);
-            const g = ctx.createRadialGradient(hlX, hlY, 2, hlX + 75 * s, hlY + 12 * s, 90 * s);
-            g.addColorStop(0, `rgba(255, 244, 195, ${beamAlpha})`);
-            g.addColorStop(1, 'rgba(255, 244, 195, 0)');
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.moveTo(hlX, hlY - 8 * s);
-            ctx.lineTo(hlX + 120 * s, hlY - 26 * s);
-            ctx.lineTo(hlX + 120 * s, hlY + 34 * s);
-            ctx.lineTo(hlX, hlY + 8 * s);
-            ctx.closePath();
-            ctx.fill();
-
-            // Warm taillight dot
-            ctx.fillStyle = tod === 'malam' ? 'rgba(255, 58, 48, 0.82)' : 'rgba(255, 58, 48, 0.40)';
-            ctx.beginPath();
-            ctx.ellipse(leftX + drawW * (isMotor ? 0.08 : 0.03), hlY - 4 * s, 4 * s, 3 * s, 0, 0, Math.PI * 2);
-            ctx.fill();
+          // 5. Optical volumetric headlight & ruby taillight (deferred after foreground multiply grade!)
+          const headA = _ls ? _ls.head : (tod === 'malam' ? 1.0 : (tod === 'sore' ? 0.35 : 0));
+          if (headA > 0.025 && window.StreetLighting && typeof window.StreetLighting.drawVehicleLights === 'function') {
+            window.StreetLighting.drawVehicleLights(ctx, {
+              kind,
+              leftX,
+              topY,
+              drawW,
+              drawH,
+              groundY: 0,
+              intensity: headA
+            });
           }
 
           ctx.restore();
@@ -1297,7 +1346,7 @@ export function initPlayableEvents(G) {
         }
 
         ensureLoaded();
-        return { resolveKind, getWidth, draw };
+        return { resolveKind, getWidth, draw, isMotorKind, isFastKind, SPECS };
       })();
       // === END v16.89 MODULAR TRAFFIC VARIETY ===
 
@@ -1348,6 +1397,12 @@ export function initPlayableEvents(G) {
         }
         function chime(kind) {
           try {
+            if (G.sfx && typeof G.sfx.play === 'function') {
+              if (kind === 'ok') G.sfx.play('ui.confirm_bright', { vol: 0.85 });
+              else if (kind === 'miss') G.sfx.play('ui.error', { vol: 0.85 });
+              else if (kind === 'win') G.sfx.play('alert.victory', { vol: 0.9 });
+              return;
+            }
             if (typeof G.playTone !== 'function') return;
             if (kind === 'ok') { G.playTone(580, 0.06, 'triangle', 0.05); setTimeout(() => G.playTone(760, 0.08, 'triangle', 0.05), 65); }
             else if (kind === 'miss') { G.playTone(190, 0.12, 'sawtooth', 0.05); }
@@ -1451,7 +1506,7 @@ export function initPlayableEvents(G) {
               G.sim.money += perfect ? 26000 : 20000;
               G.sim.mood = Math.min(100, (G.sim.mood || 0) + 12);
             }
-            if (typeof addAffinity === 'function') addAffinity('dani', 2);
+            if (window.SocialSystem && typeof window.SocialSystem.addAffinity === 'function') window.SocialSystem.addAffinity('dani', 2);
             window.AnakKosSaveUtil.chime('win');
             if (typeof G.showToast === 'function') G.showToast(perfect
               ? 'Dorongan sempurna! Sampai Bengkel Jaya: +Rp 26.000, Mood +12 & Akrab Mas Dani +2!'
@@ -1531,7 +1586,7 @@ export function initPlayableEvents(G) {
               G.sim.mood = Math.min(100, (G.sim.mood || 0) + 6);
             }
           }
-          if (typeof addAffinity === 'function') addAffinity('gorengan', 2);
+          if (window.SocialSystem && typeof window.SocialSystem.addAffinity === 'function') window.SocialSystem.addAffinity('gorengan', 2);
           window.AnakKosSaveUtil.chime('win');
           if (typeof G.showToast === 'function') G.showToast(got >= 8
             ? 'Jago banget! Dapat bonus gorengan gratis (+45 Lapar, +14 Mood, +Rp 18.000 & Akrab +2)!'
@@ -1565,6 +1620,6 @@ export function initPlayableEvents(G) {
           raf = requestAnimationFrame(loopGorengan);
         }
 
-        return { startMogok, startGorengan, close };
+        return { startMogok: () => {}, startGorengan: () => {}, close };
       })();
 }

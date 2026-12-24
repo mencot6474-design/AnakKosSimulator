@@ -121,6 +121,7 @@ export function initSurvivalCore(G) {
       sim.difficulty = preset.id;
       sim.rentCost = preset.rentCost;
       if (resetRun) {
+        G._diffResetDone = true;
         G.restartSim(false);
         sim.money = preset.startMoney;
         sim.kwh = preset.startKwh;
@@ -147,7 +148,39 @@ export function initSurvivalCore(G) {
     function closeDifficultyModal() {
       const md = document.getElementById('modal-difficulty');
       if (md) md.classList.remove('open');
+      if (G._pendingNewGameSlot && G.saveSlotManager) {
+        const slotId = G._pendingNewGameSlot;
+        G._pendingNewGameSlot = null;
+        if (!G._diffResetDone) {
+          applyDifficulty(sim.difficulty || 'normal', true);
+        }
+        G._diffResetDone = false;
+        G.saveSlotManager.setActiveSlot(slotId);
+        if (typeof G.markSessionStarted === 'function') G.markSessionStarted(true);
+        G.saveSlotManager.saveToSlot(slotId, { quiet: true });
+      } else if (typeof G.markSessionStarted === 'function') {
+        G._diffResetDone = false;
+        G.markSessionStarted(true);
+      }
       if (!sim.isFainting) sim.paused = false;
+      if (sim.day === 1 && !sim.day1HookShown) {
+        sim.day1HookShown = true;
+        const _rentTxt = formatRp(sim.rentCost || 500000);
+        setTimeout(() => {
+          if (typeof G.showToast === 'function') {
+            G.showToast(`Hari 1 · Sewa ${_rentTxt} (Hari 7) [T]`);
+          }
+          if (typeof G.pushPhoneNotification === 'function') {
+            G.pushPhoneNotification({
+              app: 'whatup',
+              title: 'Ibu Kos',
+              desc: `Sewa minggu ini ${_rentTxt}, jatuh tempo Hari 7.`,
+              footerHint: '[T] Target',
+              chatId: 'ibukos'
+            });
+          }
+        }, 350);
+      }
     }
 
     // Authentic Indonesian PLN "tit-tit-tit" critical alarm (3 quick soft beeps)
@@ -155,6 +188,7 @@ export function initSurvivalCore(G) {
       if (!sim.soundOn || sim.alarmMuteTimer > 0) return;
       try {
         const ctx = getAudioCtx();
+        if (!ctx) return;
         const now = ctx.currentTime;
         const beepCount = sim.kwh <= 0.8 ? 3 : 2;
         for (let i = 0; i < beepCount; i++) {
@@ -190,7 +224,11 @@ export function initSurvivalCore(G) {
         overdueDays: 0,
         spamTimer: 0
       };
-      sim.money += principal;
+      if (typeof G.earn === 'function') {
+        G.earn(principal, { to: 'bank', label: 'Pencairan Kasbon Darurat', source: 'kasbon', skipDailyStat: true });
+      } else {
+        sim.money += principal;
+      }
       G.logPhoneTx('Pencairan Kasbon Darurat', principal, 'in', { sender: 'PinjamKos Kilat', ref: 'KB-' + Math.floor(1000 + Math.random() * 9000), isNew: true });
       G.playKosPayChimeSfx();
       updateSimHUD();
@@ -209,13 +247,14 @@ export function initSurvivalCore(G) {
     function repayKasbonLoan() {
       if (!sim.kasbon.active) return false;
       const due = sim.kasbon.totalDue;
-      if (sim.money < due) {
+      const kbPay = (typeof G.pay === 'function')
+        ? G.pay(due, { allowed: ['qris'], preferred: 'qris', label: 'Pelunasan Kasbon Darurat', source: 'kasbon' })
+        : (sim.money >= due ? ((sim.money -= due), (sim.spentToday += due), { ok: true }) : { ok: false });
+      if (!kbPay.ok) {
         playTone(220, 0.1, 'triangle', 0.05);
-        G.showToast(`Saldo belum cukup untuk melunasi (${formatRp(due)})!`);
+        G.showToast(`Saldo Bank/KosPay kurang (${formatRp(due)})`);
         return false;
       }
-      sim.money -= due;
-      sim.spentToday += due;
       G.logPhoneTx('Pelunasan Kasbon Darurat', due, 'out', { sender: 'PinjamKos Kilat' });
       sim.kasbon = { active: false, principal: 0, interest: 0, totalDue: 0, startDay: 0, dueDay: 0, overdueDays: 0, spamTimer: 0 };
       sim.mood = Math.min(100, sim.mood + 10);
@@ -302,6 +341,8 @@ export function initSurvivalCore(G) {
     }
 
     function triggerDailyRandomEvent() {
+      // Disabled temporarily: legacy auto-deduct events will be redesigned with player choices & claimable rewards
+      return;
       if (sim.lastEventDay === sim.day) return;
       sim.lastEventDay = sim.day;
       const roll = sim.day % 5;
@@ -388,29 +429,7 @@ export function initSurvivalCore(G) {
     // === GENERATED 3D ITEM ICONS & PROMO BANNERS (KOS_ART) ===
     const KOS_ART = {"icons":{"warteg":"./game-assets/images/img_1f477adfd43c6a.webp","mie":"./game-assets/images/img_6f7c5adab99d17.webp","kopi":"./game-assets/images/img_ad483ad148b258.webp","snack":"./game-assets/images/img_5d1df0623b9edc.webp","susu":"./game-assets/images/img_f26b97d92d5855.webp","telur":"./game-assets/images/img_0355a8eed8ebee.webp","token":"./game-assets/images/img_6b9db9d63461c4.webp","parcel":"./game-assets/images/img_7810bf40bf56ad.webp","upg_pc":"./game-assets/images/img_de7de9f1bca723.webp","upg_bed":"./game-assets/images/img_7f0b7603b2c2d1.webp","upg_coffee":"./game-assets/images/img_f6b52d430e58df.webp","decor_lamp":"./game-assets/images/img_25babeac3d8aa1.webp","decor_posters":"./game-assets/images/img_710059c3925198.webp","decor_vinyl":"./game-assets/images/img_683c5858ccb938.webp","decor_plant":"./game-assets/images/img_73319e107cb6fb.webp","decor_neon":"./game-assets/images/img_d7410cd331f269.webp"},"banners":{"warteg":"./game-assets/images/img_b04331c0dbe3cd.webp","token":"./game-assets/images/img_a38123e709ddb6.webp"}}; G.KOS_ART = KOS_ART;
     function hydrateKosArtUI() {
-      // 1. PC KosMart Hero Banners
-      const plnHero = document.querySelector('#tab-shop .km-hero-card.pln');
-      if (plnHero && KOS_ART.banners.token) {
-        plnHero.classList.add('has-banner');
-        plnHero.style.backgroundImage = `linear-gradient(95deg, rgba(8, 22, 36, 0.92) 0%, rgba(10, 32, 52, 0.74) 48%, rgba(10, 32, 52, 0.14) 100%), url("${KOS_ART.banners.token}")`;
-      }
-      const padangHero = document.querySelector('#tab-shop .km-hero-card.warteg');
-      if (padangHero && KOS_ART.banners.warteg) {
-        padangHero.classList.add('has-banner');
-        padangHero.style.backgroundImage = `linear-gradient(95deg, rgba(42, 16, 8, 0.92) 0%, rgba(56, 22, 10, 0.74) 48%, rgba(56, 22, 10, 0.14) 100%), url("${KOS_ART.banners.warteg}")`;
-      }
-      // 2. PC KosMart Product Card 3D Icons
-      document.querySelectorAll('#tab-shop .km-prod-card').forEach((card) => {
-        const buyBtn = card.querySelector('[data-buy]');
-        const icoEl = card.querySelector('.km-prod-ico');
-        if (!buyBtn || !icoEl) return;
-        const id = buyBtn.dataset.buy;
-        if (KOS_ART.icons[id]) {
-          icoEl.classList.add('has-art');
-          icoEl.innerHTML = `<img src="${KOS_ART.icons[id]}" alt="${id}">`;
-        }
-      });
-      // 3. Hotbar Slots [1] Mi Cup & [2] Kopi 3D Icons
+      // Hotbar Slots [1] Mi Cup & [2] Kopi 3D Icons
       [['slot-mie', 'mie'], ['slot-kopi', 'kopi']].forEach(([slotId, artKey]) => {
         const slot = document.getElementById(slotId);
         if (!slot || !KOS_ART.icons[artKey]) return;
@@ -425,31 +444,63 @@ export function initSurvivalCore(G) {
       });
     }
     hydrateKosArtUI();
-    if (typeof G.renderPcUpgradePanel === 'function') G.renderPcUpgradePanel();
 
 
     // Synthesized Web Audio SFX (zero external files)
+    // Only instantiate/resume AudioContext after first user gesture to avoid autoplay warnings.
     G.audioCtx = null;
+    let _audioUnlocked = false;
+    function _unlockAudioCtx(e) {
+      if (e && e.isTrusted === false) return;
+      _audioUnlocked = true;
+      window.removeEventListener('pointerdown', _unlockAudioCtx);
+      window.removeEventListener('touchstart', _unlockAudioCtx);
+      window.removeEventListener('keydown', _unlockAudioCtx);
+      if (!sim.soundOn) return;
+      try {
+        if (!G.audioCtx) {
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) return;
+          G.audioCtx = new AudioCtor();
+        }
+        if (G.audioCtx.state === 'suspended') {
+          const p = G.audioCtx.resume();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch (_) {}
+    }
+    window.addEventListener('pointerdown', _unlockAudioCtx, { passive: true });
+    window.addEventListener('touchstart', _unlockAudioCtx, { passive: true });
+    window.addEventListener('keydown', _unlockAudioCtx, { passive: true });
+
     function getAudioCtx() {
-      if (!G.audioCtx) G.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (G.audioCtx.state === 'suspended') G.audioCtx.resume();
+      if (!_audioUnlocked) return null;
+      if (!G.audioCtx) {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return null;
+        G.audioCtx = new AudioCtor();
+      }
+      if (G.audioCtx.state === 'suspended') {
+        const p = G.audioCtx.resume();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
       return G.audioCtx;
     }
     function playTone(freq, dur, type = 'sine', vol = 0.08) {
-      if (!sim.soundOn) return;
+      if (!sim.soundOn || !_audioUnlocked) return;
       try {
-        if (!G.audioCtx) G.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (G.audioCtx.state === 'suspended') G.audioCtx.resume();
-        const osc = G.audioCtx.createOscillator();
-        const gain = G.audioCtx.createGain();
+        const ctx = getAudioCtx();
+        if (!ctx || ctx.state !== 'running') return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = type;
         osc.frequency.value = freq;
-        gain.gain.setValueAtTime(vol, G.audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, G.audioCtx.currentTime + dur);
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
         osc.connect(gain);
-        gain.connect(G.audioCtx.destination);
+        gain.connect(ctx.destination);
         osc.start();
-        osc.stop(G.audioCtx.currentTime + dur);
+        osc.stop(ctx.currentTime + dur);
       } catch (_) {}
     }
 
@@ -481,7 +532,20 @@ export function initSurvivalCore(G) {
       const mm = String(Math.floor(sim.minutes % 60)).padStart(2, '0');
       document.getElementById('hud-day').textContent = 'HARI ' + String(sim.day).padStart(2, '0');
       document.getElementById('hud-clock').textContent = hh + ':' + mm;
-      document.getElementById('hud-money').textContent = formatRp(sim.money);
+      const _hudMoneyEl = document.getElementById('hud-money');
+      if (_hudMoneyEl) {
+        if (typeof G.formatWalletPillsHTML === 'function') {
+          if (typeof G.reconcileWalletWithSim === 'function') G.reconcileWalletWithSim();
+          const _sig = `${G.wallet.cash}|${G.wallet.bank}`;
+          if (_hudMoneyEl.dataset.walletSig !== _sig) {
+            _hudMoneyEl.dataset.walletSig = _sig;
+            _hudMoneyEl.innerHTML = G.formatWalletPillsHTML({ iconSize: 13, cashColor: '#4ade80', bankColor: '#38bdf8' });
+            _hudMoneyEl.title = `Tunai: ${formatRp(G.wallet.cash)} · Bank/QRIS: ${formatRp(G.wallet.bank)}`;
+          }
+        } else {
+          _hudMoneyEl.textContent = formatRp(sim.money);
+        }
+      }
       const _kwhEl = document.getElementById('hud-kwh');
       const _kwhFill = document.getElementById('hud-kwh-fill');
       const _kwhDead = sim.kwh <= 0;
@@ -1226,7 +1290,8 @@ export function initSurvivalCore(G) {
       sim.paused = true;
       renderPlnModalUI();
       document.getElementById('modal-pln').classList.add('open');
-      playTone(620, 0.06, 'sine', 0.05);
+      if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.open', { vol: 0.8 });
+      else playTone(620, 0.06, 'sine', 0.05);
     }
 
     function closePlnModal() {
@@ -1235,7 +1300,8 @@ export function initSurvivalCore(G) {
       plnState.open = false;
       sim.paused = false;
       document.getElementById('modal-pln').classList.remove('open');
-      playTone(340, 0.06, 'sine', 0.04);
+      if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.close', { vol: 0.78 });
+      else playTone(340, 0.06, 'sine', 0.04);
     }
 
     function flashPlnKey(k) {
@@ -1250,7 +1316,8 @@ export function initSurvivalCore(G) {
       flashPlnKey(k);
       if (k === 'BACK') {
         plnState.input = plnState.input.slice(0, -1);
-        playTone(1320, 0.045, 'square', 0.025);
+        if (G.sfx && typeof G.sfx.play === 'function') G.sfx.play('ui.click_soft', { vol: 0.75 });
+        else playTone(1320, 0.045, 'square', 0.025);
         renderPlnModalUI();
         return;
       }

@@ -36,6 +36,9 @@ export function initCharacterController(G) {
       const binStr = atob(b64OrUrl);
       const bytes = new Uint8Array(binStr.length);
       for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      if (typeof DecompressionStream !== 'function') {
+        throw new Error('DecompressionStream tidak didukung di browser ini.');
+      }
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       return await new Response(stream).arrayBuffer();
     }
@@ -270,14 +273,49 @@ const EMBEDDED_TUKANG_BAKSO_GLB_B64 = ""; // v17.0: 3D street removed
       charCtrl.currentAnim = name;
     }
 
+    function disposeCharacterSubtree(rootObj) {
+      if (!rootObj) return;
+      const disposedMats = new Set();
+      const disposedTex = new Set();
+      const TEX_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'bumpMap', 'alphaMap'];
+      rootObj.traverse((node) => {
+        if (node.geometry && typeof node.geometry.dispose === 'function') {
+          try { node.geometry.dispose(); } catch (_) {}
+        }
+        if (node.skeleton && typeof node.skeleton.dispose === 'function') {
+          try { node.skeleton.dispose(); } catch (_) {}
+        }
+        const mats = node.material ? (Array.isArray(node.material) ? node.material : [node.material]) : [];
+        for (let i = 0; i < mats.length; i++) {
+          const m = mats[i];
+          if (!m || disposedMats.has(m)) continue;
+          disposedMats.add(m);
+          for (let t = 0; t < TEX_SLOTS.length; t++) {
+            const tex = m[TEX_SLOTS[t]];
+            if (tex && !disposedTex.has(tex) && typeof tex.dispose === 'function') {
+              disposedTex.add(tex);
+              try { tex.dispose(); } catch (_) {}
+            }
+          }
+          if (typeof m.dispose === 'function') {
+            try { m.dispose(); } catch (_) {}
+          }
+        }
+      });
+    }
+
     function installLoadedGLB(gltf, label) {
+      if (charCtrl.mixer) {
+        try {
+          charCtrl.mixer.stopAllAction();
+          if (charCtrl.root) charCtrl.mixer.uncacheRoot(charCtrl.root);
+        } catch (_) {}
+        charCtrl.mixer = null;
+      }
       if (charCtrl.root) {
         G.scene.remove(charCtrl.root);
+        disposeCharacterSubtree(charCtrl.root);
         charCtrl.root = null;
-      }
-      if (charCtrl.mixer) {
-        charCtrl.mixer.stopAllAction();
-        charCtrl.mixer = null;
       }
       charCtrl.actions = {};
       charCtrl.currentAnim = null;
@@ -619,9 +657,9 @@ const EMBEDDED_TUKANG_BAKSO_GLB_B64 = ""; // v17.0: 3D street removed
     const EMBEDDED_SAWIT_MAN_GLB_B64 = MODEL_PATHS.sawitMan;
     const EMBEDDED_LEGENDA_OWI_GLB_B64 = MODEL_PATHS.legendaOwi;
     const V189_CHAR_PORTRAITS = {
-      bang_udin: "./game-assets/images/img_69b0c7959d3673.webp",
-      sawit_man: "./game-assets/images/img_b96f24d3a7dc76.webp",
-      legenda_owi: "./game-assets/images/img_0ff75904052d81.webp"
+      bang_udin: "./game-assets/images/avatar_bang_udin.webp",
+      sawit_man: "./game-assets/images/avatar_sawit_man.webp",
+      legenda_owi: "./game-assets/images/avatar_legenda_owi.webp"
     }; G.V189_CHAR_PORTRAITS = V189_CHAR_PORTRAITS;
     window.V189_SELECTED_CHAR = (function() {
       try {
@@ -634,10 +672,18 @@ const EMBEDDED_TUKANG_BAKSO_GLB_B64 = ""; // v17.0: 3D street removed
     window.V189_LOADED_CHAR = null;
     let _v189PendingChar = window.V189_SELECTED_CHAR;
 
+    function getSelectedHeroName(charId) {
+      const cid = charId || window.V189_SELECTED_CHAR || 'bang_udin';
+      return cid === 'legenda_owi' ? 'LegendaOwi' : (cid === 'sawit_man' ? 'Sawit Man' : 'Bang Udin');
+    }
+    G.getSelectedHeroName = getSelectedHeroName;
+    window.getSelectedHeroName = getSelectedHeroName;
+
     function _syncCharHudVisuals(charId) {
       const isSawit = charId === 'sawit_man';
       const isOwi = charId === 'legenda_owi';
-      const label = isOwi ? 'LegendaOwi' : (isSawit ? 'Sawit Man' : 'Bang Udin');
+      const label = getSelectedHeroName(charId);
+      window.KosHeroName = label;
       document.body.classList.toggle('char-sawit-man', isSawit);
       document.body.classList.toggle('char-legenda-owi', isOwi);
       const avImg = document.querySelector('.hud-glass.stat-cluster .avatar-ring img');
@@ -663,37 +709,39 @@ const EMBEDDED_TUKANG_BAKSO_GLB_B64 = ""; // v17.0: 3D street removed
 
       if (typeof THREE.GLTFLoader !== 'function') {
         G.showToast('GLTFLoader tidak tersedia');
-        return;
+        return Promise.resolve(false);
       }
       if (window.V189_LOADED_CHAR === cid && charCtrl.root) {
         if (!silent) G.showToast(_cLabel + (cid === 'bang_udin' ? ' siap bermain!' : ' siap beraksi!'));
-        return;
+        return Promise.resolve(true);
       }
       if (!silent) G.showToast('Memuat ' + _cLabel + '...');
       const b64Src = (cid === 'legenda_owi') ? EMBEDDED_LEGENDA_OWI_GLB_B64 : ((cid === 'sawit_man') ? EMBEDDED_SAWIT_MAN_GLB_B64 : EMBEDDED_CHAR_GLB_B64);
       const readyMsg = silent ? '' : (_cLabel + (cid === 'bang_udin' ? ' siap bermain!' : ' siap beraksi!'));
-      const parseBuf = (buffer) => {
-        const loader = new THREE.GLTFLoader();
-        loader.parse(buffer, '', (gltf) => {
-          charCtrl.isJumping = false;
-          installLoadedGLB(gltf, readyMsg);
-          window.V189_LOADED_CHAR = cid;
-          G.setCameraPreset('follow', true);
-        }, (err) => {
-          console.error('GLB parse error:', err);
-          G.showToast('Gagal memuat karakter GLB');
-        });
-      };
-      _decodeGzippedGLB(b64Src)
-        .then(parseBuf)
+      return _decodeGzippedGLB(b64Src)
+        .then((buffer) => new Promise((resolve) => {
+          const loader = new THREE.GLTFLoader();
+          loader.parse(buffer, '', (gltf) => {
+            charCtrl.isJumping = false;
+            installLoadedGLB(gltf, readyMsg);
+            window.V189_LOADED_CHAR = cid;
+            G.setCameraPreset('follow', true);
+            resolve(true);
+          }, (err) => {
+            console.error('GLB parse error:', err);
+            G.showToast('Gagal memuat karakter GLB');
+            resolve(false);
+          });
+        }))
         .catch((e) => {
           console.error('Gagal decode gzip karakter GLB:', e);
           G.showToast('Gagal mendekode karakter GLB');
+          return false;
         });
     }
 
     function loadEmbeddedCharacter() {
-      loadCharacterById(window.V189_SELECTED_CHAR || 'bang_udin', true);
+      return loadCharacterById(window.V189_SELECTED_CHAR || 'bang_udin', true);
     }
 
     function playSawitSkill(skillKey) {
@@ -757,6 +805,13 @@ const EMBEDDED_TUKANG_BAKSO_GLB_B64 = ""; // v17.0: 3D street removed
           const md = document.getElementById('modal-difficulty');
           if (md) md.classList.remove('open');
           openCharSelectModal();
+        });
+      }
+      const backMenuBtn = document.getElementById('btn-char-back-menu');
+      if (backMenuBtn) {
+        backMenuBtn.addEventListener('click', () => {
+          closeCharSelectModal();
+          if (typeof G.openMainMenu === 'function') G.openMainMenu();
         });
       }
     })();
@@ -1066,8 +1121,10 @@ const EMBEDDED_TUKANG_BAKSO_GLB_B64 = ""; // v17.0: 3D street removed
 
     function playChairSwivelSfx() {
       if (!G.sim.soundOn) return;
+      if (G.sfx && typeof G.sfx.play === 'function' && G.sfx.play('room.bed_creak', { vol: 0.72, rate: 1.18 })) return;
       try {
         const ctx = G.getAudioCtx();
+        if (!ctx) return;
         const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();

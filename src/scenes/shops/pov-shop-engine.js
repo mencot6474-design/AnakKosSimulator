@@ -268,6 +268,16 @@ export function initPovShopEngine(G) {
     }
 
     function _povPlayKresekSfx() {
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play('money.plastic_bag', {
+          fallback: () => {
+            if (typeof G.playTone !== 'function') return;
+            G.playTone(320, 0.045, 'triangle', 0.04);
+            setTimeout(() => G.playTone(510, 0.055, 'sine', 0.035), 40);
+          }
+        });
+        return;
+      }
       if (typeof G.playTone !== 'function') return;
       G.playTone(320, 0.045, 'triangle', 0.04);
       setTimeout(() => G.playTone(510, 0.055, 'sine', 0.035), 40);
@@ -456,141 +466,270 @@ export function initPovShopEngine(G) {
       povShopState.bubbleTimer = setTimeout(() => { bub.classList.remove('show'); }, 5200);
     }
 
-    function _povBuyKopdesItem(name, price, applyFn, msg, btnEl) {
-      if (G.sim.money < price) {
-        G.playTone(220, 0.12, 'sawtooth', 0.05);
-        G.showToast(`Saldo kurang! Butuh ${_povFmtRp(price)} untuk ${name}.`);
-        return false;
+    function _povSpend(shopKey, amount, label) {
+      const rules = (typeof G.getPaymentRules === 'function')
+        ? G.getPaymentRules(shopKey)
+        : { allowed: ['cash', 'qris'], qrisActive: true };
+      if (typeof G.pay === 'function') {
+        const res = G.pay(amount, {
+          allowed: rules.allowed,
+          preferred: rules.allowed.includes('qris') ? 'qris' : 'cash',
+          label,
+          source: shopKey || 'pov_shop'
+        });
+        if (!res.ok) {
+          G.playTone(220, 0.12, 'sawtooth', 0.05);
+          const hint = rules.allowed.includes('qris')
+            ? `Uang kurang (${_povFmtRp(amount)})`
+            : 'Tunai kurang · Tarik di KosPay';
+          G.showToast(hint);
+          return { ok: false, method: null };
+        }
+        return { ok: true, method: res.method };
       }
-      G.sim.money -= price;
-      G.sim.spentToday = (G.sim.spentToday || 0) + price;
-      applyFn();
-      if (typeof G.logPhoneTx === 'function') G.logPhoneTx(`Kopdes · ${name}`, price, 'out', { sender: 'Kopdes Merah Putih' });
-      if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
-      G.playTone(660, 0.07, 'triangle', 0.06);
-      setTimeout(() => G.playTone(880, 0.10, 'triangle', 0.06), 70);
-      G.showToast(msg);
+      if (G.sim.money < amount) {
+        G.playTone(220, 0.12, 'sawtooth', 0.05);
+        G.showToast(`Uang kurang (${_povFmtRp(amount)})`);
+        return { ok: false, method: null };
+      }
+      G.sim.money -= amount;
+      G.sim.spentToday = (G.sim.spentToday || 0) + amount;
+      return { ok: true, method: 'cash' };
+    }
+
+    function _syncV19WalletEl(el, shopKey) {
+      if (!el) return;
+      const rules = (typeof G.getPaymentRules === 'function')
+        ? G.getPaymentRules(shopKey)
+        : { allowed: ['cash', 'qris'], qrisActive: true };
+      const cashOnly = !rules.qrisActive;
+      // Hide redundant generic wallet SVG beside the pill when showing our two icons
+      const prev = el.previousElementSibling;
+      if (prev && prev.tagName && prev.tagName.toLowerCase() === 'svg') {
+        prev.style.display = 'none';
+      }
+      if (typeof G.formatWalletPillsHTML === 'function') {
+        if (typeof G.reconcileWalletWithSim === 'function') G.reconcileWalletWithSim();
+        const sig = `${G.wallet.cash}|${G.wallet.bank}|${cashOnly ? 1 : 0}`;
+        if (el.dataset.walletSig !== sig) {
+          el.dataset.walletSig = sig;
+          el.innerHTML = G.formatWalletPillsHTML({ cashOnly, iconSize: 13, cashColor: '#4ade80', bankColor: '#38bdf8' });
+          el.title = cashOnly
+            ? `Tunai Saja: ${_povFmtRp(G.wallet.cash)} (Klik buka KosPay)`
+            : `Tunai: ${_povFmtRp(G.wallet.cash)} · Bank/QRIS: ${_povFmtRp(G.wallet.bank)} (Klik buka KosPay)`;
+        }
+      } else {
+        const v = Number(G.sim.money) || 0;
+        el.textContent = v >= 1000000000
+          ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
+          : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
+      }
+      if (!el.dataset.kospayClickBound) {
+        el.dataset.kospayClickBound = '1';
+        el.style.cursor = 'pointer';
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof G.openGtaPhone === 'function') G.openGtaPhone('kospay', null, true);
+        });
+      }
+    }
+
+    function _povCheckout(shopKey, shopLabel, amount, itemName, onPaid) {
+      const rules = (typeof G.getPaymentRules === 'function')
+        ? G.getPaymentRules(shopKey)
+        : { allowed: ['cash', 'qris'], qrisActive: true };
+      // ALWAYS show interactive confirmation sheet (Cash-only shops show Confirm Cash, QRIS shops show Cash vs Scan QRIS)
+      if (typeof G.openPaymentPicker === 'function') {
+        G.openPaymentPicker({
+          shopKey,
+          shopName: shopLabel,
+          itemName,
+          amount,
+          allowed: rules.allowed,
+          onPaid: (method) => {
+            if (typeof G.pay === 'function') {
+              const payRes = G.pay(amount, {
+                allowed: [method],
+                preferred: method,
+                label: itemName,
+                source: shopKey || 'pov_shop'
+              });
+              if (!payRes.ok) {
+                G.showToast(payRes.reason || 'Pembayaran gagal.');
+                return;
+              }
+              if (typeof onPaid === 'function') onPaid(payRes.method);
+            } else if (typeof onPaid === 'function') {
+              onPaid(method);
+            }
+          }
+        });
+        return true;
+      }
+      const res = _povSpend(shopKey, amount, itemName);
+      if (res.ok && typeof onPaid === 'function') onPaid(res.method);
+      return res.ok;
+    }
+
+    function _povBuyKopdesItem(name, price, applyFn, msg, btnEl) {
       const _tBtn = btnEl || povShopState.lastClickedBtn;
-      if (_tBtn) _povSpawnPop(_tBtn, `-${_povFmtRp(price)}`);
-      _povFlyItemToKresek(_tBtn, name, price, false);
-      syncPovShopHud();
-      return true;
+      return _povCheckout('kopdes', 'Kopdes Merah Putih', price, name, (method) => {
+        applyFn();
+        if (typeof G.logPhoneTx === 'function') G.logPhoneTx(`Kopdes · ${name}${method === 'qris' ? ' (QRIS)' : ' (Tunai)'}`, price, 'out', { sender: 'Kopdes Merah Putih' });
+        if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
+        G.playTone(660, 0.07, 'triangle', 0.06);
+        setTimeout(() => G.playTone(880, 0.10, 'triangle', 0.06), 70);
+        G.showToast(`${msg} · ${method === 'qris' ? 'QRIS ✓' : 'Tunai'}`);
+        if (_tBtn) _povSpawnPop(_tBtn, `-${_povFmtRp(price)}`);
+        _povFlyItemToKresek(_tBtn, name, price, false);
+        syncPovShopHud();
+      });
     }
 
     function _povBuyGenericItem(shopLabel, name, price, applyFn, msg, btnEl) {
       const _socDisc = (window.SocialSystem && typeof window.SocialSystem.getShopDiscountPct === 'function')
         ? window.SocialSystem.getShopDiscountPct(shopLabel) : 0;
       const _finalPrice = _socDisc > 0 ? Math.max(1000, Math.round((price * (1 - _socDisc)) / 500) * 500) : price;
-      if (G.sim.money < _finalPrice) {
-        G.playTone(220, 0.12, 'sawtooth', 0.05);
-        G.showToast(`Saldo kurang! Butuh ${_povFmtRp(_finalPrice)} untuk ${name}.`);
-        return false;
-      }
-      G.sim.money -= _finalPrice;
-      G.sim.spentToday = (G.sim.spentToday || 0) + _finalPrice;
-      applyFn();
-      if (window.SocialSystem && typeof window.SocialSystem.onShopPurchase === 'function') {
-        window.SocialSystem.onShopPurchase(shopLabel, _socDisc);
-      }
-      if (typeof G.logPhoneTx === 'function') G.logPhoneTx(`${shopLabel} · ${name}`, price, 'out', { sender: shopLabel });
-      if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
-      G.playTone(660, 0.07, 'triangle', 0.06);
-      setTimeout(() => G.playTone(880, 0.10, 'triangle', 0.06), 70);
-      G.showToast(msg);
+      const _shopKey = povShopState.active || 'warung';
       const _tBtn = btnEl || povShopState.lastClickedBtn;
-      if (_tBtn) _povSpawnPop(_tBtn, `-${_povFmtRp(price)}`);
-      _povFlyItemToKresek(_tBtn, name, price, false);
-      syncPovShopHud();
-      return true;
+      return _povCheckout(_shopKey, shopLabel, _finalPrice, name, (method) => {
+        applyFn();
+        if (window.SocialSystem && typeof window.SocialSystem.onShopPurchase === 'function') {
+          window.SocialSystem.onShopPurchase(shopLabel, _socDisc);
+        }
+        if (typeof G.logPhoneTx === 'function') G.logPhoneTx(`${shopLabel} · ${name}${method === 'qris' ? ' (QRIS)' : ' (Tunai)'}`, _finalPrice, 'out', { sender: shopLabel });
+        if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
+        G.playTone(660, 0.07, 'triangle', 0.06);
+        setTimeout(() => G.playTone(880, 0.10, 'triangle', 0.06), 70);
+        G.showToast(`${msg} · ${method === 'qris' ? 'QRIS ✓' : 'Tunai'}`);
+        if (_tBtn) _povSpawnPop(_tBtn, `-${_povFmtRp(_finalPrice)}`);
+        _povFlyItemToKresek(_tBtn, name, _finalPrice, false);
+        syncPovShopHud();
+      });
     }
 
-    function _povBuyTuneUp(tuneId, btnEl) {
+    function _povBuyTuneUp(tuneId, btnEl, onDone, targetVehId) {
+      const vm = G.vehicleMods;
+      const vehId = targetVehId || (vm ? vm.getActiveVehicleId() : 'beat');
+      const prof = vm ? vm.getVehicleProfile(vehId) : { id: 'beat', name: 'BeAT Drag Kos', isCar: false };
+      const partDef = vm && vm.TUNE_PART_BASE ? vm.TUNE_PART_BASE[tuneId] : null;
       const cat = (typeof G.BEAT_DRAG_TUNE_CATALOG !== 'undefined') ? G.BEAT_DRAG_TUNE_CATALOG : [];
       const tu = cat.find((x) => x.id === tuneId);
-      if (!tu) return false;
-      if (typeof G.vehicleState !== 'undefined' && G.vehicleState.tuneUps && G.vehicleState.tuneUps[tuneId]) {
+      if (!tu && !partDef) return false;
+      const partName = partDef ? (prof.isCar ? partDef.carName : partDef.name) : tu.name;
+      const partPrice = vm ? vm.getTunePartPrice(vehId, tuneId) : tu.price;
+      const mods = vm ? vm.getVehicleMods(vehId) : null;
+      const alreadyOwned = mods ? !!(mods.tuneUps && mods.tuneUps[tuneId]) : !!(G.vehicleState && G.vehicleState.tuneUps && G.vehicleState.tuneUps[tuneId]);
+      if (alreadyOwned) {
         G.playTone(440, 0.06, 'sine', 0.04);
-        G.showToast(`${tu.name} sudah terpasang di BeAT Drag kamu!`);
+        G.showToast(`${partName} sudah terpasang di ${prof.name}!`);
         return false;
       }
-      if (G.sim.money < tu.price) {
-        G.playTone(220, 0.12, 'sawtooth', 0.05);
-        G.showToast(`Saldo kurang! Butuh ${_povFmtRp(tu.price)} untuk ${tu.name}.`);
-        return false;
-      }
-      G.sim.money -= tu.price;
-      G.sim.spentToday = (G.sim.spentToday || 0) + tu.price;
-      if (typeof G.vehicleState !== 'undefined') {
-        if (!G.vehicleState.tuneUps) G.vehicleState.tuneUps = { cvt: false, injeksi: false, ban: false, knalpot: false };
-        G.vehicleState.tuneUps[tuneId] = true;
-        if (typeof G.saveBeatDragState === 'function') G.saveBeatDragState();
-        if (typeof G.updateBeatDragHud === 'function') G.updateBeatDragHud();
-      }
-      if (typeof G.logPhoneTx === 'function') G.logPhoneTx(`Bengkel Jaya · ${tu.name}`, tu.price, 'out', { sender: 'Bengkel Jaya' });
-      if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
-      G.playTone(523.25, 0.08, 'triangle', 0.07);
-      setTimeout(() => G.playTone(783.99, 0.12, 'triangle', 0.07), 80);
-      G.showToast(`${tu.name} terpasang! ${tu.desc}`);
       const _tBtn = btnEl || povShopState.lastClickedBtn;
-      if (_tBtn) _povSpawnPop(_tBtn, 'TERPASANG ✓');
-      _povFlyItemToKresek(_tBtn, tu.name, tu.price, false);
-      _povResetKasirDock(POV_HOTSPOT_DATA[key].title);
-      _renderPovHotspots();
-      syncPovShopHud();
-      return true;
+      return _povCheckout('bengkel', 'Bengkel Jaya', partPrice, `${partName} (${prof.name})`, (method) => {
+        if (vm) {
+          vm.setTunePart(vehId, tuneId, true);
+        } else if (typeof G.vehicleState !== 'undefined') {
+          if (!G.vehicleState.tuneUps) G.vehicleState.tuneUps = { cvt: false, injeksi: false, ban: false, knalpot: false };
+          G.vehicleState.tuneUps[tuneId] = true;
+          if (typeof G.saveBeatDragState === 'function') G.saveBeatDragState();
+        }
+        if (typeof G.updateBeatDragHud === 'function') G.updateBeatDragHud();
+        if (typeof G.logPhoneTx === 'function') G.logPhoneTx(`Bengkel · ${partName} (${prof.name})${method === 'qris' ? ' · QRIS' : ' · Tunai'}`, partPrice, 'out', { sender: 'Bengkel Jaya' });
+        if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
+        if (G.sfx && typeof G.sfx.play === 'function') {
+          G.sfx.play('vehicle.ratchet');
+        } else {
+          G.playTone(523.25, 0.08, 'triangle', 0.07);
+          setTimeout(() => G.playTone(783.99, 0.12, 'triangle', 0.07), 80);
+        }
+        G.showToast(`${partName} terpasang di ${prof.name}!`);
+        if (_tBtn) _povSpawnPop(_tBtn, 'TERPASANG ✓');
+        _povFlyItemToKresek(_tBtn, partName, partPrice, false);
+        const _shopCfg = POV_HOTSPOT_DATA[povShopState.active];
+        const _titleEl = document.getElementById('pov-receipt-title');
+        if (_titleEl) {
+          _titleEl.textContent = String((_shopCfg && _shopCfg.title) || 'Bengkel Jaya').toUpperCase().slice(0, 18);
+        }
+        _renderPovHotspots();
+        syncPovShopHud();
+        if (typeof onDone === 'function') onDone(method, partName, prof);
+      });
+    }
+
+    function _povBuyBoreUp(targetVehId, onDone) {
+      const vm = G.vehicleMods;
+      if (!vm) return false;
+      const vehId = targetVehId || vm.getActiveVehicleId();
+      const perf = vm.getVehiclePerf(vehId);
+      const prof = perf.profile;
+      if (!perf.nextBoreUpInfo) {
+        G.playTone(440, 0.06, 'sine', 0.04);
+        G.showToast(`${prof.name} sudah MAX Stage 4!`);
+        return false;
+      }
+      const nextSt = perf.nextBoreUpInfo;
+      const stageTitle = prof.isCar ? nextSt.carTitle : nextSt.motoTitle;
+      const price = perf.nextBoreUpPrice;
+      return _povCheckout('bengkel', 'Bengkel Jaya', price, `${stageTitle} (${prof.name})`, (method) => {
+        const res = vm.upgradeBoreUp(vehId);
+        if (!res.ok) return;
+        if (typeof G.updateBeatDragHud === 'function') G.updateBeatDragHud();
+        if (typeof G.logPhoneTx === 'function') G.logPhoneTx(`Bengkel · ${stageTitle} (${prof.name})${method === 'qris' ? ' · QRIS' : ' · Tunai'}`, price, 'out', { sender: 'Bengkel Jaya' });
+        if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
+        if (G.sfx && typeof G.sfx.play === 'function') {
+          G.sfx.play('vehicle.ratchet');
+          setTimeout(() => G.sfx.play('vehicle.rev', { vol: 0.85 }), 160);
+        } else {
+          G.playTone(330, 0.07, 'sawtooth', 0.06);
+          setTimeout(() => G.playTone(523.25, 0.09, 'triangle', 0.07), 70);
+          setTimeout(() => G.playTone(880, 0.14, 'triangle', 0.08), 150);
+        }
+        G.showToast(`${prof.name} naik ${stageTitle}!`);
+        _renderPovHotspots();
+        syncPovShopHud();
+        if (typeof onDone === 'function') onDone(method, stageTitle, prof, res.stage);
+      });
     }
 
     function _povClaimMbgMeal(name, hungerAdd, moodAdd, energyAdd, btnEl) {
       const isFree = (typeof G.getMbgFreeQuotaAvailable === 'function') ? G.getMbgFreeQuotaAvailable() : false;
       const cost = isFree ? 0 : 12000;
-      if (!isFree && G.sim.money < cost) {
-        G.playTone(220, 0.12, 'sawtooth', 0.05);
-        G.showToast('Jatah gratis hari ini sudah habis (0/1) & saldo kurang untuk beli porsi tambahan.');
-        return false;
-      }
-      if (isFree && typeof G.consumeMbgFreeQuota === 'function') {
-        G.consumeMbgFreeQuota();
-      } else if (cost > 0) {
-        G.sim.money -= cost;
-        G.sim.spentToday = (G.sim.spentToday || 0) + cost;
-      }
-      G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + hungerAdd);
-      G.sim.mood = Math.min(100, (G.sim.mood || 0) + moodAdd);
-      G.sim.energy = Math.min(100, (G.sim.energy || 0) + energyAdd);
-      if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
-      G.playTone(587.33, 0.08, 'triangle', 0.06);
-      setTimeout(() => G.playTone(880, 0.12, 'triangle', 0.07), 85);
-      G.showToast(isFree
-        ? `Makan GRATIS MBG diambil: ${name}! Lapar +${hungerAdd}%, Mood +${moodAdd}%`
-        : `${name} dibeli (${_povFmtRp(cost)})! Lapar +${hungerAdd}%, Mood +${moodAdd}%`
-      );
       const _tBtn = btnEl || povShopState.lastClickedBtn;
-      if (_tBtn) _povSpawnPop(_tBtn, isFree ? 'GRATIS +Makan!' : `-${_povFmtRp(cost)}`);
-      _povFlyItemToKresek(_tBtn, name, cost, isFree);
-      _renderPovHotspots();
-      syncPovShopHud();
-      return true;
+      const finishMeal = (method) => {
+        if (isFree && typeof G.consumeMbgFreeQuota === 'function') G.consumeMbgFreeQuota();
+        G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + hungerAdd);
+        G.sim.mood = Math.min(100, (G.sim.mood || 0) + moodAdd);
+        G.sim.energy = Math.min(100, (G.sim.energy || 0) + energyAdd);
+        if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
+        G.playTone(587.33, 0.08, 'triangle', 0.06);
+        setTimeout(() => G.playTone(880, 0.12, 'triangle', 0.07), 85);
+        G.showToast(isFree
+          ? `Makan GRATIS MBG diambil: ${name}! Lapar +${hungerAdd}%, Mood +${moodAdd}%`
+          : `${name} dibeli (${_povFmtRp(cost)}) · ${method === 'qris' ? 'QRIS ✓' : 'Tunai'}`
+        );
+        if (_tBtn) _povSpawnPop(_tBtn, isFree ? 'GRATIS +Makan!' : `-${_povFmtRp(cost)}`);
+        _povFlyItemToKresek(_tBtn, name, cost, isFree);
+        _renderPovHotspots();
+        syncPovShopHud();
+      };
+      if (isFree) { finishMeal('free'); return true; }
+      return _povCheckout('mbg', 'Dapur Sentra MBG', cost, name, finishMeal);
     }
 
     function _povBuyMbgSnack(name, price, hungerAdd, moodAdd, energyAdd, btnEl) {
-      if (G.sim.money < price) {
-        G.playTone(220, 0.12, 'sawtooth', 0.05);
-        G.showToast(`Saldo kurang! Butuh ${_povFmtRp(price)} untuk ${name}.`);
-        return false;
-      }
-      G.sim.money -= price;
-      G.sim.spentToday = (G.sim.spentToday || 0) + price;
-      G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + hungerAdd);
-      G.sim.mood = Math.min(100, (G.sim.mood || 0) + moodAdd);
-      G.sim.energy = Math.min(100, (G.sim.energy || 0) + energyAdd);
-      if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
-      G.playTone(620, 0.07, 'triangle', 0.06);
-      G.showToast(`${name}! Lapar +${hungerAdd}%, Mood +${moodAdd}%`);
       const _tBtn = btnEl || povShopState.lastClickedBtn;
-      if (_tBtn) _povSpawnPop(_tBtn, `-${_povFmtRp(price)}`);
-      _povFlyItemToKresek(_tBtn, name, price, false);
-      syncPovShopHud();
-      return true;
+      return _povCheckout('mbg', 'Dapur Sentra MBG', price, name, (method) => {
+        G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + hungerAdd);
+        G.sim.mood = Math.min(100, (G.sim.mood || 0) + moodAdd);
+        G.sim.energy = Math.min(100, (G.sim.energy || 0) + energyAdd);
+        if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
+        G.playTone(620, 0.07, 'triangle', 0.06);
+        G.showToast(`${name}! Lapar +${hungerAdd}%, Mood +${moodAdd}% · ${method === 'qris' ? 'QRIS ✓' : 'Tunai'}`);
+        if (_tBtn) _povSpawnPop(_tBtn, `-${_povFmtRp(price)}`);
+        _povFlyItemToKresek(_tBtn, name, price, false);
+        syncPovShopHud();
+      });
     }
 
     function _renderPovHotspots() {
@@ -683,7 +822,23 @@ export function initPovShopEngine(G) {
       const kjBtn = document.getElementById('pov-kosjek-btn');
 
       if (titleEl && cfg) titleEl.textContent = cfg.title;
-      if (moneyEl) moneyEl.textContent = _povFmtRp(G.sim.money);
+      const _rules = (typeof G.getPaymentRules === 'function') ? G.getPaymentRules(povShopState.active) : { allowed: ['cash', 'qris'], qrisActive: true };
+      const _isCashOnly = !_rules.qrisActive;
+      if (moneyEl) {
+        if (typeof G.formatWalletPillsHTML === 'function') {
+          if (typeof G.reconcileWalletWithSim === 'function') G.reconcileWalletWithSim();
+          const _sig = `${G.wallet.cash}|${G.wallet.bank}|${_isCashOnly ? 1 : 0}`;
+          if (moneyEl.dataset.walletSig !== _sig) {
+            moneyEl.dataset.walletSig = _sig;
+            moneyEl.innerHTML = G.formatWalletPillsHTML({ cashOnly: _isCashOnly, iconSize: 13, cashColor: '#15803d', bankColor: '#0369a1' });
+            moneyEl.title = _isCashOnly
+              ? `Hanya Tunai: ${_povFmtRp(G.wallet.cash)}`
+              : `Tunai: ${_povFmtRp(G.wallet.cash)} · Bank/QRIS: ${_povFmtRp(G.wallet.bank)}`;
+          }
+        } else {
+          moneyEl.textContent = _povFmtRp(G.sim.money);
+        }
+      }
       const notaHeadEl = document.getElementById('pov-nota-heading');
       const notaSubEl = document.getElementById('pov-nota-sub');
       const stat2El = document.getElementById('pov-stat-second');
@@ -698,7 +853,8 @@ export function initPovShopEngine(G) {
           mbg: 'Dapur Sentra MBG · Subsidi Makan Bergizi',
           bengkel: 'Bengkel Jaya Motor · BBM & Tune-Up BeAT Drag'
         };
-        notaSubEl.textContent = subMap[povShopState.active] || 'Klik item di meja atau pilih langsung di nota';
+        const _payBadge = _isCashOnly ? 'TUNAI SAJA' : 'TUNAI / QRIS';
+        notaSubEl.textContent = `${subMap[povShopState.active] || 'Klik item di meja atau pilih langsung di nota'} · ${_payBadge}`;
       }
       if (stat2El) {
         if (povShopState.active === 'bengkel' && typeof G.vehicleState !== 'undefined') {
@@ -822,7 +978,10 @@ export function initPovShopEngine(G) {
       ov.classList.toggle('v19-kopdes-full', key === 'kopdes');
       ov.classList.toggle('v19-mbg-full', key === 'mbg');
       ov.classList.toggle('v19-bengkel-full', key === 'bengkel');
-      if (key === 'bengkel' && typeof window._v19SyncBengkelUi === 'function') window._v19SyncBengkelUi();
+      if (key === 'bengkel') {
+        if (typeof window._v19ResetBengkelSelection === 'function') window._v19ResetBengkelSelection();
+        if (typeof window._v19SyncBengkelUi === 'function') window._v19SyncBengkelUi();
+      }
       if (key === 'mbg' && typeof window._v19SyncMbgUi === 'function') window._v19SyncMbgUi();
       if (key === 'kopdes' && typeof window._v19SyncKopdesUi === 'function') window._v19SyncKopdesUi();
       if (key === 'gorengan' && typeof window._v19SyncGorenganUi === 'function') window._v19SyncGorenganUi();
@@ -833,6 +992,9 @@ export function initPovShopEngine(G) {
       document.body.classList.add('pov-shop-active');
       ov.classList.add('open');
       ov.setAttribute('aria-hidden', 'false');
+      if (G.sfx && typeof G.sfx.play === 'function' && (key === 'kopdes' || key === 'warung' || key === 'bengkel' || key === 'mbg')) {
+        G.sfx.play('money.shop_bell', { vol: 0.78 });
+      }
       _renderPovHotspots();
       syncPovShopHud();
       if (key === 'mbg') {
@@ -888,6 +1050,7 @@ export function initPovShopEngine(G) {
           });
         }
         setInterval(() => {
+          if (document.hidden || !document.body.classList.contains('pov-shop-active')) return;
           const qb = document.getElementById('qty-bakso');
           if (qb && typeof G.sim !== 'undefined') {
             const v = String(G.sim.baksoBungkus || 0);
@@ -898,23 +1061,17 @@ export function initPovShopEngine(G) {
         if (bgEl) bgEl.src = "./game-assets/images/img_f4b85282ae27c7.webp";
         const racikState = { sambal: true, kecap: true, bawang: false, serve: 'dine' };
         const BAKSO_MENU = {
-          bakso_urat:  { name: 'Bakso Komplit Urat', price: 15000, hunger: 52, mood: 14, energy: 0,  isHot: true  },
-          bakso_mie:   { name: 'Mie Ayam Bakso',     price: 17000, hunger: 58, mood: 16, energy: 0,  isHot: true  },
-          bakso_kuah:  { name: 'Bakso Kuah Panas',   price: 15000, hunger: 45, mood: 12, energy: 4,  isHot: true  },
-          bakso_esteh: { name: 'Es Teh Manis',       price: 5000,  hunger: 4,  mood: 6,  energy: 15, isHot: false }
+          bakso_urat:  { name: 'Bakso Komplit Urat', carryId: 'bakso',      price: 15000, hunger: 52, mood: 14, energy: 0,  isHot: true  },
+          bakso_mie:   { name: 'Mie Ayam Bakso',     carryId: 'mie_ayam',   price: 17000, hunger: 58, mood: 16, energy: 0,  isHot: true  },
+          bakso_kuah:  { name: 'Bakso Kuah Panas',   carryId: 'bakso_kuah', price: 15000, hunger: 45, mood: 12, energy: 4,  isHot: true  },
+          bakso_esteh: { name: 'Es Teh Manis',       carryId: 'es_teh',     price: 5000,  hunger: 4,  mood: 6,  energy: 15, isHot: false }
         };
         function setSpeech(msg) {
           const el = document.getElementById('v19-bk-speech');
           if (el) el.textContent = msg;
         }
         window._v19SyncBaksoUi = function() {
-          const mn = document.getElementById('v19-bk-money');
-          if (mn) {
-            const v = Number(G.sim.money) || 0;
-            mn.textContent = v >= 1000000000
-              ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-              : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
-          }
+          _syncV19WalletEl(document.getElementById('v19-bk-money'), 'bakso');
           const h = Math.round(Math.max(0, Math.min(100, G.sim.hunger || 0)));
           const e = Math.round(Math.max(0, Math.min(100, G.sim.energy || 0)));
           const hv = document.getElementById('v19-bk-hunger-val');
@@ -936,44 +1093,51 @@ export function initPovShopEngine(G) {
         function orderBaksoItem(itemId) {
           const item = BAKSO_MENU[itemId];
           if (!item) return;
-          if ((G.sim.money || 0) < item.price) {
-            G.playTone(220, 0.09, 'triangle', 0.05);
-            setSpeech('Waduh, uangnya kurang nih Mas! Kerja atau narik KosJek dulu ya.');
-            G.showToast('Saldo tidak cukup untuk beli ' + item.name + '!');
+          const snapServe = racikState.serve;
+          const snapSambal = racikState.sambal;
+          const snapKecap = racikState.kecap;
+          const snapBawang = racikState.bawang;
+          const carryId = item.carryId || 'bakso';
+          if (snapServe === 'wrap' && typeof G.canCarryItem === 'function' && !G.canCarryItem(carryId, 1)) {
+            G.playTone(220, 0.09, 'sine', 0.05);
+            G.showToast('Tas penuh');
             return;
           }
-          G.sim.money -= item.price;
-          if (typeof G.sim.spentToday === 'number') G.sim.spentToday += item.price;
-          if (typeof G.logPhoneTx === 'function') G.logPhoneTx(item.name + ' (Mas Joko)', item.price, 'out');
-          G.playTone(520, 0.08, 'sine', 0.06);
-          if (racikState.serve === 'wrap') {
-            G.sim.baksoBungkus = (G.sim.baksoBungkus || 0) + 1;
-            const qb = document.getElementById('qty-bakso');
-            if (qb) qb.textContent = String(G.sim.baksoBungkus);
-            setSpeech('Siap Mas! ' + item.name + ' udah dibungkus rapi — cek item Bakso di Kulkas kamar ya!');
-            G.showToast(item.name + ' dibungkus! Masuk Kulkas (Stok Bakso: ' + G.sim.baksoBungkus + ')');
-          } else {
-            let addH = item.hunger, addM = item.mood, addE = item.energy;
-            const extras = [];
-            if (item.isHot) {
-              if (racikState.sambal) { addM += 5; extras.push('Sambal'); }
-              if (racikState.kecap)  { addE += 3; extras.push('Kecap'); }
-              if (racikState.bawang) { addH += 4; extras.push('Bawang'); }
+          setSpeech('Tunai aja ya Mas.');
+          _povCheckout('bakso', 'Bakso Mas Joko', item.price, item.name, () => {
+            if (typeof G.logPhoneTx === 'function') G.logPhoneTx(item.name + ' (Mas Joko · Tunai)', item.price, 'out');
+            G.playTone(520, 0.08, 'sine', 0.06);
+            if (snapServe === 'wrap') {
+              const res = typeof G.addCarryItem === 'function' ? G.addCarryItem(carryId, 1) : { ok: false };
+              if (!res.ok && item.isHot) {
+                G.sim.baksoBungkus = (G.sim.baksoBungkus || 0) + 1;
+              }
+              const lbl = res.storedIn === 'trunk' ? 'Masuk Bagasi' : 'Masuk Tas';
+              setSpeech(item.isHot ? 'Nih Mas, bungkusannya.' : 'Nih Mas, es tehnya.');
+              G.showToast(`${item.name} · ${lbl}`);
+            } else {
+              let addH = item.hunger, addM = item.mood, addE = item.energy;
+              const extras = [];
+              if (item.isHot) {
+                if (snapSambal) { addM += 5; extras.push('Sambal'); }
+                if (snapKecap)  { addE += 3; extras.push('Kecap'); }
+                if (snapBawang) { addH += 4; extras.push('Bawang'); }
+              }
+              G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + addH);
+              G.sim.mood   = Math.min(100, (G.sim.mood || 0) + addM);
+              G.sim.energy = Math.min(100, (G.sim.energy || 0) + addE);
+              const racikTxt = extras.length ? (' + ' + extras.join(', ')) : '';
+              setSpeech('Mantap! ' + item.name + racikTxt + ' hangat langsung disantap. Nambah lagi Mas?');
+              const statParts = [];
+              if (addH > 0) statParts.push('Lapar +' + addH + '%');
+              if (addE > 0) statParts.push('Energi +' + addE + '%');
+              if (addM > 0) statParts.push('Mood +' + addM + '%');
+              G.showToast(item.name + racikTxt + '! ' + statParts.join(', ') + ' · Tunai');
             }
-            G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + addH);
-            G.sim.mood   = Math.min(100, (G.sim.mood || 0) + addM);
-            G.sim.energy = Math.min(100, (G.sim.energy || 0) + addE);
-            const racikTxt = extras.length ? (' + ' + extras.join(', ')) : '';
-            setSpeech('Mantap! ' + item.name + racikTxt + ' hangat langsung disantap. Nambah lagi Mas?');
-            const statParts = [];
-            if (addH > 0) statParts.push('Lapar +' + addH + '%');
-            if (addE > 0) statParts.push('Energi +' + addE + '%');
-            if (addM > 0) statParts.push('Mood +' + addM + '%');
-            G.showToast(item.name + racikTxt + '! ' + statParts.join(', '));
-          }
-          if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
-          window._v19SyncBaksoUi();
+            if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+            if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
+            window._v19SyncBaksoUi();
+          });
         }
         const ui = document.getElementById('v19-bakso-ui');
         if (ui) {
@@ -1026,10 +1190,10 @@ export function initPovShopEngine(G) {
         if (bgEl) bgEl.src = "./game-assets/images/img_0e470cc77eee87.webp";
         let wmMult = 1;
         const WM_ITEMS = {
-          wm_kopi:  { name: 'Kopi Sachet (2x)',   price: 10000, tag: '+2 Kopi',       apply: (m) => { G.sim.kopi  = (G.sim.kopi  || 0) + 2 * m; } },
-          wm_mie:   { name: 'Mi Instan / Pop Mie', price: 7500,  tag: '+2 Mi',         apply: (m) => { G.sim.mie   = (G.sim.mie   || 0) + 2 * m; } },
-          wm_teh:   { name: 'Teh Botol Dingin',    price: 5000,  tag: '+18% Energi',   apply: (m) => { G.sim.energy = Math.min(100, (G.sim.energy || 0) + 18 * m); G.sim.mood = Math.min(100, (G.sim.mood || 0) + 6 * m); } },
-          wm_telur: { name: 'Telur & Snack',       price: 11000, tag: '+2 Telur',      apply: (m) => { G.sim.telur = (G.sim.telur || 0) + 2 * m; G.sim.snack = (G.sim.snack || 0) + 1 * m; } }
+          wm_kopi:  { name: 'Kopi Sachet (2x)',   price: 10000, tag: '+2 Kopi',       carry: (m) => [['kopi', 2 * m]], apply: (m) => { G.sim.kopi  = (G.sim.kopi  || 0) + 2 * m; } },
+          wm_mie:   { name: 'Mi Instan / Pop Mie', price: 7500,  tag: '+2 Mi',         carry: (m) => [['mie', 2 * m]], apply: (m) => { G.sim.mie   = (G.sim.mie   || 0) + 2 * m; } },
+          wm_teh:   { name: 'Teh Botol Dingin',    price: 5000,  tag: '+18% Energi',   carry: null, apply: (m) => { G.sim.energy = Math.min(100, (G.sim.energy || 0) + 18 * m); G.sim.mood = Math.min(100, (G.sim.mood || 0) + 6 * m); } },
+          wm_telur: { name: 'Telur & Gorengan',    price: 11000, tag: '+2 Telur',      carry: (m) => [['telur', 2 * m], ['gorengan', 1 * m]], apply: (m) => { G.sim.telur = (G.sim.telur || 0) + 2 * m; G.sim.snack = (G.sim.snack || 0) + 1 * m; } }
         };
         function setWmSpeech(msg) {
           const el = document.getElementById('v19-wm-speech');
@@ -1047,13 +1211,7 @@ export function initPovShopEngine(G) {
           });
         }
         window._v19SyncWarungUi = function() {
-          const mn = document.getElementById('v19-wm-money');
-          if (mn) {
-            const v = Number(G.sim.money) || 0;
-            mn.textContent = v >= 1000000000
-              ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-              : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
-          }
+          _syncV19WalletEl(document.getElementById('v19-wm-money'), 'warung');
           const h = Math.round(Math.max(0, Math.min(100, G.sim.hunger || 0)));
           const e = Math.round(Math.max(0, Math.min(100, G.sim.energy || 0)));
           const hv = document.getElementById('v19-wm-hunger-val');
@@ -1084,28 +1242,36 @@ export function initPovShopEngine(G) {
         function buyWmItem(id) {
           const it = WM_ITEMS[id];
           if (!it) return;
-          const cost = it.price * wmMult;
-          if ((G.sim.money || 0) < cost) {
-            G.playTone(220, 0.09, 'triangle', 0.05);
-            setWmSpeech('Waduh Mas, uangnya kurang buat ' + it.name + (wmMult > 1 ? ' (3x)' : '') + '!');
-            G.showToast('Saldo tidak cukup untuk beli ' + it.name + '!');
+          const snapMult = wmMult;
+          const cost = it.price * snapMult;
+          const label = it.name + (snapMult > 1 ? ' ×' + snapMult : '');
+          const carryList = (it.carry && typeof G.canCarryItem === 'function') ? it.carry(snapMult) : null;
+          if (carryList && typeof G.canCarryBundle === 'function' ? !G.canCarryBundle(carryList) : (carryList && !carryList.every(([cid, q]) => G.canCarryItem(cid, q)))) {
+            G.playTone(220, 0.09, 'sine', 0.05);
+            G.showToast('Tas penuh');
             return;
           }
-          G.sim.money -= cost;
-          if (typeof G.sim.spentToday === 'number') G.sim.spentToday += cost;
-          if (typeof G.logPhoneTx === 'function') G.logPhoneTx(it.name + (wmMult > 1 ? ' ×' + wmMult : '') + ' (Warung Madura)', cost, 'out');
-          G.playTone(520, 0.08, 'sine', 0.06);
-          it.apply(wmMult);
-          if (id === 'wm_teh') {
-            setWmSpeech('Segerrr! Teh Botol dingin langsung diminum — energi langsung naik Mas!');
-            G.showToast('Teh Botol Dingin' + (wmMult > 1 ? ' ×' + wmMult : '') + '! Energi +' + (18 * wmMult) + '%');
-          } else {
-            setWmSpeech('Siap Mas! ' + it.name + (wmMult > 1 ? ' (3x Borong)' : '') + ' udah masuk stok kos. Ada lagi?');
-            G.showToast('Beli ' + it.name + (wmMult > 1 ? ' ×' + wmMult : '') + ' — stok kamar bertambah!');
-          }
-          if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
-          window._v19SyncWarungUi();
+          setWmSpeech('Tunai aja ya Mas.');
+          _povCheckout('warung', 'Warung Madura', cost, label, () => {
+            if (typeof G.logPhoneTx === 'function') G.logPhoneTx(label + ' (Warung Madura · Tunai)', cost, 'out');
+            G.playTone(520, 0.08, 'sine', 0.06);
+            if (carryList && typeof G.addCarryItem === 'function') {
+              let dest = 'Tas';
+              carryList.forEach(([cid, q]) => {
+                const r = G.addCarryItem(cid, q);
+                if (r.storedIn === 'trunk') dest = 'Bagasi';
+              });
+              setWmSpeech('Siap, udah dibungkus.');
+              G.showToast(`Masuk ${dest} · Tunai`);
+            } else {
+              it.apply(snapMult);
+              setWmSpeech('Segerrr!');
+              G.showToast('Energi +' + (18 * snapMult) + '% · Tunai');
+            }
+            if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+            if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
+            window._v19SyncWarungUi();
+          });
         }
         const ui = document.getElementById('v19-warung-ui');
         if (ui) {
@@ -1146,10 +1312,10 @@ export function initPovShopEngine(G) {
         let grMode = 'dine';
         const grExtras = { rawit: true, kacang: false, kecap: false };
         const GR_ITEMS = {
-          gr_pisang:  { name: 'Pisang Goreng (5x)',    price: 6000,  hunger: 24, mood: 10, snackAdd: 1 },
-          gr_bakwan:  { name: 'Bakwan Sayur (5x)',     price: 6000,  hunger: 26, mood: 8,  snackAdd: 1 },
-          gr_tahu:    { name: 'Tahu Isi (5x)',         price: 6000,  hunger: 28, mood: 9,  snackAdd: 1 },
-          gr_mendoan: { name: 'Tempe Mendoan + Rawit', price: 10000, hunger: 38, mood: 12, snackAdd: 2 }
+          gr_pisang:  { name: 'Pisang Goreng (5x)',    carryId: 'pisang_goreng', price: 6000,  hunger: 24, mood: 10, snackAdd: 1 },
+          gr_bakwan:  { name: 'Bakwan Sayur (5x)',     carryId: 'bakwan',        price: 6000,  hunger: 26, mood: 8,  snackAdd: 1 },
+          gr_tahu:    { name: 'Tahu Isi (5x)',         carryId: 'tahu_isi',      price: 6000,  hunger: 28, mood: 9,  snackAdd: 1 },
+          gr_mendoan: { name: 'Tempe Mendoan + Rawit', carryId: 'gorengan',      price: 10000, hunger: 38, mood: 12, snackAdd: 1 }
         };
         function setGrSpeech(msg) {
           const el = document.getElementById('v19-gr-speech');
@@ -1168,13 +1334,7 @@ export function initPovShopEngine(G) {
           });
         }
         window._v19SyncGorenganUi = function() {
-          const mn = document.getElementById('v19-gr-money');
-          if (mn) {
-            const v = Number(G.sim.money) || 0;
-            mn.textContent = v >= 1000000000
-              ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-              : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
-          }
+          _syncV19WalletEl(document.getElementById('v19-gr-money'), 'gorengan');
           const h = Math.round(Math.max(0, Math.min(100, G.sim.hunger || 0)));
           const e = Math.round(Math.max(0, Math.min(100, G.sim.energy || 0)));
           const hv = document.getElementById('v19-gr-hunger-val');
@@ -1197,38 +1357,43 @@ export function initPovShopEngine(G) {
         function buyGrItem(id) {
           const it = GR_ITEMS[id];
           if (!it) return;
-          if ((G.sim.money || 0) < it.price) {
-            G.playTone(220, 0.09, 'triangle', 0.05);
-            setGrSpeech('Waduh Nak, uangnya kurang buat ' + it.name + ' nih.');
-            G.showToast('Saldo tidak cukup untuk beli ' + it.name + '!');
+          const snapMode = grMode;
+          const snapExtras = { ...grExtras };
+          const grCarryId = it.carryId || 'gorengan';
+          if (snapMode === 'takeaway' && typeof G.canCarryItem === 'function' && !G.canCarryItem(grCarryId, it.snackAdd)) {
+            G.playTone(220, 0.09, 'sine', 0.05);
+            G.showToast('Tas penuh');
             return;
           }
-          G.sim.money -= it.price;
-          if (typeof G.sim.spentToday === 'number') G.sim.spentToday += it.price;
-          if (typeof G.logPhoneTx === 'function') G.logPhoneTx(it.name + (grMode === 'takeaway' ? ' (Bungkus)' : '') + ' — Gorengan Ibu', it.price, 'out');
-          G.playTone(540, 0.08, 'sine', 0.06);
-          const extrasList = [];
-          if (grExtras.rawit) extrasList.push('Cabe Rawit');
-          if (grExtras.kacang) extrasList.push('Saus Kacang');
-          if (grExtras.kecap) extrasList.push('Kecap Pedas');
-          const extraTxt = extrasList.length ? (' + ' + extrasList.join(', ')) : '';
-          if (grMode === 'takeaway') {
-            G.sim.snack = (G.sim.snack || 0) + it.snackAdd;
-            setGrSpeech('Ibu bungkusin rapi ya Nak! ' + it.name + extraTxt + ' udah masuk stok camilan kos.');
-            G.showToast('Bungkus ' + it.name + ' (+' + it.snackAdd + ' Camilan di Kulkas Kos)');
-          } else {
-            const addH = it.hunger + (grExtras.kacang ? 4 : 0);
-            const addM = it.mood + (grExtras.rawit ? 3 : 0);
-            const addE = grExtras.kecap ? 3 : 0;
-            G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + addH);
-            G.sim.mood = Math.min(100, (G.sim.mood || 0) + addM);
-            if (addE > 0) G.sim.energy = Math.min(100, (G.sim.energy || 0) + addE);
-            setGrSpeech('Enak kan Nak? ' + it.name + extraTxt + ' masih kriuk panas dari wajan!');
-            G.showToast(it.name + extraTxt + '! Lapar +' + addH + '%, Mood +' + addM + '%');
-          }
-          if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
-          window._v19SyncGorenganUi();
+          setGrSpeech('Tunai aja ya Nak.');
+          _povCheckout('gorengan', 'Ibu Gorengan', it.price, it.name, () => {
+            if (typeof G.logPhoneTx === 'function') G.logPhoneTx(it.name + (snapMode === 'takeaway' ? ' (Bungkus)' : '') + ' — Gorengan Ibu (Tunai)', it.price, 'out');
+            G.playTone(540, 0.08, 'sine', 0.06);
+            const extrasList = [];
+            if (snapExtras.rawit) extrasList.push('Cabe Rawit');
+            if (snapExtras.kacang) extrasList.push('Saus Kacang');
+            if (snapExtras.kecap) extrasList.push('Kecap Pedas');
+            const extraTxt = extrasList.length ? (' + ' + extrasList.join(', ')) : '';
+            if (snapMode === 'takeaway') {
+              const r = typeof G.addCarryItem === 'function' ? G.addCarryItem(grCarryId, it.snackAdd) : { ok: false };
+              if (!r.ok) G.sim.snack = (G.sim.snack || 0) + it.snackAdd;
+              const lbl = r.storedIn === 'trunk' ? 'Masuk Bagasi' : 'Masuk Tas';
+              setGrSpeech('Nih Nak, udah dibungkus.');
+              G.showToast(`${it.name} · ${lbl}`);
+            } else {
+              const addH = it.hunger + (snapExtras.kacang ? 4 : 0);
+              const addM = it.mood + (snapExtras.rawit ? 3 : 0);
+              const addE = snapExtras.kecap ? 3 : 0;
+              G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + addH);
+              G.sim.mood = Math.min(100, (G.sim.mood || 0) + addM);
+              if (addE > 0) G.sim.energy = Math.min(100, (G.sim.energy || 0) + addE);
+              setGrSpeech('Enak kan Nak? ' + it.name + extraTxt + ' masih kriuk panas dari wajan!');
+              G.showToast(it.name + extraTxt + '! Lapar +' + addH + '%, Mood +' + addM + '% · Tunai');
+            }
+            if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+            if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
+            window._v19SyncGorenganUi();
+          });
         }
         const ui = document.getElementById('v19-gorengan-ui');
         if (ui) {
@@ -1282,20 +1447,25 @@ export function initPovShopEngine(G) {
         let kpMult = 1;
         const KP_ITEMS = {
           kp_mie:    { name: 'Mi Instan 1 Pak (5x)', price: 15000, sub: (m) => '+' + (5 * m) + ' Mi',
+                       carry: (m) => [['mie', 5 * m]],
                        apply: (m) => { G.sim.mie = (G.sim.mie || 0) + 5 * m; },
-                       toast: (m) => '+' + (5 * m) + ' Mi Instan masuk dapur kos!' },
-          kp_minyak: { name: 'Minyak Goreng 2L',     price: 24000, sub: (m) => '+' + (3 * m) + ' Susu / Sembako',
+                       toast: (m) => '+' + (5 * m) + ' Mi Instan' },
+          kp_minyak: { name: 'Minyak Goreng 2L',     price: 24000, sub: (m) => '+' + (1 * m) + ' Minyak',
+                       carry: (m) => [['minyak', 1 * m]],
                        apply: (m) => { G.sim.susu = (G.sim.susu || 0) + 3 * m; },
-                       toast: (m) => '+' + (3 * m) + ' Susu & Sembako masuk kulkas!' },
-          kp_beras:  { name: 'Beras 5kg Pokok',      price: 42000, sub: (m) => '+' + (3*m) + ' Mi, ' + (3*m) + ' Telur, ' + (2*m) + ' Susu',
+                       toast: (m) => '+' + (1 * m) + ' Minyak Goreng' },
+          kp_beras:  { name: 'Beras 5kg Pokok',      price: 42000, sub: (m) => '+' + (1*m) + ' Beras, ' + (3*m) + ' Telur, ' + (2*m) + ' Susu',
+                       carry: (m) => [['beras', 1 * m], ['telur', 3 * m], ['susu', 2 * m]],
                        apply: (m) => { G.sim.mie = (G.sim.mie || 0) + 3 * m; G.sim.telur = (G.sim.telur || 0) + 3 * m; G.sim.susu = (G.sim.susu || 0) + 2 * m; },
-                       toast: (m) => 'Paket Sembako Pokok (+' + (3*m) + ' Mi, +' + (3*m) + ' Telur, +' + (2*m) + ' Susu)!' },
+                       toast: (m) => 'Paket Sembako' },
           kp_galon:  { name: 'Air Galon Segar',      price: 18000, sub: (m) => '+' + Math.min(100, 35 * m) + '% Energi',
+                       carry: null,
                        apply: (m) => { G.sim.energy = Math.min(100, (G.sim.energy || 0) + 35 * m); G.sim.mood = Math.min(100, (G.sim.mood || 0) + 8 * m); },
-                       toast: (m) => 'Air Galon Segar! Energi +' + (35 * m) + '%, Mood +' + (8 * m) + '%' },
+                       toast: (m) => 'Air Galon Segar! Energi +' + (35 * m) + '%' },
           kp_gas:    { name: 'Gas LPG 3kg / PLN',    price: 22000, sub: (m) => '+' + (15 * m) + ' kWh',
+                       carry: null,
                        apply: (m) => { G.sim.kwh = +((G.sim.kwh || 0) + 15 * m).toFixed(2); G.sim.kwhLowWarned = false; if (typeof G.updateLampIntensities === 'function') G.updateLampIntensities(); },
-                       toast: (m) => 'Gas LPG & Token PLN terisi! Listrik kamar +' + (15 * m) + ' kWh' }
+                       toast: (m) => 'Gas & PLN +' + (15 * m) + ' kWh' }
         };
         function setKpSpeech(msg) {
           const el = document.getElementById('v19-kp-speech');
@@ -1311,13 +1481,7 @@ export function initPovShopEngine(G) {
           });
         }
         window._v19SyncKopdesUi = function() {
-          const mn = document.getElementById('v19-kp-money');
-          if (mn) {
-            const v = Number(G.sim.money) || 0;
-            mn.textContent = v >= 1000000000
-              ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-              : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
-          }
+          _syncV19WalletEl(document.getElementById('v19-kp-money'), 'kopdes');
           const h = Math.round(Math.max(0, Math.min(100, G.sim.hunger || 0)));
           const e = Math.round(Math.max(0, Math.min(100, G.sim.energy || 0)));
           const hv = document.getElementById('v19-kp-hunger-val');
@@ -1348,23 +1512,36 @@ export function initPovShopEngine(G) {
         function buyKpItem(id) {
           const it = KP_ITEMS[id];
           if (!it) return;
-          const cost = it.price * kpMult;
-          if ((G.sim.money || 0) < cost) {
-            G.playTone(220, 0.09, 'triangle', 0.05);
-            setKpSpeech('Maaf Mas, saldo belum cukup buat ' + it.name + (kpMult > 1 ? ' (2x Grosir)' : '') + '.');
-            G.showToast('Saldo tidak cukup untuk beli ' + it.name + '!');
+          const snapMult = kpMult;
+          const cost = it.price * snapMult;
+          const label = it.name + (snapMult > 1 ? ' ×' + snapMult : '');
+          const carryList = (it.carry && typeof G.canCarryItem === 'function') ? it.carry(snapMult) : null;
+          if (carryList && typeof G.canCarryBundle === 'function' ? !G.canCarryBundle(carryList) : (carryList && !carryList.every(([cid, q]) => G.canCarryItem(cid, q)))) {
+            G.playTone(220, 0.09, 'sine', 0.05);
+            G.showToast('Tas penuh');
             return;
           }
-          G.sim.money -= cost;
-          if (typeof G.sim.spentToday === 'number') G.sim.spentToday += cost;
-          if (typeof G.logPhoneTx === 'function') G.logPhoneTx(it.name + (kpMult > 1 ? ' ×' + kpMult : '') + ' (Kopdes)', cost, 'out');
-          G.playTone(540, 0.08, 'sine', 0.06);
-          it.apply(kpMult);
-          setKpSpeech('Mantap Mas! ' + it.toast(kpMult) + ' Ada lagi yang mau diborong?');
-          G.showToast(it.toast(kpMult));
-          if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
-          window._v19SyncKopdesUi();
+          setKpSpeech('Tunai atau QRIS?');
+          _povCheckout('kopdes', 'Kopdes Merah Putih', cost, label, (method) => {
+            if (typeof G.logPhoneTx === 'function') G.logPhoneTx(label + ' (Kopdes · ' + (method === 'qris' ? 'QRIS' : 'Tunai') + ')', cost, 'out');
+            G.playTone(540, 0.08, 'sine', 0.06);
+            if (carryList && typeof G.addCarryItem === 'function') {
+              let dest = 'Tas';
+              carryList.forEach(([cid, q]) => {
+                const r = G.addCarryItem(cid, q);
+                if (r.storedIn === 'trunk') dest = 'Bagasi';
+              });
+              setKpSpeech('Sip, udah masuk.');
+              G.showToast(`Masuk ${dest} · ${method === 'qris' ? 'QRIS ✓' : 'Tunai'}`);
+            } else {
+              it.apply(snapMult);
+              setKpSpeech('Mantap Mas!');
+              G.showToast(it.toast(snapMult) + ' · ' + (method === 'qris' ? 'QRIS ✓' : 'Tunai'));
+            }
+            if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+            if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
+            window._v19SyncKopdesUi();
+          });
         }
         const ui = document.getElementById('v19-kopdes-ui');
         if (ui) {
@@ -1404,11 +1581,11 @@ export function initPovShopEngine(G) {
         if (bgEl) bgEl.src = "./game-assets/images/img_b3bc678e7925d2.webp";
         let mbMode = 'dine';
         const MB_ITEMS = {
-          mb_nasi:    { name: 'Nasi Putih Hangat',     price: 12000, isMeal: true,  hunger: 35, mood: 8,  energy: 6,  snackAdd: 1 },
-          mb_ayam:    { name: 'Ayam Goreng MBG',       price: 12000, isMeal: true,  hunger: 45, mood: 12, energy: 8,  snackAdd: 1 },
-          mb_sayur:   { name: 'Tumis Sayur Segar',     price: 10000, isMeal: true,  hunger: 30, mood: 12, energy: 8,  snackAdd: 1 },
-          mb_buah:    { name: 'Buah Pepaya & Pisang',  price: 8000,  isMeal: false, hunger: 18, mood: 12, energy: 20, snackAdd: 1 },
-          mb_ompreng: { name: 'Ompreng MBG',           price: 12000, isMeal: true,  hunger: 60, mood: 15, energy: 10, snackAdd: 2 }
+          mb_nasi:    { name: 'Nasi Putih Hangat',     carryId: 'mb_nasi',  price: 12000, isMeal: true,  hunger: 35, mood: 8,  energy: 6,  snackAdd: 1 },
+          mb_ayam:    { name: 'Ayam Goreng MBG',       carryId: 'mb_ayam',  price: 12000, isMeal: true,  hunger: 45, mood: 12, energy: 8,  snackAdd: 1 },
+          mb_sayur:   { name: 'Tumis Sayur Segar',     carryId: 'mb_sayur', price: 10000, isMeal: true,  hunger: 30, mood: 12, energy: 8,  snackAdd: 1 },
+          mb_buah:    { name: 'Buah Pepaya & Pisang',  carryId: 'mb_buah',  price: 8000,  isMeal: false, hunger: 18, mood: 12, energy: 20, snackAdd: 1 },
+          mb_ompreng: { name: 'Ompreng MBG',           carryId: 'mbg_box',  price: 12000, isMeal: true,  hunger: 60, mood: 15, energy: 10, snackAdd: 1 }
         };
         function hasFreeQuota() {
           return (typeof G.getMbgFreeQuotaAvailable === 'function') ? !!G.getMbgFreeQuotaAvailable() : false;
@@ -1419,13 +1596,7 @@ export function initPovShopEngine(G) {
         }
         window._v19SyncMbgUi = function() {
           const free = hasFreeQuota();
-          const mn = document.getElementById('v19-mb-money');
-          if (mn) {
-            const v = Number(G.sim.money) || 0;
-            mn.textContent = v >= 1000000000
-              ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-              : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
-          }
+          _syncV19WalletEl(document.getElementById('v19-mb-money'), 'mbg');
           const h = Math.round(Math.max(0, Math.min(100, G.sim.hunger || 0)));
           const e = Math.round(Math.max(0, Math.min(100, G.sim.energy || 0)));
           const hv = document.getElementById('v19-mb-hunger-val');
@@ -1472,37 +1643,40 @@ export function initPovShopEngine(G) {
         function takeMbItem(id) {
           const it = MB_ITEMS[id];
           if (!it) return;
-          const free = it.isMeal && hasFreeQuota();
-          const cost = free ? 0 : it.price;
-          if (cost > 0 && (G.sim.money || 0) < cost) {
-            G.playTone(220, 0.09, 'triangle', 0.05);
-            setMbSpeech('Maaf Nak, jatah gratis hari ini udah habis & saldonya kurang buat porsi tambahan.');
-            G.showToast('Saldo tidak cukup untuk beli ' + it.name + '!');
+          const snapMode = mbMode;
+          const mbCarryId = it.carryId || 'mbg_box';
+          if (snapMode === 'takeaway' && typeof G.canCarryItem === 'function' && !G.canCarryItem(mbCarryId, it.snackAdd)) {
+            G.playTone(220, 0.09, 'sine', 0.05);
+            G.showToast('Tas penuh');
             return;
           }
-          if (free) {
-            if (typeof G.saveMbgQuotaState === 'function') G.saveMbgQuotaState({ day: G.sim.day, freeUsed: true });
-            if (typeof refreshMbgDioramaBoard === 'function') refreshMbgDioramaBoard();
-          } else {
-            G.sim.money -= cost;
-            if (typeof G.sim.spentToday === 'number') G.sim.spentToday += cost;
-            if (typeof G.logPhoneTx === 'function') G.logPhoneTx(it.name + ' (Dapur MBG)', cost, 'out');
-          }
-          G.playTone(560, 0.08, 'sine', 0.06);
-          if (mbMode === 'takeaway') {
-            G.sim.snack = (G.sim.snack || 0) + it.snackAdd;
-            setMbSpeech((free ? 'Jatah GRATIS 1/1 berhasil diambil! ' : 'Makasih Nak! ') + it.name + ' udah Ibu bungkusin rapi buat stok kulkas kos.');
-            G.showToast((free ? 'Gratis MBG: ' : 'Beli MBG: ') + it.name + ' (+' + it.snackAdd + ' Stok Kulkas)');
-          } else {
-            G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + it.hunger);
-            G.sim.mood = Math.min(100, (G.sim.mood || 0) + it.mood);
-            G.sim.energy = Math.min(100, (G.sim.energy || 0) + it.energy);
-            setMbSpeech((free ? 'Alhamdulillah, jatah GRATIS 1/1 sudah dinikmati ya Nak! ' : 'Porsi tambahan bergizi siap disantap! ') + 'Semoga makin sehat & semangat.');
-            G.showToast((free ? 'Makan Gratis MBG: ' : '') + it.name + '! Lapar +' + it.hunger + '%, Energi +' + it.energy + '%');
-          }
-          if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-          if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
-          window._v19SyncMbgUi();
+          const free = it.isMeal && hasFreeQuota();
+          const cost = free ? 0 : it.price;
+          const finishMb = (method) => {
+            if (free && typeof G.saveMbgQuotaState === 'function') G.saveMbgQuotaState({ day: G.sim.day, freeUsed: true });
+            if (!free && typeof G.logPhoneTx === 'function') G.logPhoneTx(it.name + ' (Dapur MBG · ' + (method === 'qris' ? 'QRIS' : 'Tunai') + ')', cost, 'out');
+            G.playTone(560, 0.08, 'sine', 0.06);
+            const tag = free ? '' : (' · ' + (method === 'qris' ? 'QRIS ✓' : 'Tunai'));
+            if (snapMode === 'takeaway') {
+              const r = typeof G.addCarryItem === 'function' ? G.addCarryItem(mbCarryId, it.snackAdd) : { ok: false };
+              if (!r.ok) G.sim.snack = (G.sim.snack || 0) + it.snackAdd;
+              const lbl = r.storedIn === 'trunk' ? 'Masuk Bagasi' : 'Masuk Tas';
+              setMbSpeech(free ? 'Gratis 1/1 · udah dibungkus.' : 'Udah dibungkus.');
+              G.showToast(`${it.name} · ${lbl}${tag}`);
+            } else {
+              G.sim.hunger = Math.min(100, (G.sim.hunger || 0) + it.hunger);
+              G.sim.mood = Math.min(100, (G.sim.mood || 0) + it.mood);
+              G.sim.energy = Math.min(100, (G.sim.energy || 0) + it.energy);
+              setMbSpeech((free ? 'Alhamdulillah, jatah GRATIS 1/1 sudah dinikmati ya Nak! ' : 'Porsi tambahan bergizi siap disantap! ') + 'Semoga makin sehat & semangat.');
+              G.showToast((free ? 'Makan Gratis MBG: ' : '') + it.name + '! Lapar +' + it.hunger + '%, Energi +' + it.energy + '%' + tag);
+            }
+            if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+            if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
+            window._v19SyncMbgUi();
+          };
+          if (free) { finishMb('free'); return; }
+          setMbSpeech('Tunai atau QRIS?');
+          _povCheckout('mbg', 'Dapur Sentra MBG', cost, it.name, finishMb);
         }
         const ui = document.getElementById('v19-mbg-ui');
         if (ui) {
@@ -1536,28 +1710,29 @@ export function initPovShopEngine(G) {
           });
         }
       })();
-      // v19.6: Full-screen Bengkel Jaya Motor interactive controller (no fuel; in-scope with vehicleState & _povBuyTuneUp)
+      // v19.6 -> v20.5: Full-screen Bengkel Jaya Motor interactive controller (Per-Vehicle Tune-Up + Bore Up Stage 1-4)
       (function initV19BengkelUi() {
         const bgEl = document.getElementById('v19-bg-bg');
         if (bgEl) bgEl.src = "./game-assets/images/img_1381bc42d38dd8.webp";
-        const BG_PARTS = {
-          injeksi: { name: 'Oli / Injeksi Irit',  price: 95000  },
-          ban:     { name: 'Busi & Ban Grip Drag', price: 80000  },
-          knalpot: { name: 'Knalpot Racing Adem',  price: 145000 },
-          cvt:     { name: 'Paket CVT & Kirian',   price: 120000 }
-        };
+        let selectedVehId = null;
+
+        function getBgVehId() {
+          const vm = G.vehicleMods;
+          const owned = vm ? vm.getOwnedVehicleIds() : ['beat'];
+          if (!selectedVehId || !owned.includes(selectedVehId)) {
+            selectedVehId = vm ? vm.getActiveVehicleId() : 'beat';
+          }
+          return selectedVehId;
+        }
         function setBgSpeech(msg) {
           const el = document.getElementById('v19-bg-speech');
           if (el) el.textContent = msg;
         }
+        window._v19ResetBengkelSelection = function() {
+          selectedVehId = G.vehicleMods ? G.vehicleMods.getActiveVehicleId() : 'beat';
+        };
         window._v19SyncBengkelUi = function() {
-          const mn = document.getElementById('v19-bg-money');
-          if (mn) {
-            const v = Number(G.sim.money) || 0;
-            mn.textContent = v >= 1000000000
-              ? ('Rp ' + (v / 1000000000).toFixed(1).replace(/\.0$/, '') + 'M')
-              : ('Rp ' + Math.round(v).toLocaleString('id-ID'));
-          }
+          _syncV19WalletEl(document.getElementById('v19-bg-money'), 'bengkel');
           const fuel = (typeof G.vehicleState !== 'undefined' && typeof G.vehicleState.fuel === 'number')
             ? Math.round(Math.max(0, Math.min(100, G.vehicleState.fuel))) : 100;
           const e = Math.round(Math.max(0, Math.min(100, G.sim.energy || 0)));
@@ -1570,15 +1745,26 @@ export function initPovShopEngine(G) {
           if (ev) ev.textContent = e + '%';
           if (eb) eb.style.width = e + '%';
 
-          const ups = (typeof G.vehicleState !== 'undefined' && G.vehicleState.tuneUps) ? G.vehicleState.tuneUps : {};
+          const vm = G.vehicleMods;
+          const vehId = getBgVehId();
+          const ownedIds = vm ? vm.getOwnedVehicleIds() : ['beat'];
+          const perf = vm ? vm.getVehiclePerf(vehId) : null;
+          const prof = perf ? perf.profile : { id: 'beat', name: 'BeAT Drag Kos', isCar: false };
+          const ups = perf ? perf.mods.tuneUps : ((G.vehicleState && G.vehicleState.tuneUps) || {});
+          const partIds = ['injeksi', 'ban', 'knalpot', 'cvt'];
           let installedCount = 0;
-          Object.keys(BG_PARTS).forEach((id) => {
+
+          partIds.forEach((id) => {
             const owned = !!ups[id];
             if (owned) installedCount++;
+            const pDef = vm && vm.TUNE_PART_BASE ? vm.TUNE_PART_BASE[id] : null;
+            const titleEl = document.querySelector('[data-bg-title="' + id + '"]');
+            if (titleEl && pDef) titleEl.textContent = prof.isCar ? pDef.carName : pDef.name;
+            const price = vm ? vm.getTunePartPrice(vehId, id) : 95000;
             const prEl = document.querySelector('[data-bg-price="' + id + '"]');
             const btnEl = document.querySelector('[data-bg-btn="' + id + '"]');
             if (prEl) {
-              prEl.textContent = owned ? 'TERPASANG ✓' : ('Rp ' + BG_PARTS[id].price.toLocaleString('id-ID'));
+              prEl.textContent = owned ? 'TERPASANG ✓' : ('Rp ' + price.toLocaleString('id-ID'));
               prEl.classList.toggle('owned', owned);
             }
             if (btnEl) {
@@ -1587,17 +1773,51 @@ export function initPovShopEngine(G) {
             }
           });
 
-          const bikeNm = document.getElementById('v19-bg-bike-name');
-          if (bikeNm) {
-            let label = 'BeAT Drag';
-            if (typeof G.vehicleState !== 'undefined' && G.vehicleState.activeVehicle && typeof SHOWROOM_CATALOG !== 'undefined') {
-              const found = SHOWROOM_CATALOG.find((x) => x.id === G.vehicleState.activeVehicle);
-              if (found && found.name) label = found.name;
-            }
-            bikeNm.textContent = label;
+          // Sync Bore Up / Remap Stage 0..4 card for selected vehicle
+          const buStage = perf ? perf.boreUpStage : 0;
+          const nextBu = perf ? perf.nextBoreUpInfo : null;
+          const buTitleEl = document.getElementById('v19-bg-bu-title');
+          const buSubEl = document.getElementById('v19-bg-bu-sub');
+          const buStageEl = document.getElementById('v19-bg-bu-stage');
+          const buPriceEl = document.getElementById('v19-bg-bu-price');
+          const buBtnEl = document.getElementById('v19-bg-bu-btn');
+          const buDockEl = document.getElementById('v19-bg-bu-dock');
+          if (buTitleEl) {
+            buTitleEl.textContent = nextBu
+              ? (prof.isCar ? nextBu.carTitle : nextBu.motoTitle)
+              : (prof.isCar ? 'Twin-Turbo MAX' : 'Bore Up FFA MAX');
           }
+          if (buSubEl) {
+            buSubEl.textContent = nextBu
+              ? (prof.isCar ? nextBu.carDesc : nextBu.motoDesc)
+              : 'Mesin mentok Stage 4 (+43% Power)';
+          }
+          if (buStageEl) buStageEl.textContent = `Stage ${buStage}/4`;
+          if (buDockEl) buDockEl.textContent = `St.${buStage}/4`;
+          if (buPriceEl) {
+            buPriceEl.textContent = nextBu ? ('Rp ' + perf.nextBoreUpPrice.toLocaleString('id-ID')) : 'MAX STAGE ✓';
+            buPriceEl.classList.toggle('owned', !nextBu);
+          }
+          if (buBtnEl) {
+            buBtnEl.textContent = nextBu ? (prof.isCar ? 'Remap' : 'Bore Up') : 'MAX';
+            buBtnEl.classList.toggle('owned', !nextBu);
+          }
+          document.querySelectorAll('#v19-bg-bu-pips .v19-bg-bu-pip').forEach((pip, i) => {
+            pip.classList.toggle('on', i < buStage);
+          });
+
+          const bikeNm = document.getElementById('v19-bg-bike-name');
+          if (bikeNm) bikeNm.textContent = prof.name;
+          const showNav = ownedIds.length > 1;
+          const prevBtn = document.getElementById('v19-bg-veh-prev');
+          const nextBtn = document.getElementById('v19-bg-veh-next');
+          if (prevBtn) prevBtn.style.display = showNav ? 'inline-flex' : 'none';
+          if (nextBtn) nextBtn.style.display = showNav ? 'inline-flex' : 'none';
+
+          const pwrVal = document.getElementById('v19-bg-power-val');
+          if (pwrVal && perf) pwrVal.textContent = Math.round(perf.dragPowerBase * 100) + '%';
           const spBar = document.getElementById('v19-bg-speed-bar');
-          if (spBar) spBar.style.width = (36 + installedCount * 16) + '%';
+          if (spBar) spBar.style.width = (perf ? perf.totalScorePct : (36 + installedCount * 16)) + '%';
           const upgCnt = document.getElementById('v19-bg-upg-count');
           if (upgCnt) upgCnt.textContent = installedCount + '/4';
           const dots = document.querySelectorAll('#v19-bg-upg-dots .v19-bg-udot');
@@ -1617,25 +1837,66 @@ export function initPovShopEngine(G) {
             btn.addEventListener('click', (e) => {
               e.stopPropagation();
               const id = btn.getAttribute('data-bg-buy');
-              const ups = (typeof G.vehicleState !== 'undefined' && G.vehicleState.tuneUps) ? G.vehicleState.tuneUps : {};
+              const vehId = getBgVehId();
+              const vm = G.vehicleMods;
+              const mods = vm ? vm.getVehicleMods(vehId) : null;
+              const ups = mods ? mods.tuneUps : ((G.vehicleState && G.vehicleState.tuneUps) || {});
+              const prof = vm ? vm.getVehicleProfile(vehId) : { name: 'BeAT Drag Kos', isCar: false };
               if (ups[id]) {
                 G.playTone(440, 0.05, 'sine', 0.04);
-                setBgSpeech(BG_PARTS[id].name + ' udah terpasang rapi di motor lu Mas!');
+                setBgSpeech(`Part ini udah aktif di ${prof.name} Mas!`);
                 return;
               }
               if (typeof _povBuyTuneUp === 'function') {
-                const ok = _povBuyTuneUp(id);
-                if (ok) {
-                  setBgSpeech('Mantap Mas! ' + BG_PARTS[id].name + ' udah dipasang — tarikan motor makin joss!');
-                } else {
-                  setBgSpeech('Saldo belum cukup buat pasang ' + BG_PARTS[id].name + ' nih Mas.');
-                }
+                setBgSpeech('Tunai atau QRIS?');
+                _povBuyTuneUp(id, null, (method, partName) => {
+                  setBgSpeech(`Mantap! ${partName} terpasang di ${prof.name} (${method === 'qris' ? 'QRIS ✓' : 'Tunai'}).`);
+                  if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+                  if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
+                  window._v19SyncBengkelUi();
+                }, vehId);
               }
-              if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-              if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
-              window._v19SyncBengkelUi();
             });
           });
+          ui.querySelectorAll('[data-bg-boreup]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const vehId = getBgVehId();
+              const vm = G.vehicleMods;
+              if (!vm) return;
+              const perf = vm.getVehiclePerf(vehId);
+              if (!perf.nextBoreUpInfo) {
+                G.playTone(440, 0.05, 'sine', 0.04);
+                setBgSpeech(`${perf.profile.name} udah mentok Stage 4 Mas! Siap turun Drag 402M.`);
+                return;
+              }
+              setBgSpeech('Tunai atau QRIS?');
+              _povBuyBoreUp(vehId, (method, stageTitle, prof, stage) => {
+                setBgSpeech(`Gahar! ${prof.name} naik ${stageTitle} (${method === 'qris' ? 'QRIS ✓' : 'Tunai'}) — Power makin buas!`);
+                if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
+                if (typeof G.syncPhoneHUD === 'function') G.syncPhoneHUD();
+                window._v19SyncBengkelUi();
+              });
+            });
+          });
+          const cycleVeh = (dir) => {
+            const vm = G.vehicleMods;
+            if (!vm) return;
+            const owned = vm.getOwnedVehicleIds();
+            if (owned.length <= 1) return;
+            const cur = getBgVehId();
+            const idx = Math.max(0, owned.indexOf(cur));
+            selectedVehId = owned[(idx + dir + owned.length) % owned.length];
+            const perf = vm.getVehiclePerf(selectedVehId);
+            G.playTone(540, 0.04, 'sine', 0.03);
+            setBgSpeech(`Cek ${perf.profile.name}: Bore Up St.${perf.boreUpStage}/4 · Part ${perf.partCount}/4.`);
+            window._v19SyncBengkelUi();
+          };
+          const prevBtn = document.getElementById('v19-bg-veh-prev');
+          const nextBtn = document.getElementById('v19-bg-veh-next');
+          if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); cycleVeh(-1); });
+          if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); cycleVeh(1); });
+
           const closeBtn = document.getElementById('v19-bg-close');
           if (closeBtn) closeBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -1683,7 +1944,14 @@ export function initPovShopEngine(G) {
 
       window.addEventListener('keydown', (e) => {
         if (!povShopState.active) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
         if (e.code === 'KeyE' || e.key === 'Escape') {
+          const qris = document.getElementById('qris-pay-backdrop');
+          if (qris && qris.classList.contains('open')) return;
+          const bag = document.getElementById('kos-bag-backdrop');
+          if (bag && bag.classList.contains('open')) return;
+          if (G.phoneState && G.phoneState.open) return;
           e.preventDefault();
           e.stopImmediatePropagation();
           G.switchWorldZone('street');

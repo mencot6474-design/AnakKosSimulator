@@ -1,5 +1,6 @@
 (function() {
   function syncOutdoorAvatar() {
+    if (document.hidden) return;
     const outImg = document.getElementById('sm2d-avatar-img');
     const inImg = document.querySelector('.hud-glass.stat-cluster .avatar-ring img');
     if (outImg && inImg && inImg.src && outImg.src !== inImg.src) {

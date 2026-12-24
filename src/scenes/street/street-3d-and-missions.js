@@ -339,6 +339,9 @@ export function initStreet3DAndMissions(G) {
         if (typeof data.fuel === 'number' && Number.isFinite(data.fuel)) {
           vehicleState.fuel = THREE.MathUtils.clamp(data.fuel, 0, 100);
         }
+        if (data.fuelOctane === 'pertamax' || data.fuelOctane === 'pertalite') {
+          vehicleState.fuelOctane = data.fuelOctane;
+        }
         if (data.tuneUps && typeof data.tuneUps === 'object') {
           vehicleState.tuneUps = {
             cvt: !!data.tuneUps.cvt,
@@ -373,6 +376,7 @@ export function initStreet3DAndMissions(G) {
       try {
         localStorage.setItem(BEAT_DRAG_STORAGE_KEY, JSON.stringify({
           fuel: Math.round(vehicleState.fuel * 10) / 10,
+          fuelOctane: vehicleState.fuelOctane === 'pertamax' ? 'pertamax' : 'pertalite',
           x: Math.round(vehicleState.x * 100) / 100,
           z: Math.round(vehicleState.z * 100) / 100,
           heading: Math.round(vehicleState.heading * 1000) / 1000,
@@ -448,6 +452,7 @@ export function initStreet3DAndMissions(G) {
 
     function playBeatDragStarterSfx() {
       if (!G.sim.soundOn) return;
+      if (G.sfx && typeof G.sfx.play === 'function' && G.sfx.play('vehicle.start', { vol: 0.9 })) return;
       try {
         const ctx = G.getAudioCtx();
         if (!ctx) return;
@@ -665,12 +670,13 @@ export function initStreet3DAndMissions(G) {
         G.showToast('Bensin BeAT Drag sudah penuh (100%)!');
         return false;
       }
-      if (G.sim.money < cost) {
-        G.showToast(`Saldo kurang! Butuh ${G.formatRp(cost)} untuk isi bensin.`);
+      const payRes = (typeof G.pay === 'function')
+        ? G.pay(cost, { allowed: ['cash', 'qris'], preferred: 'cash', label: `Isi BBM · ${sourceLabel}`, source: 'fuel' })
+        : (G.sim.money >= cost ? ((G.sim.money -= cost), (G.sim.spentToday = (G.sim.spentToday || 0) + cost), { ok: true }) : { ok: false });
+      if (!payRes.ok) {
+        G.showToast(`Saldo kurang! Butuh ${G.formatRp(cost)}`);
         return false;
       }
-      G.sim.money -= cost;
-      G.sim.spentToday = (G.sim.spentToday || 0) + cost;
       vehicleState.fuel = Math.min(100, vehicleState.fuel + amount);
       vehicleState.emptyWarned = false;
       saveBeatDragState();
@@ -711,7 +717,7 @@ export function initStreet3DAndMissions(G) {
     const BEAT_DRAG_CARGO_Y = 0.755; G.BEAT_DRAG_CARGO_Y = BEAT_DRAG_CARGO_Y;
 
     const KOSJEK_STORAGE_KEY = 'kosjek_driver_v1';
-    // Single source of truth aligned directly to Zone 0 & Zone 1 modular buildings/gerobaks
+    // Single source of truth aligned directly to Zone 0..4 landmarks (fallback when STREET_MAP_2D_LANDMARKS not yet mounted)
     const KOSJEK_LOCATIONS = [
       { id: 'kos',      name: 'Kos Melati 04',      zone: 0, xNorm: 0.215, worldX: Math.round(0.215 * 1280), x: -4.0,  z: -4.85 },
       { id: 'bakso',    name: 'Bakso Mas Joko',     zone: 0, xNorm: 0.432, worldX: Math.round(0.432 * 1280), x: -14.0, z: -3.75 },
@@ -722,18 +728,28 @@ export function initStreet3DAndMissions(G) {
       { id: 'bengkel',  name: 'Bengkel Jaya',       zone: 1, xNorm: 0.815, worldX: Math.round(0.815 * 1280), x: 16.5,  z: -4.85 },
       { id: 'rs_melati',name: 'Klinik & RS Melati', zone: 2, xNorm: 0.175, worldX: Math.round(0.175 * 1280), x: 24.0,  z: -4.85 },
       { id: 'polsek',   name: 'Polsek Melati',      zone: 2, xNorm: 0.495, worldX: Math.round(0.495 * 1280), x: 32.0,  z: -4.85 },
-      { id: 'showroom', name: 'Showroom Jaya',      zone: 2, xNorm: 0.840, worldX: Math.round(0.840 * 1280), x: 40.0,  z: -4.85 }
+      { id: 'showroom', name: 'Showroom Jaya',      zone: 2, xNorm: 0.840, worldX: Math.round(0.840 * 1280), x: 40.0,  z: -4.85 },
+      { id: 'pasar',            name: 'Pasar Melati',      zone: 3, xNorm: 0.165, worldX: Math.round(0.165 * 1280), x: 48.0, z: -4.85 },
+      { id: 'minimarket',       name: 'Minimarket 24 Jam', zone: 3, xNorm: 0.395, worldX: Math.round(0.395 * 1280), x: 54.0, z: -4.85 },
+      { id: 'bank',             name: 'Bank Melati',       zone: 3, xNorm: 0.635, worldX: Math.round(0.635 * 1280), x: 60.0, z: -4.85 },
+      { id: 'pangkalan_angkot', name: 'Pangkalan Angkot',  zone: 3, xNorm: 0.875, worldX: Math.round(0.875 * 1280), x: 66.0, z: -4.85 },
+      { id: 'spbu',             name: 'SPBU Melati',       zone: 4, xNorm: 0.255, worldX: Math.round(0.255 * 1280), x: 74.0, z: -4.85 },
+      { id: 'drag_paddock',     name: 'Arena Drag 402M',   zone: 4, xNorm: 0.745, worldX: Math.round(0.745 * 1280), x: 84.0, z: -4.85 }
     ];
 
     const KOSJEK_FOOD_PRESETS = [
-      { item: 'Bakso Urat + Teh',      shopId: 'bakso',    customer: 'Sari (Kos Melati)',     avatarBg: '#c9562e' },
-      { item: 'Gorengan Campur 10rb',  shopId: 'gorengan', customer: 'Fajar (Bengkel Jaya)',  avatarBg: '#d97706' },
-      { item: 'Nasi Bungkus & Es Teh', shopId: 'warung',   customer: 'Budi (Kos Melati)',     avatarBg: '#b8532a' },
-      { item: 'Paket Sembako Hemat',   shopId: 'kopdes',   customer: 'Rina (Warung Madura)',  avatarBg: '#a93226' },
-      { item: 'Paket Makan Bergizi',   shopId: 'mbg',      customer: 'Dodi (Kopdes M. Putih)',avatarBg: '#2c7a4b' },
-      { item: 'Bubur & Teh Hangat',    shopId: 'bakso',    customer: 'Suster Nita (RS Melati)',avatarBg: '#0f766e' },
-      { item: 'Kopi Hitam & Gorengan', shopId: 'gorengan', customer: 'Bripka Budi (Polsek)',   avatarBg: '#1d4ed8' },
-      { item: 'Nasi Kotak & Air Mineral', shopId: 'mbg',   customer: 'Mas Dani (Showroom Jaya)',avatarBg: '#b45309' }
+      { item: 'Bakso Urat + Teh',         shopId: 'bakso',      customer: 'Bang Jaya (SPBU Melati)',   avatarBg: '#c9562e' },
+      { item: 'Gorengan Campur 10rb',     shopId: 'gorengan',   customer: 'Teller (Bank Melati)',      avatarBg: '#d97706' },
+      { item: 'Nasi Bungkus & Es Teh',    shopId: 'warung',     customer: 'Mekanik (Arena Drag)',      avatarBg: '#b8532a' },
+      { item: 'Paket Sembako Hemat',      shopId: 'kopdes',     customer: 'Ibu Ani (Pasar Melati)',    avatarBg: '#a93226' },
+      { item: 'Paket Makan Bergizi',      shopId: 'mbg',        customer: 'Mas Dani (Showroom Jaya)',  avatarBg: '#2c7a4b' },
+      { item: 'Bubur & Teh Hangat',       shopId: 'bakso',      customer: 'Suster Nita (RS Melati)',   avatarBg: '#0f766e' },
+      { item: 'Kopi Hitam & Gorengan',    shopId: 'gorengan',   customer: 'Bripka Budi (Polsek)',      avatarBg: '#1d4ed8' },
+      { item: 'Nasi Kotak & Air Mineral', shopId: 'mbg',        customer: 'Petugas (SPBU Melati)',     avatarBg: '#b45309' },
+      { item: 'Sayur & Ayam Segar',       shopId: 'pasar',      customer: 'Sari (Kos Melati 04)',      avatarBg: '#15803d' },
+      { item: 'Buah Pisang & Jeruk',      shopId: 'pasar',      customer: 'Fajar (Bengkel Jaya)',      avatarBg: '#ca8a04' },
+      { item: 'Sandwich & Kopi Kaleng',   shopId: 'minimarket', customer: 'Budi (Kos Melati 04)',      avatarBg: '#0369a1' },
+      { item: 'Teh Botol & Snack 2 Pack', shopId: 'minimarket', customer: 'Kru Paddock (Arena Drag)',  avatarBg: '#0284c7' }
     ];
 
     const KOSJEK_PASSENGER_PRESETS = [
@@ -745,11 +761,17 @@ export function initStreet3DAndMissions(G) {
     ];
 
     const KOSJEK_PARCEL_PRESETS = [
-      { item: 'Dokumen Kantor',   sender: 'Pak Hendra', color: 0xd4b282, tape: 0x3b6fa0, size: [0.34, 0.14, 0.28] },
-      { item: 'Kopi Susu 2 Cup',  sender: 'Kedai Rindu', color: 0xf0eadc, tape: 0x149a28, size: [0.28, 0.24, 0.24] },
-      { item: 'Paket Skincare',   sender: 'Rina Olshop', color: 0xe6b8be, tape: 0xc95367, size: [0.26, 0.18, 0.24] },
-      { item: 'Sparepart Motor',  sender: 'Bengkel Jaya', color: 0xc89f6d, tape: 0x3c434d, size: [0.34, 0.22, 0.30] },
-      { item: 'Bekal Makan',      sender: 'Dapur MBG',   color: 0xd9a76a, tape: 0xc97a00, size: [0.30, 0.22, 0.26] }
+      { item: 'Berkas Kredit Bank',     shopId: 'bank',             sender: 'Bank Melati',      color: 0xd4b282, tape: 0x3b6fa0, size: [0.34, 0.14, 0.28] },
+      { item: 'Dokumen BPKB Motor',     shopId: 'showroom',         sender: 'Showroom Jaya',    color: 0xf0eadc, tape: 0x149a28, size: [0.28, 0.16, 0.24] },
+      { item: 'Paket Belanja Pasar',    shopId: 'pasar',            sender: 'Pasar Melati',     color: 0xa7c4a0, tape: 0x15803d, size: [0.34, 0.24, 0.28] },
+      { item: 'Galon & Snack Dus',      shopId: 'minimarket',       sender: 'Minimarket 24J',   color: 0xe6f0fa, tape: 0x0284c7, size: [0.32, 0.24, 0.28] },
+      { item: 'Sparepart Motor',        shopId: 'bengkel',          sender: 'Bengkel Jaya',     color: 0xc89f6d, tape: 0x3c434d, size: [0.34, 0.22, 0.30] },
+      { item: 'Bekal Katering MBG',     shopId: 'mbg',              sender: 'Dapur MBG',        color: 0xd9a76a, tape: 0xc97a00, size: [0.30, 0.22, 0.26] },
+      { item: 'Oli Mesin & Busi',       shopId: 'spbu',             sender: 'SPBU Melati',      color: 0xe2c7b8, tape: 0xdc2626, size: [0.30, 0.22, 0.24] },
+      { item: 'Busi Racing & Stiker',   shopId: 'drag_paddock',     sender: 'Arena Drag 402M',  color: 0xf2dfc4, tape: 0xd97706, size: [0.28, 0.18, 0.24] },
+      { item: 'Paket Obat & Vitamin',   shopId: 'rs_melati',        sender: 'RS Melati',        color: 0xe2f3ec, tape: 0x0f766e, size: [0.26, 0.18, 0.24] },
+      { item: 'Surat Resmi SKCK',       shopId: 'polsek',           sender: 'Polsek Melati',    color: 0xe4e6eb, tape: 0x1d4ed8, size: [0.32, 0.12, 0.26] },
+      { item: 'Kiriman Karcis Angkot',  shopId: 'pangkalan_angkot', sender: 'Pangkalan Angkot', color: 0xe6e0f5, tape: 0x6d28d9, size: [0.28, 0.16, 0.22] }
     ];
 
     const kosjekState = {
@@ -847,6 +869,17 @@ export function initStreet3DAndMissions(G) {
     // Authentic Indonesian Ojol "Ting-Tong!" Web Audio notification SFX
     function playKosJekDingDongSfx() {
       if (!G.sim.soundOn) return;
+      if (G.sfx && typeof G.sfx.play === 'function') {
+        G.sfx.play('ui.notify_soft', {
+          vol: 1.0,
+          fallback: () => {
+            G.playTone(880, 0.12, 'triangle', 0.075);
+            setTimeout(() => G.playTone(1174.66, 0.18, 'triangle', 0.07), 110);
+            setTimeout(() => G.playTone(1567.98, 0.26, 'sine', 0.065), 240);
+          }
+        });
+        return;
+      }
       G.playTone(880, 0.12, 'triangle', 0.075);
       setTimeout(() => G.playTone(1174.66, 0.18, 'triangle', 0.07), 110);
       setTimeout(() => G.playTone(1567.98, 0.26, 'sine', 0.065), 240);
@@ -1000,8 +1033,35 @@ export function initStreet3DAndMissions(G) {
       courierBeacon.visible = false;
     }
 
+    function _getKosJekLocations() {
+      const lmMap = G && G.STREET_MAP_2D_LANDMARKS;
+      if (!lmMap) return KOSJEK_LOCATIONS;
+      const byId = new Map(KOSJEK_LOCATIONS.map((l) => [l.id, l]));
+      const activeIds = new Set(
+        (Array.isArray(G.SM2D_ZONES) ? G.SM2D_ZONES : []).map((z) => z.id)
+      );
+      const out = [];
+      Object.values(lmMap).forEach((lm) => {
+        if (!lm) return;
+        if (activeIds.size && !activeIds.has(lm.zone)) return;
+        const base = byId.get(lm.id) || {};
+        out.push({
+          ...base,
+          id: lm.id,
+          name: lm.label || base.name || lm.id,
+          zone: lm.zone,
+          xNorm: lm.xNorm,
+          worldX: lm.worldX,
+          x: typeof base.x === 'number' ? base.x : 0,
+          z: typeof base.z === 'number' ? base.z : -4.85
+        });
+      });
+      return out.length >= 2 ? out : KOSJEK_LOCATIONS;
+    }
+
     function _getKosJekLocById(id) {
-      return KOSJEK_LOCATIONS.find(l => l.id === id) || KOSJEK_LOCATIONS[0];
+      const list = _getKosJekLocations();
+      return list.find((l) => l.id === id) || list[0];
     }
 
     function _getKosJekZoneDistMeters(locA, locB) {
@@ -1032,8 +1092,9 @@ export function initStreet3DAndMissions(G) {
         return false;
       }
 
-      const openLocs = KOSJEK_LOCATIONS.filter(l => typeof G.v17IsLandmarkOpen !== 'function' || G.v17IsLandmarkOpen(l.id));
-      const validLocs = openLocs.length >= 2 ? openLocs : KOSJEK_LOCATIONS;
+      const allLocs = _getKosJekLocations();
+      const openLocs = allLocs.filter(l => typeof G.v17IsLandmarkOpen !== 'function' || G.v17IsLandmarkOpen(l.id));
+      const validLocs = openLocs.length >= 2 ? openLocs : allLocs;
 
       let type = kosjekState.filter;
       if (type !== 'food' && type !== 'ride' && type !== 'send') {
@@ -1047,30 +1108,34 @@ export function initStreet3DAndMissions(G) {
         type = 'ride';
       }
 
+      // Always pick a cross-zone, non-short dropoff (prefer >= 2 zone gap & >= 360m!)
+      function pickFarDropoff(fromLoc, pool) {
+        const other = pool.filter((l) => l.id !== fromLoc.id && l.zone !== fromLoc.zone);
+        if (!other.length) return pool.find((l) => l.id !== fromLoc.id) || pool[0];
+        const far2 = other.filter((l) => Math.abs((l.zone || 0) - (fromLoc.zone || 0)) >= 2);
+        const farDist = (far2.length ? far2 : other).filter((l) => _getKosJekZoneDistMeters(fromLoc, l) >= 360);
+        const finalPool = farDist.length ? farDist : (far2.length ? far2 : other);
+        return finalPool[Math.floor(Math.random() * finalPool.length)] || other[0];
+      }
+
       if (type === 'food') {
         preset = openFoodPresets[Math.floor(Math.random() * openFoodPresets.length)];
         pickup = _getKosJekLocById(preset.shopId);
-        const dropPool = validLocs.filter(l => l.id !== pickup.id);
-        dropoff = dropPool[Math.floor(Math.random() * dropPool.length)] || validLocs[0];
+        dropoff = pickFarDropoff(pickup, validLocs);
       } else if (type === 'send') {
-        preset = KOSJEK_PARCEL_PRESETS[Math.floor(Math.random() * KOSJEK_PARCEL_PRESETS.length)];
-        let preferShop = preset.sender.includes('Bengkel') ? 'bengkel'
-                       : preset.sender.includes('MBG') ? 'mbg'
-                       : validLocs[Math.floor(Math.random() * validLocs.length)].id;
+        const openParcelPresets = KOSJEK_PARCEL_PRESETS.filter(p => !p.shopId || typeof G.v17IsLandmarkOpen !== 'function' || G.v17IsLandmarkOpen(p.shopId));
+        const pPool = openParcelPresets.length ? openParcelPresets : KOSJEK_PARCEL_PRESETS;
+        preset = pPool[Math.floor(Math.random() * pPool.length)];
+        let preferShop = preset.shopId || validLocs[Math.floor(Math.random() * validLocs.length)].id;
         if (typeof G.v17IsLandmarkOpen === 'function' && !G.v17IsLandmarkOpen(preferShop)) {
           preferShop = validLocs[Math.floor(Math.random() * validLocs.length)].id;
         }
         pickup = _getKosJekLocById(preferShop);
-        const dropPool = validLocs.filter(l => l.id !== pickup.id);
-        dropoff = dropPool[Math.floor(Math.random() * dropPool.length)] || validLocs[0];
+        dropoff = pickFarDropoff(pickup, validLocs);
       } else {
         preset = KOSJEK_PASSENGER_PRESETS[Math.floor(Math.random() * KOSJEK_PASSENGER_PRESETS.length)];
         pickup = validLocs[Math.floor(Math.random() * validLocs.length)];
-        // Prefer exciting cross-zone rides 60% of the time
-        const crossPool = validLocs.filter(l => l.id !== pickup.id && l.zone !== pickup.zone);
-        const anyPool = validLocs.filter(l => l.id !== pickup.id);
-        const pool = (crossPool.length && Math.random() < 0.62) ? crossPool : anyPool;
-        dropoff = pool[Math.floor(Math.random() * pool.length)] || validLocs[0];
+        dropoff = pickFarDropoff(pickup, validLocs);
       }
 
       const crossZone = pickup.zone !== dropoff.zone;

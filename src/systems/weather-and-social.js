@@ -69,7 +69,9 @@ export function initWeatherAndSocial(G) {
         function rollWeather(silent) {
           const r = Math.random();
           const prev = wxState.kind;
-          const tod = (typeof getStreetTimeOfDay === 'function') ? getStreetTimeOfDay() : 'siang';
+          const tod = (typeof G._getMap2DTodInfo === 'function' && G.sim && Number.isFinite(G.sim.minutes))
+            ? G._getMap2DTodInfo(G.sim.minutes).key
+            : 'siang';
           // Afternoon/evening has higher tropical rain chance
           const rainChance = (tod === 'sore' || tod === 'malam') ? 0.36 : 0.20;
           const drizzleChance = (tod === 'sore' || tod === 'malam') ? 0.62 : 0.44;
@@ -82,6 +84,7 @@ export function initWeatherAndSocial(G) {
           wxState.coldWarned = false;
           saveWx();
           syncWxHud();
+          if (G.sfx && typeof G.sfx.syncEnvironment === 'function') G.sfx.syncEnvironment();
           if (!silent && prev !== wxState.kind) {
             if (wxState.kind === 'hujan') G.showToast('Hujan deras turun di Jalan Melati! Tarif KosJek/KosCar naik +40%!');
             else if (wxState.kind === 'gerimis') G.showToast('Gerimis mulai turun · Bonus tarif KosJek/KosCar +20%!');
@@ -261,7 +264,9 @@ export function initWeatherAndSocial(G) {
               G.sim.energy = Math.max(5, (G.sim.energy || 0) - 10);
               G.sim.money += 22000;
               G.sim.mood = Math.min(100, (G.sim.mood || 0) + 10);
-              if (typeof streetBrawlHeat !== 'undefined') streetBrawlHeat = Math.max(0, (streetBrawlHeat || 0) - 1);
+              if (G.streetCrimeState && typeof G._setStreetHeat === 'function') {
+                G._setStreetHeat(Math.max(0, (G.streetCrimeState.heat || 0) - 1));
+              }
               addAffinity('hendra', 2);
               G.showToast('Aiptu Hendra apresiasi bantuanmu! +Rp 22.000, Heat -1 & Akrab +2!');
             }
@@ -332,6 +337,10 @@ export function initWeatherAndSocial(G) {
         }
 
         function spawnDailyEvent() {
+          // Disabled: legacy random events will be redesigned cleanly from scratch
+          socState.activeEventId = null;
+          syncEventBanner();
+          return;
           if (socState.activeEventId || socState.eventsToday >= 2) return;
           if (typeof G.v17IsNightCurfew === 'function' && G.v17IsNightCurfew()) return;
           const pool = DAILY_EVENTS.filter((e) => {
@@ -373,71 +382,9 @@ export function initWeatherAndSocial(G) {
           const ev = DAILY_EVENTS.find((e) => e.id === socState.activeEventId) || null;
 
           if (evBox) {
-            const peSys = window.PlayableEventsSystem;
-            if (ev) {
-              const peMeta = (peSys && typeof peSys.getMeta === 'function') ? peSys.getMeta(ev.id) : null;
-              const btnLabel = peMeta ? peMeta.actionLabel : ev.yesLabel;
-              const locNote = peMeta ? `<div style="font-size:11px;font-weight:800;color:#92400E;margin-bottom:6px;">Lokasi: ${peMeta.locationText} · ${peMeta.modeTag}</div>` : '';
-              evBox.style.display = 'block';
-              evBox.innerHTML = `
-                <div class="soc-ev-kicker">${peMeta ? 'EVENT INTERAKTIF AKTIF' : 'EVENT HARIAN AKTIF'}</div>
-                <h4>${ev.title}</h4>
-                ${locNote}
-                <p>${ev.desc}</p>
-                <div class="soc-ev-btns">
-                  <button type="button" class="rs-buy-btn" id="soc-ev-yes" style="background:#1B7A4A;">${btnLabel}</button>
-                  <button type="button" class="rs-close-btn" id="soc-ev-no">Lewati</button>
-                </div>`;
-              const yBtn = document.getElementById('soc-ev-yes');
-              const nBtn = document.getElementById('soc-ev-no');
-              if (yBtn) yBtn.addEventListener('click', () => {
-                if (peMeta && peSys && typeof peSys.startOrNavigate === 'function') {
-                  closeSocialModal();
-                  peSys.startOrNavigate(ev.id);
-                  return;
-                }
-                const res = ev.onYes();
-                if (res === false) return;
-                socState.activeEventId = null;
-                G.updateSimHUD();
-                if (typeof G.syncStreetMap2DHud === 'function') G.syncStreetMap2DHud();
-                syncEventBanner();
-                renderSocialModal();
-                G.playTone(659.25, 0.09, 'triangle', 0.06);
-              });
-              if (nBtn) nBtn.addEventListener('click', () => {
-                if (peSys && typeof peSys.cancelLive === 'function') peSys.cancelLive(true);
-                socState.activeEventId = null;
-                syncEventBanner();
-                renderSocialModal();
-              });
-            } else {
-              evBox.style.display = 'block';
-              evBox.innerHTML = `
-                <div class="v20-bento-body">
-                  <div class="v20-bento-kicker is-ev">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z"/></svg>
-                    <span>EVENT JALAN MELATI</span>
-                  </div>
-                  <p>Belum ada event aktif. Cari event interaktif sekarang.</p>
-                </div>
-                <div class="soc-ev-btns">
-                  <button type="button" class="v20-bento-btn is-amber" id="soc-ev-find">Cari Event Interaktif</button>
-                </div>`;
-              const fBtn = document.getElementById('soc-ev-find');
-              if (fBtn) fBtn.addEventListener('click', () => {
-                const pePool = ['evt_hendra', 'evt_warung', 'evt_bakso', 'evt_hujan_halte'];
-                const avail = pePool.filter((id) => id !== 'evt_hujan_halte' || wxState.kind !== 'cerah');
-                const last = socState._lastManualPick || '';
-                const filtered = avail.length > 1 ? avail.filter((id) => id !== last) : avail;
-                const pick = filtered[Math.floor(Math.random() * filtered.length)] || 'evt_hendra';
-                socState._lastManualPick = pick;
-                socState.activeEventId = pick;
-                syncEventBanner();
-                renderSocialModal();
-                G.playTone(540, 0.07, 'triangle', 0.05);
-              });
-            }
+            // Legacy random event card disabled — keep Social modal focused on NPC relations & weather
+            evBox.style.display = 'none';
+            evBox.innerHTML = '';
           }
 
           if (!grid) return;
@@ -501,21 +448,15 @@ export function initWeatherAndSocial(G) {
         }
 
         function tickSocial(dt) {
-          if (typeof G.streetMap2DState === 'undefined' || !G.streetMap2DState.open || G.streetWorld.shopOpen) return;
-          if (!socState.activeEventId && socState.eventsToday < 2) {
-            socState.nextEventTimer -= dt;
-            if (socState.nextEventTimer <= 0) {
-              spawnDailyEvent();
-              socState.nextEventTimer = 65 + Math.random() * 45;
-            }
-          }
+          // Disabled: legacy random street events paused for clean redesign
+          return;
         }
 
         // Bind UI buttons
         const wxPill = document.getElementById('sm2d-weather-pill');
         if (wxPill) wxPill.addEventListener('click', () => {
-          const bonus = wxState.kind === 'hujan' ? '+40%' : (wxState.kind === 'gerimis' ? '+20%' : 'normal');
-          G.showToast(`Cuaca Jalan Melati: ${wxState.kind.toUpperCase()} · Tarif KosJek/KosCar ${bonus}.`);
+          const bonus = wxState.kind === 'hujan' ? ' · KosJek +40%' : (wxState.kind === 'gerimis' ? ' · KosJek +20%' : '');
+          G.showToast(`${wxState.kind.toUpperCase()}${bonus}`);
         });
         const socBtn = document.getElementById('sm2d-social-btn');
         if (socBtn) socBtn.addEventListener('click', openSocialModal);
@@ -523,14 +464,7 @@ export function initWeatherAndSocial(G) {
         if (socClose) socClose.addEventListener('click', closeSocialModal);
         const socModal = document.getElementById('social-modal');
         if (socModal) socModal.addEventListener('click', (e) => { if (e.target === socModal) closeSocialModal(); });
-        const wxCycle = document.getElementById('soc-wx-cycle-btn');
-        if (wxCycle) wxCycle.addEventListener('click', () => {
-          const order = ['cerah', 'gerimis', 'hujan'];
-          wxState.kind = order[(order.indexOf(wxState.kind) + 1) % order.length];
-          saveWx();
-          syncWxHud();
-          G.showToast(`Prakiraan berganti ke ${wxState.kind.toUpperCase()}!`);
-        });
+        // Weather rolls naturally by time/day — manual cycle cheat button removed
         const debOpen = document.getElementById('deb-open-btn');
         if (debOpen) debOpen.addEventListener('click', openSocialModal);
         const debDis = document.getElementById('deb-dismiss-btn');
@@ -539,12 +473,27 @@ export function initWeatherAndSocial(G) {
           if (b) b.classList.remove('show');
         });
         window.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
           if (e.key === 'Escape' && socModal && socModal.classList.contains('open')) {
+            const qris = document.getElementById('qris-pay-backdrop');
+            if (qris && qris.classList.contains('open')) return;
+            const bag = document.getElementById('kos-bag-backdrop');
+            if (bag && bag.classList.contains('open')) return;
+            if (G.phoneState && G.phoneState.open) return;
             e.preventDefault();
+            e.stopImmediatePropagation();
             closeSocialModal();
-          } else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          } else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
             if (socModal && socModal.classList.contains('open')) { closeSocialModal(); return; }
-            if (!G.streetWorld.shopOpen && !(typeof G.phoneState !== 'undefined' && G.phoneState.open) && !(typeof G.brawlState !== 'undefined' && G.brawlState.open)) {
+            const blocked = G.streetWorld.shopOpen
+              || (typeof G.phoneState !== 'undefined' && G.phoneState.open)
+              || !!(G.streetCombat && G.streetCombat.state && G.streetCombat.state.active)
+              || (typeof G.brawlState !== 'undefined' && G.brawlState.open)
+              || (typeof G.nyopetState !== 'undefined' && G.nyopetState.open)
+              || !!document.querySelector('#angkot-mg-root.open, #z5-drag-layer.open')
+              || (typeof G.isStreetBlockingModalOpen === 'function' && G.isStreetBlockingModalOpen());
+            if (!blocked) {
               openSocialModal();
             }
           }
@@ -579,6 +528,7 @@ export function initWeatherAndSocial(G) {
             syncEventBanner();
           },
           openSocialModal,
+          closeSocialModal,
           clearActiveEvent: () => {
             socState.activeEventId = null;
             syncEventBanner();
@@ -1144,13 +1094,38 @@ export function initWeatherAndSocial(G) {
               : 'Gas →';
           }
 
-          for (let zi = 0; zi < 3; zi++) {
-            const seg = document.getElementById('kj-rad-z' + zi);
-            if (seg) seg.classList.toggle('active-z', smState.currentZone === zi);
+          const zones = (Array.isArray(G.SM2D_ZONES) && G.SM2D_ZONES.length)
+            ? G.SM2D_ZONES
+            : [{ id: 0, radarLabel: 'Z1 KOS' }, { id: 1, radarLabel: 'Z2 NIAGA' }, { id: 2, radarLabel: 'Z3 RAYA' }];
+          const trackEl = el.querySelector('.kj-rad-track');
+          if (trackEl) {
+            const sig = zones.map((z) => z.id).join(',');
+            if (trackEl.dataset.zoneSig !== sig) {
+              trackEl.dataset.zoneSig = sig;
+              trackEl.querySelectorAll('.kj-rad-seg').forEach((n) => n.remove());
+              const pinNode = document.getElementById('kj-rad-pin');
+              zones.forEach((z) => {
+                const seg = document.createElement('div');
+                seg.className = 'kj-rad-seg';
+                seg.id = 'kj-rad-z' + z.id;
+                const lbl = document.createElement('span');
+                lbl.className = 'kj-rad-seg-lbl';
+                lbl.textContent = z.radarLabel || `Z${z.id + 1}`;
+                seg.appendChild(lbl);
+                if (pinNode) trackEl.insertBefore(seg, pinNode);
+                else trackEl.appendChild(seg);
+              });
+            }
           }
-          const totalSpan = 1280 * 3;
-          const meGlobal = (smState.currentZone || 0) * 1280 + (smState.worldX || 0);
-          const pinGlobal = lm ? ((lm.zone || 0) * 1280 + (lm.worldX || 640)) : meGlobal;
+          const zIdxOf = (id) => Math.max(0, zones.findIndex((z) => z.id === id));
+          zones.forEach((z) => {
+            const seg = document.getElementById('kj-rad-z' + z.id);
+            if (seg) seg.classList.toggle('active-z', smState.currentZone === z.id);
+          });
+          const panelW = G.SM2D_PANEL_W || 1280;
+          const totalSpan = panelW * zones.length;
+          const meGlobal = zIdxOf(smState.currentZone || 0) * panelW + (smState.worldX || 0);
+          const pinGlobal = lm ? (zIdxOf(lm.zone || 0) * panelW + (lm.worldX || 640)) : meGlobal;
           const mePct = Math.max(2, Math.min(98, (meGlobal / totalSpan) * 100));
           const pinPct = Math.max(2, Math.min(98, (pinGlobal / totalSpan) * 100));
           const meEl = document.getElementById('kj-rad-me');

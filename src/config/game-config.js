@@ -4,8 +4,8 @@
 // ============================================================================
 
 function resolveTestingBalanceMode() {
-  // Set DEFAULT_USE_TESTING_BALANCE = false right before public production release
-  const DEFAULT_USE_TESTING_BALANCE = true;
+  // Flip to true (or open ?dev=1) for Rp 99B testing balance
+  const DEFAULT_USE_TESTING_BALANCE = false;
   try {
     const params = new URLSearchParams(window.location.search);
     if (params.get('prod') === '1' || params.get('mode') === 'prod') return false;

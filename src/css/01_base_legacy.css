@@ -217,12 +217,15 @@
     #loading-overlay {
       position: fixed;
       inset: 0;
-      background: #181614;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(245, 158, 11, 0.14), transparent 46%),
+        radial-gradient(circle at 78% 82%, rgba(74, 222, 128, 0.08), transparent 48%),
+        #141210;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      padding: 20px;
       z-index: 50;
       transition: opacity 0.45s ease;
     }
@@ -232,13 +235,104 @@
       pointer-events: none;
     }
 
+    .boot-card {
+      width: min(390px, 92vw);
+      padding: 22px 24px 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .boot-brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .boot-spinner,
     .spinner {
       width: 34px;
       height: 34px;
+      flex: 0 0 34px;
       border: 3px solid rgba(255, 255, 255, 0.12);
       border-top-color: #f59e0b;
+      border-right-color: rgba(74, 222, 128, 0.7);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
+    }
+
+    .boot-titles {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .boot-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #fafaf9;
+      line-height: 1.2;
+    }
+
+    .boot-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: rgba(244, 244, 245, 0.62);
+    }
+
+    .boot-bar-track {
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .boot-bar-fill {
+      height: 100%;
+      width: 2%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 55%, #4ade80 100%);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+      transition: width 0.16s ease-out;
+    }
+
+    .boot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .boot-phase {
+      font-size: 12px;
+      font-weight: 600;
+      color: #e4e4e7;
+    }
+
+    .boot-pct {
+      font-family: 'JetBrains Mono', 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .boot-meta {
+      font-family: 'JetBrains Mono', 'Space Mono', monospace;
+      font-size: 10.5px;
+      color: rgba(228, 228, 231, 0.56);
+      font-variant-numeric: tabular-nums;
+      min-height: 14px;
     }
 
     @keyframes spin {
@@ -7307,89 +7401,6 @@
     
 
   
-    /* =====================================================================
-       v12.7 GENESIS ENGINE — STUDIO UNBOXING REVEAL HUD & VIGNETTE
-       ===================================================================== */
-    #unbox-vignette {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 44;
-      background: radial-gradient(ellipse at center, rgba(16, 14, 12, 0) 46%, rgba(14, 12, 10, 0.56) 100%);
-      opacity: 0;
-      transition: opacity 0.38s ease;
-    }
-    #unbox-vignette.show { opacity: 1; }
-
-    #unbox-reveal-banner {
-      position: fixed;
-      left: 50%;
-      bottom: 84px;
-      transform: translate(-50%, 16px) scale(0.96);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 46;
-      min-width: 280px;
-      max-width: min(440px, calc(100vw - 32px));
-      padding: 13px 18px 14px;
-      border-radius: 14px;
-      background: linear-gradient(160deg, rgba(31, 28, 25, 0.96) 0%, rgba(20, 18, 16, 0.98) 100%);
-      border: 1px solid rgba(245, 238, 224, 0.16);
-      box-shadow: 0 20px 52px rgba(10, 8, 6, 0.68), inset 0 1px 0 rgba(255, 248, 235, 0.10);
-      color: #FAF8F4;
-      text-align: center;
-      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-      overflow: hidden;
-    }
-    #unbox-reveal-banner.show {
-      opacity: 1;
-      transform: translate(-50%, 0) scale(1);
-    }
-    #unbox-reveal-banner::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 3px;
-      background: var(--ub-accent, #D97706);
-    }
-    .ub-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 9.5px;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--ub-accent, #FBBF24);
-      margin-bottom: 4px;
-    }
-    .ub-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 2px;
-      background: var(--ub-accent, #FBBF24);
-    }
-    .ub-title {
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: -0.015em;
-      color: #FAF8F4;
-      line-height: 1.25;
-      margin-bottom: 6px;
-    }
-    .ub-stat {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(245, 238, 224, 0.08);
-      border: 1px solid rgba(245, 238, 224, 0.12);
-      color: #E7E2D8;
-      letter-spacing: 0.01em;
-    }
-
-
     /* === TAHAP 1: STREET 100M ZONE STREAMING & WARUNG UI (Warm Stoneware & Espresso) === */
     #zone-fade-overlay {
       position: fixed; inset: 0; z-index: 9990;
@@ -9940,199 +9951,6 @@
     .ny-result-badge.ok { background: #dcf5e3; color: #166534; border: 1.5px solid #22c55e; }
     .ny-result-badge.fail { background: #fee2e2; color: #991b1b; border: 1.5px solid #ef4444; }
 
-    /* STREET BRAWL 2D ARENA OVERLAY (#street-brawl-overlay) */
-    #street-brawl-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 950;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: transparent;
-      pointer-events: auto;
-    }
-    #street-brawl-overlay.open {
-      display: flex;
-    }
-    #sb-stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: transparent;
-    }
-    #sb-canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    #sb-vfx-gl {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      pointer-events: none;
-      z-index: 2;
-    }
-    .sb-hud-top {
-      position: absolute;
-      top: 14px;
-      left: 18px;
-      right: 18px;
-      z-index: 12;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 14px;
-      pointer-events: none;
-    }
-    .sb-fighter-hud {
-      flex: 1 1 0;
-      max-width: 340px;
-      padding: 8px 12px;
-      border-radius: 12px;
-      background: rgba(248, 240, 224, 0.90);
-      border: 1.5px solid #9c7d56;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-    }
-    .sb-fighter-name {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11.5px;
-      font-weight: 900;
-      color: #2f2115;
-      margin-bottom: 5px;
-    }
-    .sb-hp-track {
-      height: 12px;
-      border-radius: 999px;
-      background: #3d3128;
-      overflow: hidden;
-      border: 1px solid #7c6346;
-    }
-    .sb-hp-fill {
-      height: 100%;
-      width: 100%;
-      transition: width 0.14s ease;
-    }
-    .sb-hp-fill.hero { background: linear-gradient(90deg, #1f8a4c, #49c472); }
-    .sb-hp-fill.enemy { background: linear-gradient(90deg, #c23b2c, #ec6c4e); }
-    .sb-center-hud {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      pointer-events: auto;
-    }
-    .sb-round-pill {
-      padding: 5px 14px;
-      border-radius: 999px;
-      background: #36271a;
-      border: 1.5px solid #d4a65a;
-      color: #fff2d1;
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
-    }
-    .sb-flee-btn {
-      border: 1.5px solid #9d7441;
-      background: rgba(250, 240, 218, 0.94);
-      color: #5c3a14;
-      border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .sb-flee-btn:hover { background: #fff0d0; }
-    .sb-kbd-hint {
-      position: absolute;
-      bottom: 84px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 12;
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: rgba(34, 26, 20, 0.78);
-      color: #f6ebd5;
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-      pointer-events: none;
-    }
-    .sb-controls {
-      position: absolute;
-      left: 18px;
-      right: 18px;
-      bottom: 18px;
-      z-index: 12;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      pointer-events: none;
-    }
-    .sb-ctrl-group {
-      display: flex;
-      gap: 8px;
-      pointer-events: auto;
-    }
-    .sb-pad-btn {
-      min-width: 56px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: rgba(250, 242, 224, 0.9);
-      border: 2px solid #9c7b52;
-      color: #2f2014;
-      font-size: 13px;
-      font-weight: 900;
-      cursor: pointer;
-      touch-action: manipulation;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
-    }
-    .sb-pad-btn.active { transform: scale(0.95); filter: brightness(0.92); }
-    .sb-pad-btn.dash { background: #d69332; color: #fff; border-color: #8c5a12; }
-    .sb-pad-btn.atk { background: #21834b; color: #fff; border-color: #14542f; }
-    .sb-pad-btn.kick { background: #b83b2c; color: #fff; border-color: #7a2116; }
-    .sb-result-modal {
-      position: absolute;
-      inset: 0;
-      z-index: 20;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      background: rgba(20, 14, 10, 0.65);
-      backdrop-filter: blur(4px);
-    }
-    .sb-result-modal.show { display: flex; }
-    .sb-result-card {
-      width: min(360px, 100%);
-      padding: 22px;
-      border-radius: 18px;
-      background: #fbf3e2;
-      border: 2px solid #a17d52;
-      text-align: center;
-      color: #2e2014;
-      box-shadow: 0 22px 52px rgba(0, 0, 0, 0.48);
-    }
-    .sb-result-card h3 {
-      margin: 0 0 8px;
-      font-size: 24px;
-      font-weight: 900;
-    }
-    .sb-result-card p {
-      margin: 0 0 16px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #5a4430;
-      line-height: 1.45;
-    }
 
   
     /* =====================================================================
@@ -10932,7 +10750,6 @@
     #modal-difficulty,
     #wardrobe-modal { z-index: 1200 !important; }
     #nyopet-overlay { z-index: 940 !important; }
-    #street-brawl-overlay { z-index: 950 !important; }
     #gta-phone-wrap { z-index: 960 !important; }
     #toast { z-index: 1250 !important; }
     @media (max-width: 720px) {
@@ -11986,124 +11803,6 @@
       text-shadow: none !important;
     }
 
-    /* =====================================================================
-       D. BATTLE DUEL HUD (#street-brawl-overlay — Poster Tinju Kampung)
-       ===================================================================== */
-    #street-brawl-overlay .sb-fighter-hud {
-      background: var(--nota-paper) !important;
-      border: 2px solid var(--nota-ink) !important;
-      border-radius: 3px !important;
-      padding: 8px 11px !important;
-      box-shadow: 3px 3px 0 rgba(31, 27, 22, 0.88), 0 8px 18px rgba(0, 0, 0, 0.32) !important;
-      backdrop-filter: none !important;
-    }
-    #street-brawl-overlay .sb-fighter-name {
-      color: var(--nota-ink) !important;
-      font-family: var(--nota-font-mono) !important;
-      font-size: 13px !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.04em !important;
-      text-shadow: none !important;
-      margin-bottom: 5px !important;
-    }
-    #street-brawl-overlay .sb-hp-track {
-      background: #e5dac2 !important;
-      border: 1.5px solid var(--nota-ink) !important;
-      border-radius: 2px !important;
-      height: 15px !important;
-      box-shadow: inset 0 1px 2px rgba(31, 27, 22, 0.2) !important;
-    }
-    #street-brawl-overlay .sb-hp-fill.hero {
-      background: repeating-linear-gradient(
-        -55deg,
-        #16a34a 0px,
-        #16a34a 10px,
-        #15803d 10px,
-        #15803d 20px
-      ) !important;
-      border-radius: 0 !important;
-      box-shadow: none !important;
-    }
-    #street-brawl-overlay .sb-hp-fill.enemy {
-      background: repeating-linear-gradient(
-        -55deg,
-        #dc2626 0px,
-        #dc2626 10px,
-        #b91c1c 10px,
-        #b91c1c 20px
-      ) !important;
-      border-radius: 0 !important;
-      box-shadow: none !important;
-    }
-    #street-brawl-overlay .sb-round-pill {
-      background: var(--nota-paper) !important;
-      color: var(--nota-stamp-red) !important;
-      border: 2px dashed var(--nota-stamp-red) !important;
-      border-radius: 2px !important;
-      padding: 4px 12px !important;
-      font-family: var(--nota-font-mono) !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.08em !important;
-      transform: rotate(-2deg) !important;
-      box-shadow: 2px 2px 0 rgba(31, 27, 22, 0.78) !important;
-      text-shadow: none !important;
-    }
-    #street-brawl-overlay .sb-flee-btn {
-      background: var(--nota-lakban) !important;
-      color: var(--nota-paper) !important;
-      border: 1.5px solid rgba(246, 239, 224, 0.35) !important;
-      border-radius: 2px !important;
-      font-family: var(--nota-font-mono) !important;
-      font-size: 10.5px !important;
-      box-shadow: 2px 2px 0 rgba(12, 10, 8, 0.85) !important;
-      text-shadow: none !important;
-    }
-    #street-brawl-overlay .sb-kbd-hint {
-      background: rgba(30, 27, 24, 0.88) !important;
-      color: var(--nota-paper) !important;
-      border: 1px solid rgba(246, 239, 224, 0.25) !important;
-      border-radius: 2px !important;
-      font-family: var(--nota-font-mono) !important;
-      font-size: 11px !important;
-    }
-    #street-brawl-overlay .sb-pad-btn {
-      background: var(--nota-lakban) !important;
-      color: var(--nota-paper) !important;
-      border: 1.5px solid rgba(246, 239, 224, 0.38) !important;
-      border-radius: 3px !important;
-      font-family: var(--nota-font-mono) !important;
-      font-weight: 700 !important;
-      box-shadow: 0 3px 0 rgba(12, 10, 8, 0.9) !important;
-      text-shadow: none !important;
-    }
-    #street-brawl-overlay .sb-pad-btn.atk {
-      background: #fef3c7 !important;
-      color: var(--nota-ink) !important;
-      border-color: var(--nota-ink) !important;
-    }
-    #street-brawl-overlay .sb-pad-btn.kick {
-      background: var(--nota-stamp-red) !important;
-      color: var(--nota-paper) !important;
-      border-color: var(--nota-ink) !important;
-    }
-    #street-brawl-overlay .sb-result-card {
-      background: var(--nota-paper) !important;
-      color: var(--nota-ink) !important;
-      border: 2px solid var(--nota-ink) !important;
-      border-radius: 3px !important;
-      box-shadow: 5px 5px 0 rgba(31, 27, 22, 0.88) !important;
-      font-family: var(--nota-font-sans) !important;
-    }
-    #sb-res-title {
-      font-family: var(--nota-font-mono) !important;
-      color: var(--nota-stamp-red) !important;
-      border-bottom: 1.5px dashed rgba(31, 27, 22, 0.35) !important;
-      padding-bottom: 6px !important;
-      text-shadow: none !important;
-    }
-    #sb-res-desc {
-      color: var(--nota-ink-muted) !important;
-    }
 
   
     /* =====================================================================
@@ -13200,12 +12899,12 @@
       color: #F6EFE0;
     }
 
-    /* Compact Health Status Pill (below Buku Target Pill) */
+    /* Compact Health Status Pill (below Buku Target Pill, under fullscreen POV/Zone4/5 modals) */
     #health-status-pill {
       position: fixed;
       top: 132px;
       right: 16px;
-      z-index: 938;
+      z-index: 435;
       display: none;
       align-items: center;
       gap: 7px;
