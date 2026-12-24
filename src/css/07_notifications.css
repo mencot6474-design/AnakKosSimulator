@@ -598,6 +598,17 @@ html body #gta-phone-wrap #gta-phone-screen .v186-notif-pill.kj {
     top: calc(max(10px, env(safe-area-inset-top, 0px)) + 94px) !important;
     max-width: min(320px, calc(100vw - 24px)) !important;
   }
+  /* Keep toast out of the way when right-side KosJek offer card or HP phone is open */
+  html body.sm2d-active:has(#kj2d-offer-card.show) #toast,
+  html body:has(#gta-phone-wrap.open) #toast {
+    left: max(12px, env(safe-area-inset-left, 0px)) !important;
+    transform: translate3d(0, -10px, 0) scale(0.95) !important;
+    max-width: min(255px, 46vw) !important;
+  }
+  html body.sm2d-active:has(#kj2d-offer-card.show) #toast.show,
+  html body:has(#gta-phone-wrap.open) #toast.show {
+    transform: translate3d(0, 0, 0) scale(1) !important;
+  }
 }
 
 /* Hide notifications neatly behind Main Menu / Character / Difficulty modals */

@@ -1348,9 +1348,19 @@ html body #gta-phone-wrap #gta-phone-screen .gta-home-bar {
 /* Mobile Landscape Compact Fit (Zero Clipping / Zero Squish) */
 @media (max-height: 540px) {
   html body #gta-phone-wrap {
-    width: 286px !important;
-    height: calc(100dvh - 10px) !important;
+    width: min(272px, 43vw) !important;
+    height: calc(var(--app-dvh, 100dvh) - 10px) !important;
+    max-height: calc(var(--app-dvh, 100dvh) - 10px) !important;
   }
+  html body #gta-phone-wrap #gta-phone-screen .kj-wrap { gap: 6px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .kj-status-card { padding: 7px 9px !important; border-radius: 12px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .kj-status-title { font-size: 11px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .kj-status-sub { font-size: 9px !important; line-height: 1.2 !important; }
+  html body #gta-phone-wrap #gta-phone-screen .kj-tabs { padding: 2px !important; gap: 3px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .kj-tab-btn { padding: 5px 6px !important; font-size: 10px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .kj-filters { gap: 4px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .kj-filter-btn { padding: 3px 7px !important; font-size: 9.5px !important; }
+  html body #gta-phone-wrap #gta-phone-screen .kj-card-body { padding: 7px 9px !important; gap: 5px !important; }
   html body #gta-phone-wrap .gta-phone-bezel { border-radius: 32px !important; padding: 7px !important; }
   html body #gta-phone-wrap #gta-phone-screen { border-radius: 26px !important; }
   html body #gta-phone-wrap #gta-phone-screen .gta-status-bar { height: 30px !important; flex: 0 0 30px !important; padding: 4px 14px 0 !important; }

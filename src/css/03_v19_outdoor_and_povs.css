@@ -957,6 +957,89 @@ html body #street-map-2d #kj2d-action-pill.is-locked {
 }
 
 @media (max-width: 920px), (max-height: 480px) {
+  html body #street-map-2d #kj2d-offer-card {
+    top: calc(max(6px, env(safe-area-inset-top, 0px)) + 48px) !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    width: min(236px, 42vw) !important;
+    border-radius: 14px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-head {
+    padding: 6px 10px 4px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card #kj2d-offer-service {
+    font-size: 9px !important;
+    gap: 5px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card #kj2d-offer-service::before {
+    width: 6px !important;
+    height: 6px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card #kj2d-offer-timer {
+    font-size: 9.5px !important;
+    padding: 1px 6px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-timer-track {
+    height: 2.5px !important;
+    margin: 0 10px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-body {
+    padding: 6px 10px 8px !important;
+    gap: 5px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-fare {
+    font-size: 15.5px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-zone-tag {
+    font-size: 8.5px !important;
+    padding: 2px 6px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-cust-av {
+    width: 22px !important;
+    height: 22px !important;
+    flex: 0 0 22px !important;
+    border-radius: 7px !important;
+    font-size: 10.5px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-cust-meta strong {
+    font-size: 11px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-cust-meta small {
+    font-size: 9px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-route {
+    padding: 5px 8px !important;
+    gap: 5px !important;
+    border-radius: 9px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-rt-line {
+    left: 11.5px !important;
+    top: 14px !important;
+    bottom: 14px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-rt-dot {
+    width: 7px !important;
+    height: 7px !important;
+    flex: 0 0 7px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-rt-txt small {
+    font-size: 7.5px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-rt-txt b {
+    font-size: 10px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-actions {
+    gap: 6px !important;
+  }
+  html body #street-map-2d #kj2d-offer-card .kj2d-btn {
+    padding: 6px 8px !important;
+    font-size: 10px !important;
+    border-radius: 8px !important;
+  }
+  html body #street-map-2d #sm2d-btn-punch,
+  html body #street-map-2d #sm2d-btn-kick {
+    width: 48px !important;
+    height: 48px !important;
+  }
   html body #daily-event-banner {
     top: calc(max(8px, env(safe-area-inset-top, 8px)) + 44px) !important;
     right: max(10px, env(safe-area-inset-right, 10px)) !important;
