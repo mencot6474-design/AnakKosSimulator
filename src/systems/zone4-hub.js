@@ -402,7 +402,8 @@ export function initZone4Hub(G) {
       .z4-sheet {
         position: absolute; right: max(18px, env(safe-area-inset-right, 18px));
         bottom: 76px; z-index: 26;
-        width: min(356px, 92vw); max-height: calc(100dvh - 156px); overflow-y: auto;
+        display: flex; flex-direction: column;
+        width: min(356px, 92vw); max-height: calc(100dvh - 156px);
         padding: 14px 16px; border-radius: 20px;
         background: var(--ig-surface-panel, rgba(20, 24, 32, 0.68));
         backdrop-filter: blur(20px) saturate(145%);
@@ -411,10 +412,17 @@ export function initZone4Hub(G) {
         box-shadow: var(--ig-shadow-panel, 0 18px 46px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.28));
         color: #ffffff;
       }
-      .z4-sheet.left { right: auto; left: max(18px, env(safe-area-inset-left, 18px)); bottom: 164px; }
+      .z4-sheet.left { right: auto; left: max(18px, env(safe-area-inset-left, 18px)); bottom: 76px; }
+      .z4-sheet.mm-atm { bottom: 132px; max-height: calc(100dvh - 208px); }
       .z4-sheet-head {
         display: flex; align-items: center; justify-content: space-between;
+        flex-shrink: 0;
         gap: 8px; margin-bottom: 10px;
+      }
+      .z4-sheet-body {
+        flex: 1 1 auto; min-height: 0;
+        overflow-y: auto; -webkit-overflow-scrolling: touch;
+        padding-right: 2px;
       }
       .z4-sheet-title { font-size: 13px; font-weight: 800; letter-spacing: 0.2px; }
       .z4-sheet-close {
@@ -454,10 +462,12 @@ export function initZone4Hub(G) {
       .z4-pill-btn:active { transform: scale(0.96); }
       .z4-pill-btn:disabled { opacity: 0.42; cursor: not-allowed; }
       .z4-tx {
-        display: flex; justify-content: space-between; align-items: center;
+        display: flex; justify-content: space-between; align-items: center; gap: 10px;
         padding: 7px 6px; border-bottom: 1px solid rgba(255,255,255,0.08);
         font-size: 11.5px;
       }
+      .z4-tx > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .z4-tx > strong { flex-shrink: 0; white-space: nowrap; }
       .z4-tx:last-child { border-bottom: 0; }
 
       /* Pangkalan Angkot bottom frosted glass tray */
@@ -508,6 +518,27 @@ export function initZone4Hub(G) {
         .z4-item-card.mm-compact .z4-buy-btn { padding: 2.5px 6px; font-size: 8.5px; }
         .z4-stem-up { height: 12px; }
         .z4-dot { width: 7px; height: 7px; top: -4px; }
+        .z4-dock { bottom: max(8px, env(safe-area-inset-bottom, 8px)); padding: 4px; gap: 4px; }
+        .z4-dock-btn { padding: 6px 11px; font-size: 10.8px; }
+        .z4-sheet,
+        .z4-sheet.left {
+          top: calc(max(8px, env(safe-area-inset-top, 8px)) + 48px);
+          bottom: calc(max(8px, env(safe-area-inset-bottom, 8px)) + 50px);
+          max-height: none;
+          width: min(350px, calc(100vw - 24px));
+          padding: 10px 12px;
+          border-radius: 16px;
+        }
+        .z4-sheet.left { left: max(10px, env(safe-area-inset-left, 10px)); right: auto; }
+        .z4-sheet.mm-atm { bottom: calc(max(8px, env(safe-area-inset-bottom, 8px)) + 86px); }
+        .z4-sheet-head { margin-bottom: 7px; }
+        .z4-sheet-title { font-size: 12px; }
+        .z4-sheet-close { width: 24px; height: 24px; font-size: 11px; }
+        .z4-stat { padding: 6px 9px; }
+        .z4-stat strong { font-size: 12px; }
+        .z4-sub-lbl { margin-top: 7px; font-size: 10px; }
+        .z4-pill-btn { padding: 6px 10px; font-size: 10.8px; }
+        .z4-tx { padding: 5.5px 4px; font-size: 10.8px; }
         .z4-ak-grid { grid-template-columns: 1fr; }
       }
       @media (max-width: 720px) {
@@ -833,19 +864,21 @@ export function initZone4Hub(G) {
           <span class="z4-sheet-title">${label} · <span style="color:${fee > 0 ? '#fde68a' : '#6ee7b7'}">${feeTxt}</span></span>
           <button type="button" class="z4-sheet-close" data-z4-sheet-close="1">✕</button>
         </div>
-        <div class="z4-stat-row">
-          <div class="z4-stat"><small>Tunai (Dompet)</small><strong style="color:#4ade80;">${fmtRp(G.wallet.cash)}</strong></div>
-          <div class="z4-stat"><small>Saldo Bank</small><strong style="color:#38bdf8;">${fmtRp(G.wallet.bank)}</strong></div>
+        <div class="z4-sheet-body">
+          <div class="z4-stat-row">
+            <div class="z4-stat"><small>Tunai (Dompet)</small><strong style="color:#4ade80;">${fmtRp(G.wallet.cash)}</strong></div>
+            <div class="z4-stat"><small>Saldo Bank</small><strong style="color:#38bdf8;">${fmtRp(G.wallet.bank)}</strong></div>
+          </div>
+          <div class="z4-sub-lbl">Tarik Tunai (Bank → Dompet)</div>
+          <div class="z4-amt-grid">
+            ${ATM_PRESETS.map((a) => `<button type="button" class="z4-pill-btn gold" data-z4-atm="withdraw:${a}">${fmtShort(a)}</button>`).join('')}
+          </div>
+          <div class="z4-sub-lbl">Setor Tunai (Dompet → Bank · Gratis)</div>
+          <div class="z4-amt-grid">
+            ${ATM_PRESETS.map((a) => `<button type="button" class="z4-pill-btn green" data-z4-atm="deposit:${a}">${fmtShort(a)}</button>`).join('')}
+          </div>
+          ${fee === 0 ? `<button type="button" class="z4-pill-btn" style="width:100%;margin-top:6px;" data-z4-atm="deposit:all">Setor Semua Tunai</button>` : ''}
         </div>
-        <div class="z4-sub-lbl">Tarik Tunai (Bank → Dompet)</div>
-        <div class="z4-amt-grid">
-          ${ATM_PRESETS.map((a) => `<button type="button" class="z4-pill-btn gold" data-z4-atm="withdraw:${a}">${fmtShort(a)}</button>`).join('')}
-        </div>
-        <div class="z4-sub-lbl">Setor Tunai (Dompet → Bank · Gratis)</div>
-        <div class="z4-amt-grid">
-          ${ATM_PRESETS.map((a) => `<button type="button" class="z4-pill-btn green" data-z4-atm="deposit:${a}">${fmtShort(a)}</button>`).join('')}
-        </div>
-        ${fee === 0 ? `<button type="button" class="z4-pill-btn" style="width:100%;margin-top:6px;" data-z4-atm="deposit:all">Setor Semua Tunai</button>` : ''}
       </div>`;
   }
 
@@ -858,20 +891,22 @@ export function initZone4Hub(G) {
           <span class="z4-sheet-title">Deposito · <span style="color:#fde68a">+0,5%/hari</span></span>
           <button type="button" class="z4-sheet-close" data-z4-sheet-close="1">✕</button>
         </div>
-        <div class="z4-stat-row">
-          <div class="z4-stat"><small>Pokok Deposito</small><strong style="color:#fde68a;">${fmtRp(dep)}</strong></div>
-          <div class="z4-stat"><small>Bunga / Hari</small><strong style="color:#4ade80;">+${fmtRp(est)}</strong></div>
+        <div class="z4-sheet-body">
+          <div class="z4-stat-row">
+            <div class="z4-stat"><small>Pokok Deposito</small><strong style="color:#fde68a;">${fmtRp(dep)}</strong></div>
+            <div class="z4-stat"><small>Bunga / Hari</small><strong style="color:#4ade80;">+${fmtRp(est)}</strong></div>
+          </div>
+          <div class="z4-sub-lbl">Setor Deposito (dari Bank)</div>
+          <div class="z4-amt-grid">
+            ${DEPOSIT_PRESETS.map((a) => `<button type="button" class="z4-pill-btn gold" data-z4-dep="in:${a}">${fmtShort(a)}</button>`).join('')}
+          </div>
+          <div class="z4-sub-lbl">Cairkan ke Saldo Bank</div>
+          <div class="z4-amt-grid">
+            <button type="button" class="z4-pill-btn green" data-z4-dep="out:100000" ${dep < 100000 ? 'disabled' : ''}>100rb</button>
+            <button type="button" class="z4-pill-btn green" data-z4-dep="out:500000" ${dep < 500000 ? 'disabled' : ''}>500rb</button>
+          </div>
+          <button type="button" class="z4-pill-btn" style="width:100%;margin-top:6px;" data-z4-dep="out:all" ${dep <= 0 ? 'disabled' : ''}>Cairkan Semua</button>
         </div>
-        <div class="z4-sub-lbl">Setor Deposito (dari Bank)</div>
-        <div class="z4-amt-grid">
-          ${DEPOSIT_PRESETS.map((a) => `<button type="button" class="z4-pill-btn gold" data-z4-dep="in:${a}">${fmtShort(a)}</button>`).join('')}
-        </div>
-        <div class="z4-sub-lbl">Cairkan ke Saldo Bank</div>
-        <div class="z4-amt-grid">
-          <button type="button" class="z4-pill-btn green" data-z4-dep="out:100000" ${dep < 100000 ? 'disabled' : ''}>100rb</button>
-          <button type="button" class="z4-pill-btn green" data-z4-dep="out:500000" ${dep < 500000 ? 'disabled' : ''}>500rb</button>
-        </div>
-        <button type="button" class="z4-pill-btn" style="width:100%;margin-top:6px;" data-z4-dep="out:all" ${dep <= 0 ? 'disabled' : ''}>Cairkan Semua</button>
       </div>`;
   }
 
@@ -883,9 +918,11 @@ export function initZone4Hub(G) {
           <span class="z4-sheet-title">Mutasi Rekening</span>
           <button type="button" class="z4-sheet-close" data-z4-sheet-close="1">✕</button>
         </div>
-        ${list.length
-          ? list.map((t) => `<div class="z4-tx"><span>${t.label || t.source || 'Transaksi'}</span><strong style="color:${t.dir === 'in' ? '#4ade80' : '#f87171'};">${t.dir === 'in' ? '+' : '-'}${fmtRp(t.amount)}</strong></div>`).join('')
-          : '<div style="font-size:11.5px;color:rgba(255,255,255,0.65);text-align:center;padding:10px 0;">Belum ada mutasi.</div>'}
+        <div class="z4-sheet-body">
+          ${list.length
+            ? list.map((t) => `<div class="z4-tx"><span>${t.label || t.source || 'Transaksi'}</span><strong style="color:${t.dir === 'in' ? '#4ade80' : '#f87171'};">${t.dir === 'in' ? '+' : '-'}${fmtRp(t.amount)}</strong></div>`).join('')
+            : '<div style="font-size:11.5px;color:rgba(255,255,255,0.65);text-align:center;padding:10px 0;">Belum ada mutasi.</div>'}
+        </div>
       </div>`;
   }
 
@@ -947,7 +984,7 @@ export function initZone4Hub(G) {
         <button type="button" class="z4-hit" data-z4-panel="atm" aria-label="Buka Mesin ATM Minimarket"
           style="left:16.5%;top:21%;width:11%;height:40%;"></button>
         <button type="button" class="z4-obj-btn" data-z4-panel="atm" style="left:22%;top:43%;"><span class="z4-obj-dot"></span>ATM · 3,5rb</button>`;
-      layerEl.innerHTML = atmSpot + renderItemCards(MINIMARKET_ITEMS, true, true) + (uiState.panel === 'atm' ? renderAtmSheet(ATM_MINIMARKET_FEE, 'ATM Minimarket', 'left') : '');
+      layerEl.innerHTML = atmSpot + renderItemCards(MINIMARKET_ITEMS, true, true) + (uiState.panel === 'atm' ? renderAtmSheet(ATM_MINIMARKET_FEE, 'ATM Minimarket', 'left mm-atm') : '');
       return;
     }
 

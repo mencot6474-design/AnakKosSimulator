@@ -20,13 +20,20 @@ function injectStylesOnce() {
       background: rgba(12, 16, 22, 0.56);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      padding: 14px;
+      padding:
+        max(10px, env(safe-area-inset-top, 10px))
+        max(14px, env(safe-area-inset-right, 14px))
+        max(10px, env(safe-area-inset-bottom, 10px))
+        max(14px, env(safe-area-inset-left, 14px));
       font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     }
     #qris-pay-backdrop.open { display: flex; }
     .qris-card {
       width: 100%;
       max-width: 340px;
+      max-height: calc(100dvh - max(20px, env(safe-area-inset-top, 10px) + env(safe-area-inset-bottom, 10px)));
+      display: flex;
+      flex-direction: column;
       background: rgba(255, 255, 255, 0.96);
       color: #18181b;
       border-radius: 20px;
@@ -43,6 +50,7 @@ function injectStylesOnce() {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-shrink: 0;
       padding: 13px 16px;
       border-bottom: 1px solid #f1f5f9;
       background: #fafafa;
@@ -76,7 +84,10 @@ function injectStylesOnce() {
       line-height: 1;
       cursor: pointer;
     }
-    .qris-body { padding: 15px 16px 16px; }
+    .qris-body { padding: 15px 16px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .qris-scan-layout { display: block; }
+    .qris-scan-info { display: block; }
+    .qris-scan-box svg { display: block; width: 100%; height: 100%; }
     .qris-merchant {
       text-align: center;
       margin-bottom: 10px;
@@ -269,6 +280,87 @@ function injectStylesOnce() {
       display: block;
       margin: 8px auto 0;
     }
+    /* Compact horizontal 2-column layout on mobile landscape (844x390, 740x360, 667x320) */
+    @media (max-height: 500px) {
+      .qris-card {
+        border-radius: 16px;
+      }
+      .qris-card.is-scan {
+        max-width: min(490px, calc(100vw - 24px));
+      }
+      .qris-head {
+        padding: 8px 13px;
+      }
+      .qris-brand {
+        font-size: 12px;
+      }
+      .qris-close {
+        width: 24px;
+        height: 24px;
+        font-size: 15px;
+      }
+      .qris-body {
+        padding: 10px 14px 12px;
+      }
+      .qris-scan-layout {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 16px;
+      }
+      .qris-scan-box {
+        width: 160px;
+        height: 160px;
+        margin: 0;
+        padding: 10px;
+        border-radius: 14px;
+      }
+      .qris-corner {
+        width: 18px;
+        height: 18px;
+      }
+      .qris-scan-layout .qris-merchant {
+        text-align: left;
+        margin-bottom: 4px;
+      }
+      .qris-scan-layout .qris-amt {
+        text-align: left;
+        font-size: 20px;
+        margin: 2px 0 10px;
+      }
+      .qris-merchant { margin-bottom: 6px; }
+      .qris-merchant h4 { font-size: 13px; }
+      .qris-merchant p { font-size: 10.5px; margin-top: 2px; }
+      .qris-amt { font-size: 19px; margin: 3px 0 8px; }
+      .qris-method-list { gap: 6px; }
+      .qris-method-btn { padding: 8px 11px; border-radius: 12px; }
+      .qris-m-ico { width: 30px; height: 30px; border-radius: 8px; }
+      .qris-m-title { font-size: 12px; }
+      .qris-m-sub { font-size: 9.8px; }
+      .qris-prog-track { margin-bottom: 8px; }
+      .qris-primary-btn { padding: 9px 12px; font-size: 12.5px; border-radius: 10px; }
+      .qris-hint { margin-top: 6px; font-size: 10px; }
+      .qris-scan-layout .qris-hint { text-align: left; }
+      .qris-scan-meta-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 7px;
+      }
+      .qris-scan-meta-foot .qris-hint { margin-top: 0; }
+      .qris-scan-meta-foot .qris-back-link { margin: 0; }
+      .qris-back-link { margin-top: 6px; font-size: 10.5px; }
+    }
+    @media (max-height: 345px) {
+      .qris-scan-box {
+        width: 138px;
+        height: 138px;
+        padding: 9px;
+      }
+      .qris-body { padding: 9px 12px 10px; }
+      .qris-scan-layout { gap: 12px; }
+    }
   `;
   document.head.appendChild(st);
 }
@@ -357,33 +449,39 @@ export function initQrisPaymentUI(G) {
     const canAfford = bankBal >= amount;
 
     el.innerHTML = `
-      <div class="qris-card">
+      <div class="qris-card is-scan">
         <div class="qris-head">
           <div class="qris-brand"><span class="qris-pill-tag">QRIS</span><span>KosPay Scan</span></div>
           <button type="button" class="qris-close" data-qris-close aria-label="Tutup">×</button>
         </div>
         <div class="qris-body">
-          <div class="qris-merchant">
-            <h4>${merchant || 'Merchant'}</h4>
-            <p>${itemName || 'Pembayaran'} · NMID ${nmid}</p>
-          </div>
-          <div class="qris-amt">${fmtRp(amount)}</div>
-          <div class="qris-scan-box" id="qris-scan-box">
-            <span class="qris-corner tl"></span><span class="qris-corner tr"></span>
-            <span class="qris-corner bl"></span><span class="qris-corner br"></span>
-            ${buildFakeQrSvg(`${merchant}:${itemName}:${amount}`)}
-            <div class="qris-laser"></div>
-            <div class="qris-done-badge">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>
-              <span>LUNAS!</span>
+          <div class="qris-scan-layout">
+            <div class="qris-scan-box" id="qris-scan-box">
+              <span class="qris-corner tl"></span><span class="qris-corner tr"></span>
+              <span class="qris-corner bl"></span><span class="qris-corner br"></span>
+              ${buildFakeQrSvg(`${merchant}:${itemName}:${amount}`)}
+              <div class="qris-laser"></div>
+              <div class="qris-done-badge">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>
+                <span>LUNAS!</span>
+              </div>
+            </div>
+            <div class="qris-scan-info">
+              <div class="qris-merchant">
+                <h4>${merchant || 'Merchant'}</h4>
+                <p>${itemName || 'Pembayaran'} · NMID ${nmid}</p>
+              </div>
+              <div class="qris-amt">${fmtRp(amount)}</div>
+              <div class="qris-prog-track"><div class="qris-prog-fill" id="qris-prog-fill"></div></div>
+              <button type="button" class="qris-primary-btn" id="qris-btn-scan" ${!canAfford ? 'disabled' : ''}>
+                ${canAfford ? 'Scan QRIS' : 'Saldo kurang'}
+              </button>
+              <div class="qris-scan-meta-foot">
+                <div class="qris-hint">Saldo: <strong>${fmtRp(bankBal)}</strong></div>
+                ${typeof onBack === 'function' ? '<button type="button" class="qris-back-link" id="qris-btn-back">← Tunai</button>' : ''}
+              </div>
             </div>
           </div>
-          <div class="qris-prog-track"><div class="qris-prog-fill" id="qris-prog-fill"></div></div>
-          <button type="button" class="qris-primary-btn" id="qris-btn-scan" ${!canAfford ? 'disabled' : ''}>
-            ${canAfford ? 'Scan QRIS' : 'Saldo kurang'}
-          </button>
-          <div class="qris-hint">Saldo: <strong>${fmtRp(bankBal)}</strong></div>
-          ${typeof onBack === 'function' ? '<button type="button" class="qris-back-link" id="qris-btn-back">← Tunai</button>' : ''}
         </div>
       </div>
     `;
