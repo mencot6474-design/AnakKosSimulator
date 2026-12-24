@@ -50,3 +50,20 @@ import './ui/inzoi-hud-dock.js';
 import './ui/koswork-sidebar.js';
 import './ui/phone-os-icons.js';
 import './ui/outdoor-hud-sync.js';
+
+// 9. Auto-reload once when a newer Service Worker replaces an existing one
+//    (prevents returning players on Vercel/PWA from getting stuck on stale builds).
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  const _hadSwController = Boolean(navigator.serviceWorker.controller);
+  let _swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!_hadSwController || _swReloaded) return;
+    _swReloaded = true;
+    window.location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.getRegistration?.().then((reg) => {
+      if (reg) reg.update().catch(() => {});
+    });
+  });
+}
