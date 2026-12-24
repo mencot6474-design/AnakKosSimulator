@@ -813,27 +813,62 @@ export function initMealsAndInteractions(G) {
       });
     }
 
+    function canSleepNow() {
+      const mins = (((Math.floor(G.sim.minutes || 0)) % 1440) + 1440) % 1440;
+      return mins >= 22 * 60 || mins < 6 * 60;
+    }
+    G.canSleepNow = canSleepNow;
+
     function triggerSleep() {
+      if (!G.sleepCutscene.active && !canSleepNow()) {
+        G.playTone(230, 0.08, 'sine', 0.05);
+        G.showToast('Tidur mulai jam 22:00');
+        return;
+      }
       G.sim.paused = true;
       G.resetJoystick();
       G.charCtrl.keys = {};
       G.playTone(360, 0.22, 'sine', 0.07);
 
+      const modalEl = document.getElementById('modal-day');
       const nextRentDay = G.sim.nextRentDay || G.sim.rentCycle || 7;
       const isRentDay = G.sim.day >= nextRentDay;
       const titleEl = document.getElementById('day-modal-title');
       const bodyEl = document.getElementById('day-modal-body');
       const actEl = document.getElementById('day-modal-actions');
 
+      const earned = Math.round(G.sim.earnedToday || 0);
+      const spent = Math.round(G.sim.spentToday || 0);
+      const net = earned - spent;
+      const netSign = net > 0 ? '+' : (net < 0 ? '-' : '');
+      const netCls = net >= 0 ? 'is-net-pos' : 'is-net-neg';
+      const kpiHtml =
+        `<div class="day-kpi-grid">` +
+          `<div class="day-kpi is-in"><small>PEMASUKAN</small><strong>+${G.formatRp(earned)}</strong></div>` +
+          `<div class="day-kpi is-out"><small>PENGELUARAN</small><strong>-${G.formatRp(spent)}</strong></div>` +
+          `<div class="day-kpi ${netCls}"><small>SELISIH</small><strong>${netSign}${G.formatRp(Math.abs(net))}</strong></div>` +
+        `</div>`;
+
+      const chipsHtml =
+        `<div class="day-chip-row">` +
+          `<span class="day-chip is-pln">PLN <b>${G.sim.kwh.toFixed(1)} kWh</b></span>` +
+          `<span class="day-chip is-eng">Energi <b>→ 100%</b></span>` +
+          `<span class="day-chip is-ac">${G.sim.acOn ? 'AC ON · <b>+12% Mood</b>' : 'AC OFF'}</span>` +
+        `</div>`;
+
       if (isRentDay) {
-        titleEl.textContent = `Hari ke-${G.sim.day} — Ibu Kos Nagih (${G.getActiveDifficulty().shortTag})!`;
+        if (modalEl) { modalEl.classList.remove('is-recap', 'is-danger'); modalEl.classList.add('is-rent'); }
+        titleEl.innerHTML = `<span class="day-head-wrap"><span class="day-recap-badge is-rent">JATUH TEMPO</span><span>Hari ke-${G.sim.day} · Tagihan Sewa</span></span>`;
         const canPay = G.sim.money >= G.sim.rentCost;
         bodyEl.innerHTML =
-          `<div>Pemasukan hari ini: <strong style="color:#15803D">${G.formatRp(G.sim.earnedToday)}</strong></div>` +
-          `<div>Pengeluaran hari ini: <strong style="color:#f87171">${G.formatRp(G.sim.spentToday)}</strong></div>` +
-          `<div style="margin-top:8px; padding:10px; border-radius:10px; background:rgba(245,158,11,0.12); border:1px solid rgba(251,191,36,0.3);">Tagihan Sewa Mingguan: <strong>${G.formatRp(G.sim.rentCost)}</strong><br/>Saldo kamu: <strong>${G.formatRp(G.sim.money)}</strong></div>`;
+          kpiHtml +
+          `<div class="day-rent-box">` +
+            `<div class="day-rent-row"><span>Sewa Mingguan (${G.getActiveDifficulty().shortTag})</span><strong>${G.formatRp(G.sim.rentCost)}</strong></div>` +
+            `<div class="day-rent-row"><span>Saldo Tersedia</span><strong class="${canPay ? 'is-ok' : 'is-bad'}">${G.formatRp(G.sim.money)}</strong></div>` +
+          `</div>` +
+          chipsHtml;
         if (canPay) {
-          actEl.innerHTML = '<button id="btn-pay-rent" class="act-pill">Bayar Sewa & Tidur</button>';
+          actEl.innerHTML = '<button id="btn-pay-rent" class="act-pill is-rent">Bayar Sewa &amp; Tidur</button>';
           document.getElementById('btn-pay-rent').addEventListener('click', () => {
             const rentRes = (typeof G.pay === 'function')
               ? G.pay(G.sim.rentCost, { allowed: ['qris', 'cash'], preferred: 'qris', allowSplit: true, label: 'Sewa Kos Mingguan', source: 'rent' })
@@ -845,28 +880,28 @@ export function initMealsAndInteractions(G) {
             let _rentMsg = 'Sewa kos lunas! Lanjut minggu baru.';
             if (G.sim.rentCost < _cap) {
               G.sim.rentCost = Math.min(_cap, G.sim.rentCost + _step);
-              _rentMsg = `Sewa lunas! Minggu depan Ibu Kos naikin tarif jadi ${G.formatRp(G.sim.rentCost)}.`;
+              _rentMsg = `Sewa lunas! Tarif minggu depan ${G.formatRp(G.sim.rentCost)}.`;
             }
             G.sim.nextRentDay = G.sim.day + (G.sim.rentCycle || 7);
             finishNextDay(_rentMsg);
           });
         } else {
-          actEl.innerHTML = '<button id="btn-restart-sim" class="act-pill">Uang Kurang — Mulai Ulang</button>';
+          actEl.innerHTML = '<button id="btn-restart-sim" class="act-pill is-danger">Uang Kurang · Mulai Ulang</button>';
           document.getElementById('btn-restart-sim').addEventListener('click', () => restartSim(true));
         }
       } else {
-        titleEl.textContent = 'Rekap Hari ke-' + G.sim.day;
+        if (modalEl) { modalEl.classList.remove('is-rent', 'is-danger'); modalEl.classList.add('is-recap'); }
+        titleEl.innerHTML = `<span class="day-head-wrap"><span class="day-recap-badge">REKAP MALAM</span><span>Hari ke-${G.sim.day}</span></span>`;
         bodyEl.innerHTML =
-          `<div>Pemasukan hari ini: <strong style="color:#15803D">${G.formatRp(G.sim.earnedToday)}</strong></div>` +
-          `<div>Pengeluaran hari ini: <strong style="color:#f87171">${G.formatRp(G.sim.spentToday)}</strong></div>` +
-          `<div>Sisa Token Listrik: <strong style="color:#fde68a">${G.sim.kwh.toFixed(1)} kWh</strong></div>` +
-          `<div style="margin-top:6px; color:#a1a1aa;">Tidur nyenyak mengisi Energi ke 100%${G.sim.acOn ? ' (AC menyala: +10% Mood)' : ''}.</div>`;
-        actEl.innerHTML = '<button id="btn-day-continue" class="act-pill">Bangun Pagi (Hari ' + (G.sim.day + 1) + ')</button>';
+          kpiHtml +
+          chipsHtml +
+          `<div class="day-recap-note">Besok pagi bangun jam <b>07:30</b> · Sewa berikutnya <b>Hari ke-${nextRentDay}</b></div>`;
+        actEl.innerHTML = '<button id="btn-day-continue" class="act-pill">Bangun Pagi · Hari ' + (G.sim.day + 1) + '</button>';
         document.getElementById('btn-day-continue').addEventListener('click', () => {
           finishNextDay('Selamat pagi! Hari ke-' + (G.sim.day + 1));
         });
       }
-      document.getElementById('modal-day').classList.add('open');
+      if (modalEl) modalEl.classList.add('open');
     }
 
     function finishNextDay(msg) {
@@ -942,7 +977,7 @@ export function initMealsAndInteractions(G) {
       G.sim.earnedToday = 0;
       G.sim.spentToday = 0;
       G.sim.paused = false;
-      document.getElementById('modal-day').classList.remove('open');
+      document.getElementById('modal-day').classList.remove('open', 'is-recap', 'is-rent', 'is-danger');
       if (typeof G.triggerDailyRandomEvent === 'function') G.triggerDailyRandomEvent();
       G.syncLightingWithClock();
       G.updateSimHUD();
@@ -1094,7 +1129,7 @@ export function initMealsAndInteractions(G) {
       G.sim.mie = 2; G.sim.kopi = 2; G.sim.susu = 2; G.sim.telur = 3; G.sim.snack = 2; G.sim.fridgeFreshness = 100; G.sim.acOn = false;
       G.sim.earnedToday = 0; G.sim.spentToday = 0; G.sim.jobsToday = 0; G.sim.freelanceDone = 0; G.sim.nightJobDoneDay = 0; G.sim.nightJobId = null; G.sim.nightJobRollDay = 0; G.sim.wentOutsideToday = false; G.sim.indoorStreakDays = 0; G.sim.burnout = false; G.sim.wifiOverdue = false; G.sim.day1HookShown = false; G.sim.paused = false; if (typeof G.syncKosWorkRigBar === 'function') G.syncKosWorkRigBar();
       G.state.lampsOn = true; G.updateLampIntensities();
-      document.getElementById('modal-day').classList.remove('open');
+      document.getElementById('modal-day').classList.remove('open', 'is-recap', 'is-rent', 'is-danger');
       G.setEyelidClose(0);
       if (G.sleepCutscene.active) G.startMorningWakeBlink();
       G.syncLightingWithClock();
@@ -1260,7 +1295,7 @@ export function initMealsAndInteractions(G) {
           });
         }
         const md = document.getElementById('modal-day');
-        if (md) md.classList.add('open');
+        if (md) { md.classList.remove('is-recap', 'is-rent'); md.classList.add('is-danger', 'open'); }
       } else {
         // Headless/minimal fallback if modal DOM unavailable
         G.sim.minutes = 7 * 60 + 30;

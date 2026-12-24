@@ -1014,6 +1014,11 @@ export function initRoomCutscenes(G) {
     }
 
     function startSleepCutscene() {
+      if (typeof G.canSleepNow === 'function' && !G.canSleepNow()) {
+        if (typeof G.playTone === 'function') G.playTone(230, 0.08, 'sine', 0.05);
+        G.showToast('Tidur mulai jam 22:00');
+        return;
+      }
       if (!G.charCtrl.root) {
         G.triggerSleep();
         return;
