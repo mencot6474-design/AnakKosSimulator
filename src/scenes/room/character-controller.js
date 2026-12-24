@@ -344,11 +344,73 @@ const EMBEDDED_TUKANG_BAKSO_GLB_B64 = ""; // v17.0: 3D street removed
       // while its Idle/Walk/Run animations pose mixamorigHips in Y-up space.
       // Previously using raw geometry size.y (0.1993) caused scale = 1.72/0.1993 = 8.63x GIANT!
       model.updateMatrixWorld(true);
+      // Three.js r128 BufferAttribute.getX/fromBufferAttribute does NOT normalize integer attributes.
+      // glTF KHR_mesh_quantization stores POSITION (i16) and WEIGHTS_0 (u8) as normalized integers.
+      const _getNormDiv = (attr) => {
+        if (!attr || !attr.normalized) return 1;
+        const arr = attr.array;
+        if (arr instanceof Int16Array) return 32767;
+        if (arr instanceof Uint16Array) return 65535;
+        if (arr instanceof Int8Array) return 127;
+        if (arr instanceof Uint8Array) return 255;
+        return 1;
+      };
+      const _readNormPos = (out, attr, idx, invDiv) => {
+        let x = attr.getX(idx) * invDiv;
+        let y = attr.getY(idx) * invDiv;
+        let z = attr.getZ(idx) * invDiv;
+        if (attr.normalized && (attr.array instanceof Int16Array || attr.array instanceof Int8Array)) {
+          if (x < -1) x = -1;
+          if (y < -1) y = -1;
+          if (z < -1) z = -1;
+        }
+        return out.set(x, y, z);
+      };
       const box = new THREE.Box3();
+      const _tmpV = new THREE.Vector3();
+      const _tmpAcc = new THREE.Vector3();
+      const _tmpP = new THREE.Vector3();
+      const _skinMats = [];
+      const _invModel = new THREE.Matrix4().copy(model.matrixWorld).invert();
       model.traverse((node) => {
-        if (node.isMesh && node.geometry) {
-          if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
-          box.union(node.geometry.boundingBox);
+        if (!node.isMesh || !node.geometry) return;
+        const g = node.geometry;
+        // For SkinnedMesh compressed with KHR_mesh_quantization + EXT_meshopt_compression,
+        // local POSITION is normalized to [-1..1] with dequantize scale baked into boneInverses.
+        // Evaluate actual bind-pose skinned vertex positions so target height stays exact (1.72m).
+        if (node.isSkinnedMesh && node.skeleton && node.skeleton.bones?.length && node.skeleton.boneInverses?.length
+            && g.attributes.position && g.attributes.skinIndex && g.attributes.skinWeight) {
+          node.frustumCulled = false; // prevent stale un-skinned boundingSphere from culling animated player
+          const bones = node.skeleton.bones;
+          const invs = node.skeleton.boneInverses;
+          _skinMats.length = bones.length;
+          for (let b = 0; b < bones.length; b++) {
+            _skinMats[b] = new THREE.Matrix4()
+              .multiplyMatrices(_invModel, bones[b].matrixWorld)
+              .multiply(invs[b]);
+          }
+          const pos = g.attributes.position;
+          const jnt = g.attributes.skinIndex;
+          const wgt = g.attributes.skinWeight;
+          const posInv = 1 / _getNormDiv(pos);
+          const wgtInv = 1 / _getNormDiv(wgt);
+          const step = Math.max(1, Math.floor(pos.count / 2500));
+          for (let i = 0; i < pos.count; i += step) {
+            _readNormPos(_tmpV, pos, i, posInv).applyMatrix4(node.bindMatrix);
+            _tmpAcc.set(0, 0, 0);
+            for (let k = 0; k < 4; k++) {
+              const wk = (k === 0 ? wgt.getX(i) : (k === 1 ? wgt.getY(i) : (k === 2 ? wgt.getZ(i) : wgt.getW(i)))) * wgtInv;
+              if (wk <= 0.0001) continue;
+              const bi = k === 0 ? jnt.getX(i) : (k === 1 ? jnt.getY(i) : (k === 2 ? jnt.getZ(i) : jnt.getW(i)));
+              if (!_skinMats[bi]) continue;
+              _tmpP.copy(_tmpV).applyMatrix4(_skinMats[bi]);
+              _tmpAcc.addScaledVector(_tmpP, wk);
+            }
+            box.expandByPoint(_tmpAcc);
+          }
+        } else {
+          if (!g.boundingBox) g.computeBoundingBox();
+          box.union(g.boundingBox);
         }
       });
       if (box.isEmpty()) box.setFromObject(model);
@@ -591,12 +653,14 @@ const EMBEDDED_TUKANG_BAKSO_GLB_B64 = ""; // v17.0: 3D street removed
               const bones = node.skeleton.bones;
               const invs = node.skeleton.boneInverses;
               const step = Math.max(1, Math.floor(posAttr.count / 1200));
+              const posInv = 1 / _getNormDiv(posAttr);
+              const wgtInv = 1 / _getNormDiv(swAttr);
               const _tmp = new THREE.Vector3();
               for (let i = 0; i < posAttr.count; i += step) {
-                _v.fromBufferAttribute(posAttr, i);
+                _readNormPos(_v, posAttr, i, posInv);
                 if (siAttr && swAttr && bones && invs) {
                   _si.fromBufferAttribute(siAttr, i);
-                  _sw.fromBufferAttribute(swAttr, i);
+                  _sw.fromBufferAttribute(swAttr, i).multiplyScalar(wgtInv);
                   _v.applyMatrix4(node.bindMatrix);
                   let sx = 0, sy = 0, sz = 0;
                   for (let k = 0; k < 4; k++) {

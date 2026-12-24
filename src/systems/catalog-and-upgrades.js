@@ -1576,6 +1576,50 @@ export function initCatalogAndUpgrades(G) {
       }
       G.updateContinuousLighting(dt);
 
+      // Zero-downgrade smart shadow map updates: keep FULL crisp resolution while skipping redundant
+      // re-rasterization when the room & character are completely still!
+      if (G.renderer.shadowMap && G.renderer.shadowMap.enabled) {
+        if (!G._smartShadowState) {
+          G._smartShadowState = {
+            lastX: NaN, lastZ: NaN, lastYaw: NaN,
+            lastHour: NaN, lastW: NaN, lastKD: NaN, lastFD: NaN, lastC: NaN,
+            lastStamp: 0, initialized: false
+          };
+        }
+        const ss = G._smartShadowState;
+        const cx = (G.charCtrl && G.charCtrl.pos) ? G.charCtrl.pos.x : 0;
+        const cz = (G.charCtrl && G.charCtrl.pos) ? G.charCtrl.pos.z : 0;
+        const cyaw = (G.charCtrl && G.charCtrl.root) ? G.charCtrl.root.rotation.y : 0;
+        const hr = (G.lightingState && Number.isFinite(G.lightingState.currentHour)) ? G.lightingState.currentHour : 0;
+        const moved = !ss.initialized ||
+          Math.abs(cx - ss.lastX) > 0.002 ||
+          Math.abs(cz - ss.lastZ) > 0.002 ||
+          Math.abs(cyaw - ss.lastYaw) > 0.015;
+        const envDirty =
+          Math.abs(hr - ss.lastHour) > 0.02 ||
+          Math.abs(G.state.wardrobeProgress - ss.lastW) > 0.002 ||
+          Math.abs(G.state.kitchenDoorProgress - ss.lastKD) > 0.002 ||
+          Math.abs(G.state.fridgeProgress - ss.lastFD) > 0.002 ||
+          Math.abs(G.state.curtainProgress - ss.lastC) > 0.002 ||
+          Boolean(G.pcCutscene && G.pcCutscene.active) ||
+          Boolean(G.sleepCutscene && G.sleepCutscene.active) ||
+          Boolean(G.kitchenCutscene && G.kitchenCutscene.active);
+        const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        const minGap = G.IS_MOBILE_PERF ? 33 : 0; // ~30Hz full-res shadows while moving on mobile
+        if (G.renderer.shadowMap.autoUpdate) G.renderer.shadowMap.autoUpdate = false;
+        if (!ss.initialized || envDirty || (moved && (nowMs - ss.lastStamp) >= minGap)) {
+          G.renderer.shadowMap.needsUpdate = true;
+          ss.initialized = true;
+          ss.lastX = cx; ss.lastZ = cz; ss.lastYaw = cyaw;
+          ss.lastHour = hr;
+          ss.lastW = G.state.wardrobeProgress;
+          ss.lastKD = G.state.kitchenDoorProgress;
+          ss.lastFD = G.state.fridgeProgress;
+          ss.lastC = G.state.curtainProgress;
+          ss.lastStamp = nowMs;
+        }
+      }
+
       G.renderer.render(G.scene, G.camera);
       } catch (_animErr) {
         _animErrCount++;

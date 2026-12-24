@@ -882,14 +882,39 @@ export function createStreetCombat2D(G, deps) {
         ctx.translate(pSX - facing * 5 * rec * scaleFactor, groundY);
         ctx.rotate(-facing * 0.14 * rec);
         ctx.scale(facing, 1);
-        if (h.flash > 0.04) ctx.filter = 'brightness(1.35) sepia(0.45) hue-rotate(-30deg)';
         ctx.drawImage(idleIm, -fw * 0.5, -targetH, fw, targetH);
+        if (h.flash > 0.04) drawTintedSprite(ctx, idleIm, -fw * 0.5, -targetH, fw, targetH, '#fca5a5', Math.min(0.62, h.flash * 0.65));
         ctx.restore();
         return true;
       }
     }
 
     return false;
+  }
+
+  let _tintCanvas = null;
+  let _tintCtx = null;
+  function drawTintedSprite(ctx, im, x, y, w, h, color, alpha) {
+    if (!im || !alpha || alpha <= 0.01) return;
+    const cw = Math.max(2, Math.min(320, Math.round(im.naturalWidth || im.width || w)));
+    const ch = Math.max(2, Math.min(320, Math.round(im.naturalHeight || im.height || h)));
+    if (!_tintCanvas) {
+      _tintCanvas = document.createElement('canvas');
+      _tintCtx = _tintCanvas.getContext('2d');
+    }
+    if (!_tintCtx) return;
+    if (_tintCanvas.width !== cw) _tintCanvas.width = cw;
+    if (_tintCanvas.height !== ch) _tintCanvas.height = ch;
+    _tintCtx.globalCompositeOperation = 'source-over';
+    _tintCtx.clearRect(0, 0, cw, ch);
+    _tintCtx.drawImage(im, 0, 0, cw, ch);
+    _tintCtx.globalCompositeOperation = 'source-in';
+    _tintCtx.fillStyle = color;
+    _tintCtx.fillRect(0, 0, cw, ch);
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.drawImage(_tintCanvas, x, y, w, h);
+    ctx.restore();
   }
 
   function drawEnemy(ctx, W, groundY, scaleFactor, todKey) {
@@ -958,12 +983,12 @@ export function createStreetCombat2D(G, deps) {
     ctx.translate(eSX, groundY + liftY);
     if (rot) ctx.rotate(rot);
     ctx.scale(facing, 1);
-    if (en.flash > 0.04) {
-      ctx.filter = 'brightness(1.55) contrast(1.1)';
-    } else if (en.telegraph > 0) {
-      ctx.filter = 'brightness(1.18) saturate(1.25)';
-    }
     ctx.drawImage(im, -ax, -by, dw, dh);
+    if (en.flash > 0.04) {
+      drawTintedSprite(ctx, im, -ax, -by, dw, dh, '#ffffff', Math.min(0.72, en.flash * 0.78));
+    } else if (en.telegraph > 0) {
+      drawTintedSprite(ctx, im, -ax, -by, dw, dh, '#fbbf24', 0.24);
+    }
     ctx.restore();
 
     // Telegraph amber glint warning above head before enemy strike

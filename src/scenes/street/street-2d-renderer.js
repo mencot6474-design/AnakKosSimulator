@@ -496,16 +496,22 @@ export function initStreet2DRenderer(G) {
         });
       }
 
-      // Compute cohesive base color-grading filter (ToD atmospheric integration is handled smoothly by Foreground Multiply pass!)
+      // Compute cohesive base color-grading filter cached once offscreen (zero per-frame ctx.filter stall!)
+      let filterKey = 'white';
       let filterStr = 'sepia(0.10) saturate(0.94) brightness(0.95) contrast(1.03)';
       if (variant === 'silver') {
+        filterKey = 'silver';
         filterStr = 'sepia(0.08) saturate(0.75) brightness(0.84) contrast(1.07)';
       } else if (variant === 'dark') {
+        filterKey = 'dark';
         filterStr = 'sepia(0.06) saturate(0.68) brightness(0.62) contrast(1.14)';
       }
 
       // 1. Tight tire contact shadows + rotating alloy wheels behind the wheel-well arches
       if (wh && G.sm2dImages.mpvBodyNoWheels) {
+        const whKey = tod === 'malam' ? 'wh_malam' : 'wh_day';
+        const whFilter = tod === 'malam' ? 'brightness(0.68)' : 'brightness(0.90) sepia(0.10)';
+        const gradedWh = _getSm2dFilteredSprite(wh, whKey, whFilter);
         [spec.rear, spec.front].forEach((ax) => {
           const axX = leftX + ax.cx * s;
           const axY = topY + ax.cy * s;
@@ -515,21 +521,40 @@ export function initStreet2DRenderer(G) {
           ctx.ellipse(axX, -0.5 * s, wr * 1.05, Math.max(2.2, 3.6 * s), 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.save();
-          ctx.filter = tod === 'malam' ? 'brightness(0.68)' : 'brightness(0.90) sepia(0.10)';
           ctx.translate(axX, axY);
           ctx.rotate(ang);
-          ctx.drawImage(wh, -wr, -wr, wr * 2, wr * 2);
+          ctx.drawImage(gradedWh, -wr, -wr, wr * 2, wr * 2);
           ctx.restore();
         });
       }
 
-      // 2. Wheel-less MPV body with cohesive street color grading
-      ctx.save();
-      ctx.filter = filterStr;
-      ctx.drawImage(body, leftX, topY, drawW, drawH);
-      ctx.restore();
+      // 2. Wheel-less MPV body with cohesive street color grading (pre-baked offscreen)
+      const gradedBody = _getSm2dFilteredSprite(body, filterKey, filterStr);
+      ctx.drawImage(gradedBody, leftX, topY, drawW, drawH);
       ctx.restore();
       return true;
+    }
+
+    // Zero-GPU-stall cached sprite color grader (replaces per-frame ctx.filter on Android Chrome/WebView!)
+    const _sm2dFilteredSpriteCache = new WeakMap();
+    function _getSm2dFilteredSprite(img, key, filterCss) {
+      if (!img || !img.width || !img.height || typeof document === 'undefined') return img;
+      let byKey = _sm2dFilteredSpriteCache.get(img);
+      if (!byKey) {
+        byKey = Object.create(null);
+        _sm2dFilteredSpriteCache.set(img, byKey);
+      }
+      if (byKey[key]) return byKey[key];
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const g = c.getContext('2d');
+      if (!g) return img;
+      g.filter = filterCss;
+      g.drawImage(img, 0, 0);
+      g.filter = 'none';
+      byKey[key] = c;
+      return c;
     }
 
     // v16.12: Realistic 2D Outdoor Character & Mob Shadow System (Cached Silhouette Cast + Dual-Layer Soft Contact AO)
@@ -722,7 +747,6 @@ export function initStreet2DRenderer(G) {
           const mgY = sidewalkLineY - mgH + 8 * scaleFactor;
           ctx.save();
           ctx.globalAlpha = 0.95;
-          ctx.filter = 'brightness(0.97) saturate(0.94)';
           ctx.drawImage(mgImg, 0, mgY, mgW, mgH);
           ctx.restore();
         }

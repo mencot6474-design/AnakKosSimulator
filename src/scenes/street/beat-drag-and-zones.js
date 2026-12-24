@@ -992,8 +992,9 @@ export function initBeatDragAndZones(G) {
             G.applyLightingAtHour(curH);
           }
           G.sunLight.castShadow = true;
-          G.renderer.shadowMap.autoUpdate = true;
+          G.renderer.shadowMap.autoUpdate = false;
           G.renderer.shadowMap.needsUpdate = true;
+          if (G._smartShadowState) G._smartShadowState.initialized = false;
           G.charCtrl.pos.set(0.74, 0, 1.72);
           G.charCtrl.yaw = Math.PI;
           if (G.charCtrl.root) {
