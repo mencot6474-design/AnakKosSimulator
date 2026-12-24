@@ -201,7 +201,7 @@ export function initMainMenu(G) {
       }
       const recent = slotsMgr.getMostRecentSlot();
       if (recent) {
-        slotsMgr.loadSlot(recent.slotId);
+        startSavedSlot(recent.slotId);
       }
     });
 
@@ -237,7 +237,7 @@ export function initMainMenu(G) {
           closeMainMenu({ resume: true });
           return;
         }
-        slotsMgr.loadSlot(sid);
+        startSavedSlot(sid);
         return;
       }
       if (btn.dataset.slotNew) {
@@ -625,14 +625,22 @@ export function initMainMenu(G) {
     startAutoSaveLoop();
   }
 
-  function closeMainMenu({ resume = true } = {}) {
+  function startSavedSlot(slotId) {
+    const res = slotsMgr.loadSlot(slotId, { inPlaceAllowed: !hasStartedSession });
+    if (res && res.ok && res.resumedInPlace) {
+      closeMainMenu({ resume: true, snapCamera: true });
+      if (typeof G.showToast === 'function') G.showToast(`Lanjut · Hari ${G.sim.day}`);
+    }
+  }
+
+  function closeMainMenu({ resume = true, snapCamera = false } = {}) {
     G.mainMenuOpen = false;
     closePanel();
     if (root) root.classList.remove('open');
     document.body.classList.remove('kos-menu-open');
     if (resume) {
       hasStartedSession = true;
-      if (typeof G.setCameraPreset === 'function') G.setCameraPreset('follow', false);
+      if (typeof G.setCameraPreset === 'function') G.setCameraPreset('follow', snapCamera);
       if (!G.sim.isFainting) G.sim.paused = false;
       if (typeof G.updateSimHUD === 'function') G.updateSimHUD();
     }

@@ -359,20 +359,51 @@ export function createSaveSlotManager(G) {
     return true;
   }
 
-  function loadSlot(slotId) {
+  function modulesEqual(a, b) {
+    const objA = a && typeof a === 'object' ? a : {};
+    const objB = b && typeof b === 'object' ? b : {};
+    const keysA = Object.keys(objA);
+    const keysB = Object.keys(objB);
+    if (keysA.length !== keysB.length) return false;
+    for (let i = 0; i < keysA.length; i++) {
+      const k = keysA[i];
+      if (!Object.prototype.hasOwnProperty.call(objB, k)) return false;
+      if (objA[k] !== objB[k]) return false;
+    }
+    return true;
+  }
+
+  function loadSlot(slotId, opts = {}) {
     const store = readAllSlotsStore();
     const entry = store.slots[slotId];
     if (!entry || !entry.meta) return { ok: false, reason: 'Slot kosong' };
 
     const targetChar = (entry.extra && entry.extra.selectedChar) || entry.meta.charId || 'bang_udin';
+    const currentChar = window.V189_SELECTED_CHAR || rawGet('anakkos_selected_char') || 'bang_udin';
+    const targetModules = entry.modules || {};
+
+    // Fast in-place resume on fresh boot: avoids window.location.reload(), which exits
+    // browser fullscreen and releases screen.orientation.lock('landscape') on mobile!
+    if (
+      opts &&
+      opts.inPlaceAllowed &&
+      targetChar === currentChar &&
+      modulesEqual(readMasterModules(), targetModules)
+    ) {
+      rawRem(AUTOPLAY_SLOT_KEY);
+      setActiveSlot(slotId);
+      applySimSnapshot(entry);
+      return { ok: true, reloading: false, resumedInPlace: true };
+    }
+
     // Always sync underlying modules & char key so all systems read the exact slot state
-    writeMasterModules(entry.modules || {});
+    writeMasterModules(targetModules);
     rawSet('anakkos_selected_char', targetChar);
     setActiveSlot(slotId);
     rawSet(AUTOPLAY_SLOT_KEY, '1');
 
     // Clean reload guarantees all module closures (wallet, showroom, backpack, vehicleMods,
-    // social, weather, drag, polsek) initialize cleanly from this slot with zero stale state.
+    // social, weather, drag, polsek) initialize cleanly when switching to a different slot/char.
     window.location.reload();
     return { ok: true, reloading: true };
   }
