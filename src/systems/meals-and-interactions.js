@@ -1024,6 +1024,9 @@ export function initMealsAndInteractions(G) {
       if (typeof G.resetWalletForDifficulty === 'function') G.resetWalletForDifficulty(preset.id, preset.startMoney);
       if (typeof G.resetBackpack === 'function') G.resetBackpack();
       if (window.ShowroomSystem && typeof window.ShowroomSystem.resetAll === 'function') window.ShowroomSystem.resetAll();
+      if (window.WeatherSystem && typeof window.WeatherSystem.resetAll === 'function') window.WeatherSystem.resetAll();
+      if (window.SocialSystem && typeof window.SocialSystem.resetAll === 'function') window.SocialSystem.resetAll();
+      if (window.BukuTargetSystem && typeof window.BukuTargetSystem.resetAll === 'function') window.BukuTargetSystem.resetAll();
       if (G.vehicleMods && typeof G.vehicleMods.resetAll === 'function') G.vehicleMods.resetAll();
       if (G.vehicleState) {
         G.vehicleState.fuel = 100;
@@ -1155,34 +1158,16 @@ export function initMealsAndInteractions(G) {
         const recoverBtn = document.getElementById('btn-faint-recover');
         if (recoverBtn) {
           recoverBtn.addEventListener('click', () => {
-            G.sim.day += 1;
             G.sim.minutes = 7 * 60 + 30;
             G.sim.energy = Math.max(40, G.sim.energy);
             G.sim.hunger = Math.max(35, G.sim.hunger);
             G.sim.mood = Math.max(0, G.sim.mood - 20);
             G.sim.kwh = Math.max(0, G.sim.kwh - 0.6);
             G.sim.rsVisits = (G.sim.rsVisits || 0) + 1;
-            if (typeof window.saveHealthState === 'function') window.saveHealthState();
-            if (typeof window.syncHealthStatusPill === 'function') window.syncHealthStatusPill();
-            G.sim.earnedToday = 0;
-            G.sim.spentToday = 0;
-            G.sim.mieToday = 0;
-            G.sim.mieWarnedToday = false;
-            G.sim.jobsToday = 0;
             G.sim.wentOutsideToday = false;
-            if ((G.sim.vitaminDays || 0) > 0) G.sim.vitaminDays = Math.max(0, G.sim.vitaminDays - 1);
-            if (typeof G.resetMbgFreeQuota === 'function') G.resetMbgFreeQuota();
-            if (window.ShowroomSystem && typeof window.ShowroomSystem.onNextDay === 'function') window.ShowroomSystem.onNextDay();
-            if (window.WeatherSystem && typeof window.WeatherSystem.onNextDay === 'function') window.WeatherSystem.onNextDay();
-            if (window.SocialSystem && typeof window.SocialSystem.onNextDay === 'function') window.SocialSystem.onNextDay();
-            if (typeof G.applyBankDepositDailyInterest === 'function') G.applyBankDepositDailyInterest();
-            if (G.sim.day >= 4 && ((G.sim.day - 4) % 7 === 0) && !G.sim.wifiOverdue) {
-              G.sim.wifiOverdue = true;
-              if (typeof G.syncKosWorkRigBar === 'function') G.syncKosWorkRigBar();
-            }
-            if (typeof G.streetCrimeState !== 'undefined' && G.streetCrimeState.heat > 0 && typeof G._setStreetHeat === 'function') {
-              G._setStreetHeat(G.streetCrimeState.heat - 1);
-            }
+            if (G.sim.mieToday > 0) G.sim.mieStreakDays = (G.sim.mieStreakDays || 0) + 1;
+            else G.sim.mieStreakDays = 0;
+            onPassiveDayAdvance(1);
             G.sim.lowStatusWarned = { energy: false, hunger: false };
 
             // Close any lingering POV shop / street modal cleanly
@@ -1247,13 +1232,15 @@ export function initMealsAndInteractions(G) {
         if (md) md.classList.add('open');
       } else {
         // Headless/minimal fallback if modal DOM unavailable
-        G.sim.day += 1;
         G.sim.minutes = 7 * 60 + 30;
         G.sim.energy = Math.max(40, G.sim.energy);
         G.sim.hunger = Math.max(35, G.sim.hunger);
         G.sim.mood = Math.max(0, G.sim.mood - 20);
-        G.sim.earnedToday = 0;
-        G.sim.spentToday = 0;
+        G.sim.wentOutsideToday = false;
+        if (G.sim.mieToday > 0) G.sim.mieStreakDays = (G.sim.mieStreakDays || 0) + 1;
+        else G.sim.mieStreakDays = 0;
+        onPassiveDayAdvance(1);
+        G.sim.lowStatusWarned = { energy: false, hunger: false };
         G.sim.isFainting = false;
         G.sim.faintCooldown = 2.5;
         G.sim.paused = false;

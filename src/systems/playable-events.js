@@ -3,6 +3,8 @@
 // Part of Anak Kos Survival Simulator — Balanced Modular Architecture
 // ============================================================================
 
+import { LEGACY_SAVE_KEYS } from '../core/save-manager.js';
+
 export function initPlayableEvents(G) {
     (function initPlayableEventsBatch1() {
         const EVENT_META = {
@@ -1352,17 +1354,9 @@ export function initPlayableEvents(G) {
 
       // === v16.89 PLAYABLE EVENTS BATCH 2 + SAVE/BACKUP & AUDIO CHIME ===
       window.AnakKosSaveUtil = (() => {
-        const KEYS = [
-          'anak_kos_buku_target_v1',
-          'anak_kos_health_v1',
-          'anak_kos_polsek_v1',
-          'anak_kos_showroom_v1',
-          'anak_kos_weather_v1',
-          'anak_kos_social_v1',
-          'kosjek_driver_v1'
-        ];
+        const KEYS = [...LEGACY_SAVE_KEYS];
         function exportBackup() {
-          const data = { version: 'v16.89', exportedAt: new Date().toISOString(), keys: {} };
+          const data = { version: 'v20.4', exportedAt: new Date().toISOString(), keys: {} };
           KEYS.forEach((k) => {
             try { const v = localStorage.getItem(k); if (v !== null) data.keys[k] = v; } catch (_e) {}
           });

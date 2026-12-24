@@ -1013,6 +1013,8 @@ export function initZone4Hub(G) {
       G.earn(interest, { to: 'bank', label: 'Bunga Deposito Bank Melati', source: 'bank_interest', skipDailyStat: false });
     } else {
       G.wallet.bank = (G.wallet.bank || 0) + interest;
+      if (typeof G.syncWalletSimMoney === 'function') G.syncWalletSimMoney();
+      if (typeof G.saveWallet === 'function') G.saveWallet();
     }
     if (typeof G.logPhoneTx === 'function') {
       G.logPhoneTx('Bunga Deposito', interest, 'in', { sender: 'Bank Melati' });

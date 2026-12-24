@@ -503,6 +503,17 @@ export function initWeatherAndSocial(G) {
           state: wxState,
           tick: tickWeather,
           onNextDay: () => rollWeather(true),
+          resetAll: () => {
+            wxState.kind = 'cerah';
+            wxState.changeTimer = 110;
+            wxState.wetExposure = 0;
+            wxState.coldWarned = false;
+            wxState.lightningAlpha = 0;
+            wxState.lightningTimer = 9;
+            saveWx();
+            syncWxHud();
+            if (G.sfx && typeof G.sfx.syncEnvironment === 'function') G.sfx.syncEnvironment();
+          },
           getKosJekSurge: (fare) => Math.round((fare || 0) * (wxState.kind === 'hujan' ? 0.40 : (wxState.kind === 'gerimis' ? 0.20 : 0))),
           drawStreetRain2D: (ctx, W, H, t) => {
             if (wxState.kind === 'cerah') return;
@@ -526,6 +537,15 @@ export function initWeatherAndSocial(G) {
             socState.activeEventId = null;
             socState.nextEventTimer = 26 + Math.random() * 22;
             syncEventBanner();
+          },
+          resetAll: () => {
+            socState.pts = { joko: 0, gorengan: 0, warung: 0, sari: 0, hendra: 0, dani: 0 };
+            socState.eventsToday = 0;
+            socState.activeEventId = null;
+            socState.nextEventTimer = 32;
+            saveSoc();
+            syncEventBanner();
+            if (socModal && socModal.classList.contains('open')) renderSocialModal();
           },
           openSocialModal,
           closeSocialModal,

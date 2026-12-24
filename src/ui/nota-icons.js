@@ -382,6 +382,13 @@
       if (modal && modal.classList.contains('open')) render();
     }, 1200);
 
+    function resetAll() {
+      saved = { claimed: {}, notified: {} };
+      persist();
+      closeModal();
+      render();
+    }
+
     setTimeout(render, 600);
-    window.BukuTargetSystem = { open: openModal, close: closeModal, toggle: toggleModal, render, evaluate, tiers: TIERS };
+    window.BukuTargetSystem = { open: openModal, close: closeModal, toggle: toggleModal, render, refresh: render, resetAll, evaluate, tiers: TIERS };
   })();
