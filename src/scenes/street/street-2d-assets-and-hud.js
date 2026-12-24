@@ -1071,16 +1071,49 @@ export function initStreet2DAssetsAndHud(G) {
           const ttlEl = document.getElementById('kj2d-offer-title');
           const rtEl = document.getElementById('kj2d-offer-route');
           const fmtS = (t) => t === 'food' ? 'ORDER KOSFOOD' : (t === 'ride' ? 'ORDER KOSRIDE' : 'ORDER KOSSEND');
-          if (srvEl) srvEl.textContent = fmtS(offer.type);
-          if (tmrEl) tmrEl.textContent = Math.max(0, Math.ceil(offer.offerTimer)) + 'd';
+          if (srvEl && srvEl.textContent !== fmtS(offer.type)) srvEl.textContent = fmtS(offer.type);
+          const remSec = Math.max(0, Math.ceil(offer.offerTimer));
+          if (tmrEl) {
+            const tTxt = remSec + 'd';
+            if (tmrEl.textContent !== tTxt) tmrEl.textContent = tTxt;
+            tmrEl.classList.toggle('is-urgent', remSec <= 5);
+          }
           if (barEl) barEl.style.width = Math.max(0, Math.min(100, (offer.offerTimer / offer.offerMax) * 100)).toFixed(1) + '%';
-          if (fareEl) fareEl.textContent = G.formatRp(offer.fare);
+          if (fareEl) {
+            const fTxt = G.formatRp(offer.fare);
+            if (fareEl.textContent !== fTxt) fareEl.textContent = fTxt;
+          }
           if (zoneEl) {
-            zoneEl.textContent = offer.crossZone ? 'Lintas Zona' : 'Se-Zona';
+            const zTxt = offer.crossZone ? 'Lintas Zona' : 'Se-Zona';
+            if (zoneEl.textContent !== zTxt) zoneEl.textContent = zTxt;
             zoneEl.className = 'kj2d-zone-tag' + (offer.crossZone ? ' cross' : '');
           }
-          if (ttlEl) ttlEl.textContent = offer.type === 'ride' ? `${offer.preset.name} (${offer.preset.role})` : `${offer.preset.item}`;
-          if (rtEl) rtEl.innerHTML = `Jemput: <b>${offer.pickup.name}</b><br>Antar: <b>${offer.dropoff.name}</b>`;
+          if (ttlEl) {
+            const ttlSig = `${offer.id}|${offer.type}|${offer.preset.name || ''}|${offer.preset.role || ''}|${offer.preset.item || ''}`;
+            if (ttlEl.dataset.sig !== ttlSig) {
+              ttlEl.dataset.sig = ttlSig;
+              const avBg = offer.type === 'food' ? 'linear-gradient(135deg,#fb923c,#ea580c)'
+                : (offer.type === 'send' ? 'linear-gradient(135deg,#fbbf24,#d97706)' : (offer.preset.avatarBg || 'linear-gradient(135deg,#4ade80,#16a34a)'));
+              const initCh = offer.type === 'ride'
+                ? (offer.preset.name || 'P').charAt(0).toUpperCase()
+                : (offer.type === 'food' ? 'F' : 'K');
+              const mainName = offer.type === 'ride' ? offer.preset.name : offer.preset.item;
+              const subName = offer.type === 'ride'
+                ? `${offer.preset.role || 'Penumpang'} · ${offer.dist || 0}m`
+                : (offer.type === 'food' ? `Untuk ${offer.preset.customer || 'Pemesan'} · ${offer.dist || 0}m` : `Dari ${offer.preset.sender || 'Pengirim'} · ${offer.dist || 0}m`);
+              ttlEl.innerHTML = `<span class="kj2d-cust-av" style="background:${avBg}">${initCh}</span><span class="kj2d-cust-meta"><strong>${mainName}</strong><small>${subName}</small></span>`;
+            }
+          }
+          if (rtEl) {
+            const rtSig = `${offer.id}|${offer.pickup.name}|${offer.dropoff.name}`;
+            if (rtEl.dataset.sig !== rtSig) {
+              rtEl.dataset.sig = rtSig;
+              rtEl.innerHTML =
+                `<div class="kj2d-rt-line"></div>` +
+                `<div class="kj2d-rt-row"><span class="kj2d-rt-dot pick"></span><div class="kj2d-rt-txt"><small>JEMPUT</small><b>${offer.pickup.name}</b></div></div>` +
+                `<div class="kj2d-rt-row"><span class="kj2d-rt-dot drop"></span><div class="kj2d-rt-txt"><small>ANTAR</small><b>${offer.dropoff.name}</b></div></div>`;
+            }
+          }
           const bAcc = document.getElementById('kj2d-btn-accept');
           if (bAcc) {
             const canAcc = (typeof G.isKosJekRidingVehicle === 'function') ? G.isKosJekRidingVehicle() : false;
